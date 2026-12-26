@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build & release outputs (rebuilt automatically by GitHub Actions)
+dist/
+dist-offline/
+release/
+public/MolSim-Academy-*.html
+
+# Logs & caches
+*.log
+npm-debug.log*
+.vite/
+
+# Environment & OS files
+.env
+.env.*
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,18 @@
+{
+  "name": "MolSim Academy — マルチスケールシミュレーション学習ラボ",
+  "short_name": "MolSim Lab",
+  "description": "DFT・MD・MC・COSMO-RS/SAC・MLIP・FEM（CFD/マイクロ波）・機械学習を原理・歴史・模擬体験で学ぶアプリ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1526",
+  "theme_color": "#0d1526",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
