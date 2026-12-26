@@ -304,7 +304,7 @@ export const GuidePage: React.FC<GuidePageProps> = ({ onNavigate }) => {
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2 style={{ margin: 0 }}>
           <AlertTriangle size={18} style={{ verticalAlign: 'middle', marginRight: 6, color: 'var(--amber)' }} />
-          ご利用・ダウンロード時の注意点（免責事項・動作環境）
+          ご利用・ダウンロード時の注意点（免責事項・引用・動作環境）
         </h2>
         <div className="grid-2" style={{ gap: 12 }}>
           <div className="callout callout-amber" style={{ margin: 0, fontSize: '0.84rem' }}>
@@ -312,17 +312,20 @@ export const GuidePage: React.FC<GuidePageProps> = ({ onNavigate }) => {
             <ul style={{ margin: '6px 0 0 18px', padding: 0, lineHeight: 1.65 }}>
               <li><strong>生成 AI による作成（妥当性確認は利用者責任）：</strong>本アプリの解説・数式・コード・クイズ等は<strong>生成 AI を用いて作成されています</strong>。誤記や過度な簡略化が含まれる可能性を排除できないため、<strong>内容の科学的妥当性の確認および利用判断はあくまでも利用者ご自身に委ねられます</strong>。</li>
               <li><strong>教育・学習目的の近似モデル：</strong>体験ラボや「実装体験」で出力される計算結果・設定プレビューは原理理解のための簡易モデルです。実設計・研究論文・安全評価には必ず専門ソフトと公式マニュアルで再検証してください。</li>
-              <li><strong>データ保存と消去リスク：</strong>進捗・メモ・クイズ履歴はブラウザの <code>localStorage</code> にのみ保存され、端末間同期されません。ブラウザ履歴削除で消えるため、右上の「メモ・復習」から JSON 書き出しでバックアップしてください。</li>
-              <li><strong>通信量・推奨環境：</strong>最新の Chrome / Edge / Safari / Firefox 推奨。初回のみ約 3 MB（全シミュレータ＋数式フォント内蔵）を読み込みますが、2 回目以降はキャッシュで高速動作します。</li>
+              <li><strong>参考文献・原著引用ルール：</strong>レポート・論文へ引用する際は本アプリの解説ではなく、必ず原著論文（DOI リンク先）の原文を確認してください（有料誌は所属機関購読等が必要）。</li>
+              <li><strong>代表ソフト図鑑のライセンス：</strong>無償・学術無償・有償区分は作成時点の目安です。商用利用可否・最新条項は必ず各ソフトの公式サイトで確認してください。</li>
+              <li><strong>CSV 読み込みと機密データ（MI ラボ）：</strong>CSV データはブラウザ内のみで処理され外部送信されませんが、未公開研究データや企業機密を扱う際は所属組織の情報管理規定に従ってください。</li>
+              <li><strong>質問ボットの仕様：</strong>オンライン生成 AI ではなくアプリ内知識ベースのオフライン検索のため、外部送信されない一方、未収録の話題には回答できない場合があります。</li>
             </ul>
           </div>
           <div className="callout" style={{ margin: 0, fontSize: '0.84rem' }}>
-            <strong>ダウンロード・ローカル実行時の注意</strong>
+            <strong>データ管理・ダウンロード・動作環境に関する注意</strong>
             <ul style={{ margin: '6px 0 0 18px', padding: 0, lineHeight: 1.65 }}>
-              <li><strong>通常利用はダウンロード不要：</strong>公開 URL を開くだけで全機能が使えます。</li>
-              <li><strong>スマホ単体 HTML の OS 制限：</strong>Android / iOS では単体 HTML ファイルを直接タップしてもセキュリティ制限で開けない場合があります。スマホは公開 URL から「ホーム画面に追加（PWA）」を推奨します。</li>
+              <li><strong>データ保存と消去リスク：</strong>進捗・メモ・クイズ履歴はブラウザの <code>localStorage</code> にのみ保存され、端末間同期されません。履歴削除で消えるため、右上の「メモ・復習」から JSON バックアップを推奨します。</li>
+              <li><strong>通常利用はダウンロード不要：</strong>公開 URL を開くだけで全機能が使えます（初回のみ約 3 MB 読込、最新 Chrome / Edge / Safari / Firefox 推奨）。</li>
+              <li><strong>スマホ単体 HTML の OS 制限：</strong>Android / iOS では単体 HTML ファイルを直接タップしてもセキュリティ制限で開けない場合があります。スマホは公開 URL から「ホーム画面に追加（PWA）」を推奨します（更新反映時はリロード）。</li>
               <li><strong>ソースコード実行要件：</strong>GitHub からソースをダウンロードしてローカル起動する場合は <strong>Node.js 20 以上</strong>と初回 <code>npm install</code> が必要です。</li>
-              <li><strong>無保証（MIT License）：</strong>本アプリの利用・改変は自由ですが、一切の無保証（AS IS）で提供されます。</li>
+              <li><strong>端末負荷・公開変更・無保証：</strong>リアルタイム計算は端末 CPU を使用するため、古いスマホ等では動作が重くなる場合があります。個人公開教材のため予告なく内容変更・公開停止を行う場合があり、MIT License のもと一切の無保証（AS IS）で提供されます。</li>
             </ul>
           </div>
         </div>

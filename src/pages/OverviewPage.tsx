@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
   Atom,
@@ -12,6 +12,8 @@ import {
   Waves,
   BrainCircuit,
   AlertTriangle,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { DifficultyLevel, PageId } from '../types';
 import { ReferenceList } from '../components/ReferenceList';
@@ -24,6 +26,8 @@ interface OverviewPageProps {
 }
 
 export const OverviewPage: React.FC<OverviewPageProps> = ({ level, onNavigate }) => {
+  const [noticeOpen, setNoticeOpen] = useState(false);
+
   return (
     <GlossaryScope>
       <section className="hero-card">
@@ -73,40 +77,84 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ level, onNavigate })
 
       <LevelBar />
 
-      {/* Usage & Disclaimer Notice Banner */}
+      {/* Usage & Disclaimer Collapsible Pull-Tab */}
       <div
         className="callout callout-amber"
-        style={{ margin: '0 0 18px', fontSize: '0.84rem', lineHeight: 1.65 }}
+        style={{ margin: '0 0 18px', padding: 0, overflow: 'hidden' }}
         role="note"
         aria-label="ご利用にあたっての注意点"
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
-          <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.9rem' }}>
-            <AlertTriangle size={16} /> ご利用にあたっての注意点（URL 利用・ダウンロード共通）
-          </strong>
-          <button
-            type="button"
-            className="btn-secondary btn-sm"
-            onClick={() => onNavigate('guide')}
-            style={{ fontSize: '0.76rem', padding: '4px 10px' }}
-          >
-            詳しい注意点・オフライン手順を見る →
-          </button>
-        </div>
-        <ul style={{ margin: '0 0 0 18px', padding: 0 }}>
-          <li>
-            <strong>生成 AI による作成・妥当性確認は利用者責任：</strong>本アプリの解説・数式・シミュレータ・クイズ等は<strong>生成 AI を用いて作成されています</strong>。誤記や簡略化が含まれる可能性があるため、<strong>内容および結果の妥当性の確認はあくまでも利用者ご自身に委ねられます</strong>（必ず一次文献や公式マニュアルで裏付けをご確認ください）。
-          </li>
-          <li>
-            <strong>教育・直感理解用の簡易モデルです：</strong>体験ラボや「実装体験」の数値・設定プレビューは学習目的の近似モデルです。実務設計・論文投稿・安全評価には必ず専門ソフトウェア（VASP / GROMACS / COMSOL 等）と公式マニュアルで検証してください（無保証）。
-          </li>
-          <li>
-            <strong>学習データの保存先：</strong>メモ・クイズ履歴・進捗はお使いのブラウザ内（<code>localStorage</code>）のみに保存されます（外部送信なし）。キャッシュ削除で消える場合があるため、右上「メモ・復習」から JSON バックアップが可能です。
-          </li>
-          <li>
-            <strong>スマホでの利用：</strong>単体 HTML ダウンロードより、この URL を Chrome / Safari で開いて<strong>「ホーム画面に追加（PWA）」</strong>すると安定してオフライン動作します（初回のみ約 3 MB 読込）。
-          </li>
-        </ul>
+        <button
+          type="button"
+          onClick={() => setNoticeOpen((v) => !v)}
+          aria-expanded={noticeOpen}
+          style={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            padding: '12px 16px',
+            background: 'transparent',
+            border: 'none',
+            color: 'inherit',
+            cursor: 'pointer',
+            textAlign: 'left',
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: '0.9rem' }}>
+            <AlertTriangle size={16} />
+            ご利用・ダウンロード時の注意点（必ずお読みください・全 9 項目）
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.78rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+            {noticeOpen ? '閉じる' : '開いて確認'}
+            {noticeOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+          </span>
+        </button>
+
+        {noticeOpen && (
+          <div style={{ padding: '0 16px 14px', fontSize: '0.84rem', lineHeight: 1.68, borderTop: '1px solid rgba(217, 119, 6, 0.25)' }}>
+            <ul style={{ margin: '10px 0 10px 18px', padding: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
+              <li>
+                <strong>① 生成 AI による作成・妥当性確認は利用者責任：</strong>本アプリの解説・数式・シミュレータ・クイズ等は<strong>生成 AI を用いて作成されています</strong>。誤記や簡略化が含まれる可能性があるため、<strong>内容および結果の科学的妥当性の確認はあくまでも利用者ご自身に委ねられます</strong>。
+              </li>
+              <li>
+                <strong>② 教育・直感理解用の簡易モデル（無保証）：</strong>体験ラボや「実装体験」の数値・設定プレビューは学習目的の近似モデルです。実務設計・論文投稿・安全評価には必ず専門ソフトウェア（VASP / GROMACS / COMSOL 等）と公式マニュアルで検証してください（MIT License・無保証）。
+              </li>
+              <li>
+                <strong>③ 参考文献・原著引用のルール：</strong>論文やレポートに引用する際は、本アプリの要約ではなく<strong>必ず原著論文（DOI リンク先）の原文を確認した上で引用</strong>してください（有料誌の閲覧には所属機関の購読等が必要です）。
+              </li>
+              <li>
+                <strong>④ 代表ソフトウェアのライセンス最新確認：</strong>「代表ソフトウェア図鑑」の無償・学術無償・有償区分は作成時点の目安です。商用利用可否や最新ライセンス条件は必ず各ソフトの公式サイトでご確認ください。
+              </li>
+              <li>
+                <strong>⑤ 学習データの保存先とバックアップ：</strong>メモ・クイズ履歴・進捗はお使いのブラウザ内（<code>localStorage</code>）のみに保存され、外部送信・他端末同期は行われません。キャッシュ削除で消える場合があるため、右上「メモ・復習」から JSON バックアップが可能です。
+              </li>
+              <li>
+                <strong>⑥ CSV 読み込み機能（MI ラボ）と機密データ：</strong>読み込んだ CSV はブラウザ内のみで処理され外部送信されませんが、未公開研究データや企業機密を扱う際は所属組織の情報管理ポリシーに従ってください（学習時はサンプル／公開データを推奨）。
+              </li>
+              <li>
+                <strong>⑦ 質問ボットの仕様：</strong>右上の「質問ボット」はオンライン生成 AI ではなく、アプリ内知識ベースをオフライン検索する仕組みです。質問文は外部送信されませんが、未収録の話題には回答できない場合があります。
+              </li>
+              <li>
+                <strong>⑧ スマホ・ダウンロード利用時の注意：</strong>通常利用は URL を開くだけでダウンロード不要です。Android / iOS では単体 HTML を直接開けない場合があるため、この URL を Chrome / Safari で開き<strong>「ホーム画面に追加（PWA）」</strong>する方法を推奨します（初回のみ約 3 MB 読込、ソース実行は Node.js 20+ 必要）。
+              </li>
+              <li>
+                <strong>⑨ 端末負荷・PWA 更新・予告なしの変更：</strong>リアルタイム計算は端末 CPU を使用するため、古いスマホ等では動作が重くなる場合があります。PWA で最新版が反映されない際はページを再読み込みしてください。また個人公開教材のため、予告なく内容変更・公開停止を行う場合があります。
+              </li>
+            </ul>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                onClick={() => onNavigate('guide')}
+                style={{ fontSize: '0.77rem', padding: '5px 11px' }}
+              >
+                アプリの使い方・オフライン手順ページへ →
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Multiscale Visual Map */}
