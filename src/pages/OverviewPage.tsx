@@ -11,6 +11,7 @@ import {
   Layers,
   Waves,
   BrainCircuit,
+  AlertTriangle,
 } from 'lucide-react';
 import { DifficultyLevel, PageId } from '../types';
 import { ReferenceList } from '../components/ReferenceList';
@@ -71,6 +72,39 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ level, onNavigate })
       </section>
 
       <LevelBar />
+
+      {/* Usage & Disclaimer Notice Banner */}
+      <div
+        className="callout callout-amber"
+        style={{ margin: '0 0 18px', fontSize: '0.84rem', lineHeight: 1.65 }}
+        role="note"
+        aria-label="ご利用にあたっての注意点"
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
+          <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.9rem' }}>
+            <AlertTriangle size={16} /> ご利用にあたっての注意点（URL 利用・ダウンロード共通）
+          </strong>
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            onClick={() => onNavigate('guide')}
+            style={{ fontSize: '0.76rem', padding: '4px 10px' }}
+          >
+            詳しい注意点・オフライン手順を見る →
+          </button>
+        </div>
+        <ul style={{ margin: '0 0 0 18px', padding: 0 }}>
+          <li>
+            <strong>教育・直感理解用の簡易モデルです：</strong>体験ラボや「実装体験」の数値・設定プレビューは学習目的の近似モデルです。実務設計・論文投稿・安全評価には必ず専門ソフトウェア（VASP / GROMACS / COMSOL 等）と公式マニュアルで検証してください（無保証）。
+          </li>
+          <li>
+            <strong>学習データの保存先：</strong>メモ・クイズ履歴・進捗はお使いのブラウザ内（<code>localStorage</code>）のみに保存されます（外部送信なし）。キャッシュ削除で消える場合があるため、右上「メモ・復習」から JSON バックアップが可能です。
+          </li>
+          <li>
+            <strong>スマホでの利用：</strong>単体 HTML ダウンロードより、この URL を Chrome / Safari で開いて<strong>「ホーム画面に追加（PWA）」</strong>すると安定してオフライン動作します（初回のみ約 3 MB 読込）。
+          </li>
+        </ul>
+      </div>
 
       {/* Multiscale Visual Map */}
       <section className="card">

@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   SlidersHorizontal,
   Link2,
+  AlertTriangle,
 } from 'lucide-react';
 import { PageId } from '../types';
 import { GlossaryScope } from '../components/GlossaryContext';
@@ -296,6 +297,33 @@ export const GuidePage: React.FC<GuidePageProps> = ({ onNavigate }) => {
           <CheckCircle2 size={14} style={{ verticalAlign: 'middle', marginRight: 5 }} />
           <strong>プライバシーと進捗データの保存について：</strong>
           閲覧履歴・クイズ正誤・ブックマーク・学習メモはすべてお使いのブラウザ内（<code>localStorage</code>）にのみ保存され、外部サーバーへ送信されることはありません。
+        </div>
+      </div>
+
+      {/* 4.5 Usage, Download & Disclaimer Notice */}
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h2 style={{ margin: 0 }}>
+          <AlertTriangle size={18} style={{ verticalAlign: 'middle', marginRight: 6, color: 'var(--amber)' }} />
+          ご利用・ダウンロード時の注意点（免責事項・動作環境）
+        </h2>
+        <div className="grid-2" style={{ gap: 12 }}>
+          <div className="callout callout-amber" style={{ margin: 0, fontSize: '0.84rem' }}>
+            <strong>URL を開いてブラウザで利用する際の注意</strong>
+            <ul style={{ margin: '6px 0 0 18px', padding: 0, lineHeight: 1.65 }}>
+              <li><strong>教育・学習目的の近似モデル：</strong>体験ラボや「実装体験」で出力される計算結果・設定プレビューは原理理解のための簡易モデルです。実設計・研究論文・安全評価には必ず専門ソフトと公式マニュアルで再検証してください。</li>
+              <li><strong>データ保存と消去リスク：</strong>進捗・メモ・クイズ履歴はブラウザの <code>localStorage</code> にのみ保存され、端末間同期されません。ブラウザ履歴削除で消えるため、右上の「メモ・復習」から JSON 書き出しでバックアップしてください。</li>
+              <li><strong>通信量・推奨環境：</strong>最新の Chrome / Edge / Safari / Firefox 推奨。初回のみ約 3 MB（全シミュレータ＋数式フォント内蔵）を読み込みますが、2 回目以降はキャッシュで高速動作します。</li>
+            </ul>
+          </div>
+          <div className="callout" style={{ margin: 0, fontSize: '0.84rem' }}>
+            <strong>ダウンロード・ローカル実行時の注意</strong>
+            <ul style={{ margin: '6px 0 0 18px', padding: 0, lineHeight: 1.65 }}>
+              <li><strong>通常利用はダウンロード不要：</strong>公開 URL を開くだけで全機能が使えます。</li>
+              <li><strong>スマホ単体 HTML の OS 制限：</strong>Android / iOS では単体 HTML ファイルを直接タップしてもセキュリティ制限で開けない場合があります。スマホは公開 URL から「ホーム画面に追加（PWA）」を推奨します。</li>
+              <li><strong>ソースコード実行要件：</strong>GitHub からソースをダウンロードしてローカル起動する場合は <strong>Node.js 20 以上</strong>と初回 <code>npm install</code> が必要です。</li>
+              <li><strong>無保証（MIT License）：</strong>本アプリの利用・改変は自由ですが、一切の無保証（AS IS）で提供されます。</li>
+            </ul>
+          </div>
         </div>
       </div>
 
