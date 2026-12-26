@@ -95,6 +95,9 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ level, onNavigate })
         </div>
         <ul style={{ margin: '0 0 0 18px', padding: 0 }}>
           <li>
+            <strong>生成 AI による作成・妥当性確認は利用者責任：</strong>本アプリの解説・数式・シミュレータ・クイズ等は<strong>生成 AI を用いて作成されています</strong>。誤記や簡略化が含まれる可能性があるため、<strong>内容および結果の妥当性の確認はあくまでも利用者ご自身に委ねられます</strong>（必ず一次文献や公式マニュアルで裏付けをご確認ください）。
+          </li>
+          <li>
             <strong>教育・直感理解用の簡易モデルです：</strong>体験ラボや「実装体験」の数値・設定プレビューは学習目的の近似モデルです。実務設計・論文投稿・安全評価には必ず専門ソフトウェア（VASP / GROMACS / COMSOL 等）と公式マニュアルで検証してください（無保証）。
           </li>
           <li>
