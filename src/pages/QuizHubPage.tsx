@@ -20,40 +20,51 @@ import {
   markQuizSolved,
   markQuizWrong,
 } from '../components/QuizSection';
+import { useLanguage } from '../i18n/LanguageContext';
+import { QUIZ_EN } from '../i18n/quizEn';
 
 type QuizTopicId = QuizQuestion['module'];
+type TopicGroupKey = '導入・土台' | '分子スケール（基礎）' | '連続体・ML（基礎）' | '発展・統合';
 
 interface TopicMeta {
   id: QuizTopicId;
   label: string;
-  group: '導入・土台' | '分子スケール（基礎）' | '連続体・ML（基礎）' | '発展・統合';
+  labelEn: string;
+  group: TopicGroupKey;
 }
 
+const GROUP_EN: Record<TopicGroupKey, string> = {
+  '導入・土台': 'Foundations & History',
+  '分子スケール（基礎）': 'Molecular Scale (Core)',
+  '連続体・ML（基礎）': 'Continuum & ML (Core)',
+  '発展・統合': 'Advanced & Integrated',
+};
+
 const TOPIC_LIST: TopicMeta[] = [
-  { id: 'math', label: '基礎数学・最適化 ＆ 統計学', group: '導入・土台' },
-  { id: 'history', label: 'シミュレーションの歴史', group: '導入・土台' },
-  { id: 'dft', label: 'DFT（密度汎関数理論）', group: '分子スケール（基礎）' },
-  { id: 'md', label: 'MDシミュレーション ＆ 力場', group: '分子スケール（基礎）' },
-  { id: 'mc', label: 'モンテカルロ法（MC / GCMC / kMC）', group: '分子スケール（基礎）' },
-  { id: 'cosmo', label: 'COSMO-RS / COSMO-SAC', group: '分子スケール（基礎）' },
-  { id: 'mlip', label: '機械学習ポテンシャル (MLIP)', group: '分子スケール（基礎）' },
-  { id: 'fem', label: '有限要素法（FEM：CFD・マイクロ波）', group: '連続体・ML（基礎）' },
-  { id: 'ml', label: '機械学習（ML：手法・CV・NN）', group: '連続体・ML（基礎）' },
-  { id: 'neb', label: '反応経路探索（TS / NEB / MetaD）', group: '発展・統合' },
-  { id: 'cgmd', label: '粗視化 MD（CG-MD / Martini / DPD）', group: '発展・統合' },
-  { id: 'surrogate', label: 'サロゲートモデル（EGO / PMOR / FNO）', group: '発展・統合' },
-  { id: 'piml', label: 'Physics-Informed ML (PIML)', group: '発展・統合' },
-  { id: 'mi', label: 'マテリアルズインフォマティクス（MI）', group: '発展・統合' },
+  { id: 'math', label: '基礎数学・最適化 ＆ 統計学', labelEn: 'Foundation Math, Optimization & Statistics', group: '導入・土台' },
+  { id: 'history', label: 'シミュレーションの歴史', labelEn: 'History of Simulation', group: '導入・土台' },
+  { id: 'dft', label: 'DFT（密度汎関数理論）', labelEn: 'DFT (Density Functional Theory)', group: '分子スケール（基礎）' },
+  { id: 'md', label: 'MDシミュレーション ＆ 力場', labelEn: 'MD Simulation & Force Fields', group: '分子スケール（基礎）' },
+  { id: 'mc', label: 'モンテカルロ法（MC / GCMC / kMC）', labelEn: 'Monte Carlo (MC / GCMC / kMC)', group: '分子スケール（基礎）' },
+  { id: 'cosmo', label: 'COSMO-RS / COSMO-SAC', labelEn: 'COSMO-RS / COSMO-SAC', group: '分子スケール（基礎）' },
+  { id: 'mlip', label: '機械学習ポテンシャル (MLIP)', labelEn: 'Machine Learning Potentials (MLIP)', group: '分子スケール（基礎）' },
+  { id: 'fem', label: '有限要素法（FEM：CFD・マイクロ波）', labelEn: 'Finite Element Method (FEM: CFD & Microwaves)', group: '連続体・ML（基礎）' },
+  { id: 'ml', label: '機械学習（ML：手法・CV・NN）', labelEn: 'Machine Learning (Methods, CV & NNs)', group: '連続体・ML（基礎）' },
+  { id: 'neb', label: '反応経路探索（TS / NEB / MetaD）', labelEn: 'Reaction Paths (TS / NEB / MetaD)', group: '発展・統合' },
+  { id: 'cgmd', label: '粗視化 MD（CG-MD / Martini / DPD）', labelEn: 'Coarse-Grained MD (CG-MD / Martini / DPD)', group: '発展・統合' },
+  { id: 'surrogate', label: 'サロゲートモデル（EGO / PMOR / FNO）', labelEn: 'Surrogate Models (EGO / PMOR / FNO)', group: '発展・統合' },
+  { id: 'piml', label: 'Physics-Informed ML (PIML)', labelEn: 'Physics-Informed ML (PIML)', group: '発展・統合' },
+  { id: 'mi', label: 'マテリアルズインフォマティクス（MI）', labelEn: 'Materials Informatics (MI)', group: '発展・統合' },
 ];
 
-const TOPIC_LABEL_MAP: Record<string, string> = Object.fromEntries(
-  TOPIC_LIST.map((t) => [t.id, t.label])
+const TOPIC_META_MAP: Record<string, TopicMeta> = Object.fromEntries(
+  TOPIC_LIST.map((item) => [item.id, item])
 );
 
-const LEVEL_META: { id: DifficultyLevel; label: string; badgeClass: string }[] = [
-  { id: 'beginner', label: '入門', badgeClass: 'badge-beginner' },
-  { id: 'intermediate', label: '基礎', badgeClass: 'badge-intermediate' },
-  { id: 'advanced', label: '発展', badgeClass: 'badge-advanced' },
+const LEVEL_META: { id: DifficultyLevel; label: string; labelEn: string; badgeClass: string }[] = [
+  { id: 'beginner', label: '入門', labelEn: 'Beginner', badgeClass: 'badge-beginner' },
+  { id: 'intermediate', label: '基礎', labelEn: 'Intermediate', badgeClass: 'badge-intermediate' },
+  { id: 'advanced', label: '発展', labelEn: 'Advanced', badgeClass: 'badge-advanced' },
 ];
 
 interface ActiveTestItem {
@@ -71,6 +82,7 @@ function fisherYatesShuffle<T>(arr: T[]): T[] {
 }
 
 export const QuizHubPage: React.FC = () => {
+  const { isEn, t } = useLanguage();
   const [selectedLevels, setSelectedLevels] = useState<Record<DifficultyLevel, boolean>>({
     beginner: true,
     intermediate: true,
@@ -217,12 +229,18 @@ export const QuizHubPage: React.FC = () => {
     };
   }, [testItems, answers]);
 
-  const groups: TopicMeta['group'][] = [
+  const groups: TopicGroupKey[] = [
     '導入・土台',
     '分子スケール（基礎）',
     '連続体・ML（基礎）',
     '発展・統合',
   ];
+
+  const getTopicLabel = (tid: string) => {
+    const meta = TOPIC_META_MAP[tid];
+    if (!meta) return tid;
+    return isEn ? meta.labelEn : meta.label;
+  };
 
   return (
     <GlossaryScope>
@@ -230,11 +248,25 @@ export const QuizHubPage: React.FC = () => {
         <div className="hero-eyebrow">
           <HelpCircle size={14} /> Comprehensive Quiz Hub · Custom Random Test · {QUIZ_QUESTIONS.length} Questions
         </div>
-        <h1>総合理解度クイズ（難易度・トピック選択ランダムテスト）</h1>
+        <h1>
+          {t(
+            '総合理解度クイズ（難易度・トピック選択ランダムテスト）',
+            'Comprehensive Quiz Hub (Custom Difficulty & Topic Random Test)'
+          )}
+        </h1>
         <p>
-          全 14 トピック・<strong>計 {QUIZ_QUESTIONS.length} 問</strong>の理解度クイズを一覧にまとめました。
-          <strong>難易度（入門・基礎・発展）</strong>と<strong>出題トピック</strong>をチェックボックスで自由に組み合わせ、
-          任意の問題数でランダムテストに挑戦できます（正誤記録・苦手復習と自動連動）。
+          {isEn ? (
+            <>
+              All 14 topics and <strong>{QUIZ_QUESTIONS.length} comprehension questions</strong> unified in one hub.
+              Mix and match <strong>difficulty levels (Beginner, Intermediate, Advanced)</strong> and <strong>topics</strong> via checkboxes to launch custom random tests (automatically synced with your progress &amp; missed-question review).
+            </>
+          ) : (
+            <>
+              全 14 トピック・<strong>計 {QUIZ_QUESTIONS.length} 問</strong>の理解度クイズを一覧にまとめました。
+              <strong>難易度（入門・基礎・発展）</strong>と<strong>出題トピック</strong>をチェックボックスで自由に組み合わせ、
+              任意の問題数でランダムテストに挑戦できます（正誤記録・苦手復習と自動連動）。
+            </>
+          )}
         </p>
       </section>
 
@@ -244,27 +276,27 @@ export const QuizHubPage: React.FC = () => {
           {/* Top summary metrics */}
           <div className="metric-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
             <div className="metric-box">
-              <div className="metric-box-label">総収録クイズ数</div>
+              <div className="metric-box-label">{t('総収録クイズ数', 'Total Questions')}</div>
               <div className="metric-box-val" style={{ color: 'var(--accent)' }}>
-                {QUIZ_QUESTIONS.length} 問
+                {QUIZ_QUESTIONS.length} {t('問', 'Qs')}
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">現在の条件に一致</div>
+              <div className="metric-box-label">{t('現在の条件に一致', 'Matching Pool')}</div>
               <div className="metric-box-val" style={{ color: 'var(--emerald)' }}>
-                {matchingPool.length} 問
+                {matchingPool.length} {t('問', 'Qs')}
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">累計正解済み</div>
+              <div className="metric-box-label">{t('累計正解済み', 'Total Solved')}</div>
               <div className="metric-box-val" style={{ color: 'var(--violet)' }}>
                 {solvedSet.size} / {QUIZ_QUESTIONS.length}
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">要復習（誤答履歴）</div>
+              <div className="metric-box-label">{t('要復習（誤答履歴）', 'Needs Review')}</div>
               <div className="metric-box-val" style={{ color: wrongSet.size > 0 ? 'var(--rose)' : 'var(--emerald)' }}>
-                {wrongSet.size} 問
+                {wrongSet.size} {t('問', 'Qs')}
               </div>
             </div>
           </div>
@@ -273,7 +305,8 @@ export const QuizHubPage: React.FC = () => {
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
               <strong style={{ fontSize: '0.96rem', display: 'flex', alignItems: 'center', gap: 7 }}>
-                <SlidersHorizontal size={16} className="text-accent" /> ① 難易度を選択（複数チェック可）
+                <SlidersHorizontal size={16} className="text-accent" />{' '}
+                {t('① 難易度を選択（複数チェック可）', '1. Select Difficulty Levels (Multi-Select)')}
               </strong>
             </div>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -301,9 +334,9 @@ export const QuizHubPage: React.FC = () => {
                       checked={active}
                       onChange={() => toggleLevel(lv.id)}
                     />
-                    <span className={`badge ${lv.badgeClass}`}>{lv.label}</span>
+                    <span className={`badge ${lv.badgeClass}`}>{isEn ? lv.labelEn : lv.label}</span>
                     <span className="text-muted" style={{ fontSize: '0.78rem' }}>
-                      （全 {count} 問）
+                      {t(`（全 ${count} 問）`, `(${count} Qs)`)}
                     </span>
                   </label>
                 );
@@ -315,23 +348,23 @@ export const QuizHubPage: React.FC = () => {
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
               <strong style={{ fontSize: '0.96rem' }}>
-                ② 出題トピックを選択（複数チェック可）
+                {t('② 出題トピックを選択（複数チェック可）', '2. Select Topics (Multi-Select)')}
               </strong>
               <div className="preset-row">
                 <button className="btn-secondary btn-sm" onClick={() => applyTopicPreset('all')}>
-                  すべて選択
+                  {t('すべて選択', 'Select All')}
                 </button>
                 <button className="btn-secondary btn-sm" onClick={() => applyTopicPreset('none')}>
-                  すべて解除
+                  {t('すべて解除', 'Clear All')}
                 </button>
                 <button className="btn-secondary btn-sm" onClick={() => applyTopicPreset('basic')}>
-                  基礎トピックのみ
+                  {t('基礎トピックのみ', 'Core Topics Only')}
                 </button>
                 <button className="btn-secondary btn-sm" onClick={() => applyTopicPreset('advanced')}>
-                  発展トピックのみ
+                  {t('発展トピックのみ', 'Advanced Topics Only')}
                 </button>
                 <button className="btn-secondary btn-sm" onClick={() => applyTopicPreset('ml_math')}>
-                  数学・ML・MI・SciML のみ
+                  {t('数学・ML・MI・SciML のみ', 'Math, ML, MI & SciML Only')}
                 </button>
               </div>
             </div>
@@ -350,18 +383,20 @@ export const QuizHubPage: React.FC = () => {
                     gap: 8,
                   }}
                 >
-                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent)' }}>{grp}</div>
-                  {TOPIC_LIST.filter((t) => t.group === grp).map((t) => {
-                    const totalInTopic = QUIZ_QUESTIONS.filter((q) => q.module === t.id).length;
+                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent)' }}>
+                    {isEn ? GROUP_EN[grp] : grp}
+                  </div>
+                  {TOPIC_LIST.filter((topic) => topic.group === grp).map((topic) => {
+                    const totalInTopic = QUIZ_QUESTIONS.filter((q) => q.module === topic.id).length;
                     const matchInTopic = QUIZ_QUESTIONS.filter(
-                      (q) => q.module === t.id && selectedLevels[q.level]
+                      (q) => q.module === topic.id && selectedLevels[q.level]
                     ).length;
                     const solvedInTopic = QUIZ_QUESTIONS.filter(
-                      (q) => q.module === t.id && solvedSet.has(q.id)
+                      (q) => q.module === topic.id && solvedSet.has(q.id)
                     ).length;
                     return (
                       <label
-                        key={t.id}
+                        key={topic.id}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -376,13 +411,16 @@ export const QuizHubPage: React.FC = () => {
                         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <input
                             type="checkbox"
-                            checked={!!selectedTopics[t.id]}
-                            onChange={() => toggleTopic(t.id)}
+                            checked={!!selectedTopics[topic.id]}
+                            onChange={() => toggleTopic(topic.id)}
                           />
-                          <span>{t.label}</span>
+                          <span>{isEn ? topic.labelEn : topic.label}</span>
                         </span>
                         <span className="text-muted mono" style={{ fontSize: '0.73rem', whiteSpace: 'nowrap' }}>
-                          該当 {matchInTopic} / 計{totalInTopic}（済{solvedInTopic}）
+                          {t(
+                            `該当 ${matchInTopic} / 計${totalInTopic}（済${solvedInTopic}）`,
+                            `Match ${matchInTopic} / ${totalInTopic} (Done ${solvedInTopic})`
+                          )}
                         </span>
                       </label>
                     );
@@ -394,17 +432,21 @@ export const QuizHubPage: React.FC = () => {
 
           {/* Step 3: Question Count & Launch */}
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <strong style={{ fontSize: '0.96rem' }}>③ 出題数・オプションを選んでランダムテスト開始</strong>
+            <strong style={{ fontSize: '0.96rem' }}>
+              {t('③ 出題数・オプションを選んでランダムテスト開始', '3. Choose Question Count & Options to Start')}
+            </strong>
 
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.84rem', fontWeight: 600 }}>出題数：</span>
+              <span style={{ fontSize: '0.84rem', fontWeight: 600 }}>{t('出題数：', 'Questions:')}</span>
               {[5, 10, 15, 20, 0].map((num) => (
                 <button
                   key={num}
                   className={`btn-secondary btn-sm ${questionLimit === num ? 'active-pill' : ''}`}
                   onClick={() => setQuestionLimit(num)}
                 >
-                  {num === 0 ? `条件一致すべて (${matchingPool.length}問)` : `${num} 問`}
+                  {num === 0
+                    ? t(`条件一致すべて (${matchingPool.length}問)`, `All Matching (${matchingPool.length})`)
+                    : t(`${num} 問`, `${num} Qs`)}
                 </button>
               ))}
             </div>
@@ -416,7 +458,7 @@ export const QuizHubPage: React.FC = () => {
                   checked={shuffleOptions}
                   onChange={(e) => setShuffleOptions(e.target.checked)}
                 />
-                選択肢（A〜D）の順番も毎回シャッフルする
+                {t('選択肢（A〜D）の順番も毎回シャッフルする', 'Shuffle answer choice order (A–D) every run')}
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: 7, cursor: 'pointer' }}>
                 <input
@@ -424,14 +466,17 @@ export const QuizHubPage: React.FC = () => {
                   checked={prioritizeUnsolved}
                   onChange={(e) => setPrioritizeUnsolved(e.target.checked)}
                 />
-                未正解・苦手問題を優先的に出題する
+                {t('未正解・苦手問題を優先的に出題する', 'Prioritize unsolved & previously missed questions')}
               </label>
             </div>
 
             {matchingPool.length === 0 && (
               <div className="callout callout-amber" style={{ margin: 0, fontSize: '0.84rem' }}>
                 <AlertTriangle size={14} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-                現在のチェック条件に一致する問題がありません。難易度とトピックをそれぞれ 1 つ以上選択してください。
+                {t(
+                  '現在のチェック条件に一致する問題がありません。難易度とトピックをそれぞれ 1 つ以上選択してください。',
+                  'No questions match your current filters. Please select at least one difficulty level and one topic.'
+                )}
               </div>
             )}
 
@@ -441,11 +486,11 @@ export const QuizHubPage: React.FC = () => {
                 disabled={matchingPool.length === 0}
                 onClick={() => launchTest()}
               >
-                <Play size={16} /> ランダムテストを開始する（
-                {questionLimit === 0
-                  ? matchingPool.length
-                  : Math.min(questionLimit, matchingPool.length)}
-                問）
+                <Play size={16} />{' '}
+                {t(
+                  `ランダムテストを開始する（${questionLimit === 0 ? matchingPool.length : Math.min(questionLimit, matchingPool.length)}問）`,
+                  `Start Random Test (${questionLimit === 0 ? matchingPool.length : Math.min(questionLimit, matchingPool.length)} Qs)`
+                )}
               </button>
               {wrongSet.size > 0 && (
                 <button
@@ -454,7 +499,11 @@ export const QuizHubPage: React.FC = () => {
                     launchTest(QUIZ_QUESTIONS.filter((q) => wrongSet.has(q.id)))
                   }
                 >
-                  <RotateCcw size={15} /> 苦手問題だけ総復習テスト ({wrongSet.size}問)
+                  <RotateCcw size={15} />{' '}
+                  {t(
+                    `苦手問題だけ総復習テスト (${wrongSet.size}問)`,
+                    `Review Missed Questions Only (${wrongSet.size} Qs)`
+                  )}
                 </button>
               )}
             </div>
@@ -470,18 +519,24 @@ export const QuizHubPage: React.FC = () => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <button className="btn-ghost btn-sm" onClick={() => setTestItems(null)}>
-                  <ArrowLeft size={14} /> 条件設定へ戻る
+                  <ArrowLeft size={14} /> {t('条件設定へ戻る', 'Back to Setup')}
                 </button>
                 <strong style={{ fontSize: '0.95rem' }}>
-                  ランダムテスト実施中（回答 {activeStats.answered} / {activeStats.total} 問）
+                  {t(
+                    `ランダムテスト実施中（回答 ${activeStats.answered} / ${activeStats.total} 問）`,
+                    `Random Test in Progress (${activeStats.answered} / ${activeStats.total} Answered)`
+                  )}
                 </strong>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <span className="badge badge-beginner">
-                  正解：{activeStats.correct} / {activeStats.total}（{activeStats.pct}%）
+                  {t(
+                    `正解：${activeStats.correct} / ${activeStats.total}（${activeStats.pct}%）`,
+                    `Score: ${activeStats.correct} / ${activeStats.total} (${activeStats.pct}%)`
+                  )}
                 </span>
                 <button className="btn-secondary btn-sm" onClick={() => launchTest()}>
-                  <Shuffle size={14} /> 別問題で再シャッフル
+                  <Shuffle size={14} /> {t('別問題で再シャッフル', 'Reshuffle New Set')}
                 </button>
               </div>
             </div>
@@ -503,48 +558,59 @@ export const QuizHubPage: React.FC = () => {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
                 <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Trophy size={22} style={{ color: '#f59e0b' }} />
-                  テスト完了！ 正答率 {activeStats.pct}%（{activeStats.correct} / {activeStats.total} 問正解）
+                  {t(
+                    `テスト完了！ 正答率 ${activeStats.pct}%（${activeStats.correct} / ${activeStats.total} 問正解）`,
+                    `Test Complete! Accuracy ${activeStats.pct}% (${activeStats.correct} / ${activeStats.total} Correct)`
+                  )}
                 </h2>
                 <div className="preset-row">
                   <button className="btn-primary btn-sm" onClick={() => launchTest()}>
-                    <Shuffle size={14} /> 同じ条件で新しくランダム挑戦
+                    <Shuffle size={14} /> {t('同じ条件で新しくランダム挑戦', 'Try New Random Set')}
                   </button>
                   {activeStats.wrongList.length > 0 && (
                     <button
                       className="btn-secondary btn-sm"
                       onClick={() => launchTest(activeStats.wrongList)}
                     >
-                      <RotateCcw size={14} /> 間違えた {activeStats.wrongList.length} 問だけ再挑戦
+                      <RotateCcw size={14} />{' '}
+                      {t(
+                        `間違えた ${activeStats.wrongList.length} 問だけ再挑戦`,
+                        `Retry ${activeStats.wrongList.length} Missed Questions`
+                      )}
                     </button>
                   )}
                   <button className="btn-ghost btn-sm" onClick={() => setTestItems(null)}>
-                    条件を変更する
+                    {t('条件を変更する', 'Change Filters')}
                   </button>
                 </div>
               </div>
 
               <div className="grid-2" style={{ gap: 12 }}>
                 <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-subtle)' }}>
-                  <div style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: 8 }}>難易度別スコア</div>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: 8 }}>
+                    {t('難易度別スコア', 'Score by Difficulty')}
+                  </div>
                   {LEVEL_META.filter((lv) => activeStats.byLevel[lv.id].total > 0).map((lv) => {
                     const st = activeStats.byLevel[lv.id];
                     const p = Math.round((st.correct / st.total) * 100);
                     return (
                       <div key={lv.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: 4 }}>
-                        <span>{lv.label}</span>
-                        <strong>{st.correct} / {st.total}（{p}%）</strong>
+                        <span>{isEn ? lv.labelEn : lv.label}</span>
+                        <strong>{t(`${st.correct} / ${st.total}（${p}%）`, `${st.correct} / ${st.total} (${p}%)`)}</strong>
                       </div>
                     );
                   })}
                 </div>
                 <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-subtle)' }}>
-                  <div style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: 8 }}>トピック別スコア</div>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: 8 }}>
+                    {t('トピック別スコア', 'Score by Topic')}
+                  </div>
                   {Object.entries(activeStats.byTopic).map(([tid, st]) => {
                     const p = Math.round((st.correct / st.total) * 100);
                     return (
                       <div key={tid} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: 4 }}>
-                        <span>{TOPIC_LABEL_MAP[tid] ?? tid}</span>
-                        <strong>{st.correct} / {st.total}（{p}%）</strong>
+                        <span>{getTopicLabel(tid)}</span>
+                        <strong>{t(`${st.correct} / ${st.total}（${p}%）`, `${st.correct} / ${st.total} (${p}%)`)}</strong>
                       </div>
                     );
                   })}
@@ -557,12 +623,19 @@ export const QuizHubPage: React.FC = () => {
           <div className="quiz-list">
             {testItems.map((item, qIdx) => {
               const q = item.question;
+              const enQ = isEn ? QUIZ_EN[q.id] : undefined;
+              const questionText = enQ?.question ?? q.question;
+              const explanationText = enQ?.explanation ?? q.explanation;
               const picked = answers[q.id];
               const isAnswered = picked !== undefined;
               const isCorrect =
                 isAnswered && item.shuffledOptions[picked].origIndex === q.correctIndex;
               const lvLabel =
-                q.level === 'beginner' ? '入門' : q.level === 'intermediate' ? '基礎' : '発展';
+                q.level === 'beginner'
+                  ? t('入門', 'Beginner')
+                  : q.level === 'intermediate'
+                    ? t('基礎', 'Intermediate')
+                    : t('発展', 'Advanced');
 
               return (
                 <div key={q.id} className="quiz-card">
@@ -570,12 +643,13 @@ export const QuizHubPage: React.FC = () => {
                     <span className="quiz-num">Q{qIdx + 1}</span>
                     <span className={`badge badge-${q.level}`}>{lvLabel}</span>
                     <span className="badge" style={{ background: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}>
-                      {TOPIC_LABEL_MAP[q.module] ?? q.module}
+                      {getTopicLabel(q.module)}
                     </span>
-                    <p className="quiz-question">{q.question}</p>
+                    <p className="quiz-question">{questionText}</p>
                   </div>
                   <div className="quiz-options">
                     {item.shuffledOptions.map((opt, dIdx) => {
+                      const optText = enQ?.options[opt.origIndex] ?? opt.text;
                       let stateClass = '';
                       const isTrueOpt = opt.origIndex === q.correctIndex;
                       if (isAnswered) {
@@ -591,7 +665,7 @@ export const QuizHubPage: React.FC = () => {
                           disabled={isAnswered}
                         >
                           <span className="quiz-opt-letter">{String.fromCharCode(65 + dIdx)}</span>
-                          <span className="quiz-opt-text">{opt.text}</span>
+                          <span className="quiz-opt-text">{optText}</span>
                           {isAnswered && isTrueOpt && (
                             <CheckCircle2 size={16} className="quiz-opt-icon ok" />
                           )}
@@ -604,8 +678,8 @@ export const QuizHubPage: React.FC = () => {
                   </div>
                   {isAnswered && (
                     <div className={`quiz-explanation ${isCorrect ? 'ok' : 'ng'}`}>
-                      <strong>{isCorrect ? '正解！' : '惜しい！'}</strong>{' '}
-                      <AutoGlossaryText text={q.explanation} />
+                      <strong>{isCorrect ? t('正解！', 'Correct!') : t('惜しい！', 'Not quite!')}</strong>{' '}
+                      <AutoGlossaryText text={explanationText} />
                     </div>
                   )}
                 </div>

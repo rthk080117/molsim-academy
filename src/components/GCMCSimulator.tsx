@@ -22,6 +22,7 @@ import {
   simulateGCMC,
 } from '../simulators/gcmcEngine';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface GCMCSimulatorProps {
   level: DifficultyLevel;
@@ -34,6 +35,7 @@ const PoreGridSvg: React.FC<{
   openLeftMouth?: boolean;
   maxWidth?: number;
 }> = ({ size, occ, flashes, openLeftMouth = false, maxWidth = 300 }) => {
+  const { t } = useLanguage();
   const flashMap = new Map<number, TransientEventFlash['kind']>();
   for (const f of flashes) flashMap.set(f.idx, f.kind);
 
@@ -58,7 +60,7 @@ const PoreGridSvg: React.FC<{
             textAnchor="middle"
             transform="rotate(-90 10 160)"
           >
-            バルクガス入口 (開放境界)
+            {t('バルクガス入口 (開放境界)', 'Bulk Gas Inlet (Open Boundary)')}
           </text>
         </g>
       )}
@@ -132,6 +134,7 @@ const PoreGridSvg: React.FC<{
 };
 
 export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [viewTab, setViewTab] = useState<'transient' | 'isotherm'>('transient');
   const [transientMode, setTransientMode] = useState<GCMCTransientMode>('compare');
   const [running, setRunning] = useState<boolean>(true);
@@ -329,24 +332,24 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
               className={`btn-secondary btn-sm ${viewTab === 'transient' ? 'active-pill' : ''}`}
               onClick={() => setViewTab('transient')}
             >
-              <Activity size={14} /> ① 過渡体験ラボ（GCMC 緩和 vs 実時間拡散）
+              <Activity size={14} /> {t('① 過渡体験ラボ（GCMC 緩和 vs 実時間拡散）', '① Transient Lab (GCMC Relaxation vs. Real-Time Diffusion)')}
             </button>
             <button
               className={`btn-secondary btn-sm ${viewTab === 'isotherm' ? 'active-pill' : ''}`}
               onClick={() => setViewTab('isotherm')}
             >
-              <BarChart3 size={14} /> ② 平衡吸着等温線 θ(P)（Langmuir / 毛管凝縮）
+              <BarChart3 size={14} /> {t('② 平衡吸着等温線 θ(P)（Langmuir / 毛管凝縮）', '② Equilibrium Isotherm θ(P) (Langmuir / Capillary Condensation)')}
             </button>
           </div>
           <div className="preset-row">
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('co2-mof')}>
-              CO₂ 強吸着（Langmuir I型）
+              {t('CO₂ 強吸着（Langmuir I型）', 'CO₂ Strong Adsorption (Type I)')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('n2-weak')}>
-              N₂ 弱吸着
+              {t('N₂ 弱吸着', 'N₂ Weak Adsorption')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('capillary')}>
-              <Sparkles size={13} /> 毛管凝縮（S字 V型）
+              <Sparkles size={13} /> {t('毛管凝縮（S字 V型）', 'Capillary Condensation (Type V)')}
             </button>
           </div>
         </div>
@@ -358,25 +361,25 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
                 className={`btn-secondary btn-sm ${transientMode === 'compare' ? 'active-pill' : ''}`}
                 onClick={() => setTransientMode('compare')}
               >
-                <Swords size={13} /> 同時比較（GCMC vs 実時間拡散）
+                <Swords size={13} /> {t('同時比較（GCMC vs 実時間拡散）', 'Side-by-Side (GCMC vs. Diffusion)')}
               </button>
               <button
                 className={`btn-secondary btn-sm ${transientMode === 'gcmc' ? 'active-pill' : ''}`}
                 onClick={() => setTransientMode('gcmc')}
               >
-                GCMC 平衡化・ヒステリシス単体
+                {t('GCMC 平衡化・ヒステリシス単体', 'GCMC Equilibration / Hysteresis')}
               </button>
               <button
                 className={`btn-secondary btn-sm ${transientMode === 'diffusion' ? 'active-pill' : ''}`}
                 onClick={() => setTransientMode('diffusion')}
               >
-                細孔入口からの実時間拡散単体
+                {t('細孔入口からの実時間拡散単体', 'Open-Mouth Real-Time Diffusion')}
               </button>
             </div>
 
             <div className="preset-row">
               <button className="btn-primary btn-sm" onClick={() => setRunning((r) => !r)}>
-                {running ? <Pause size={13} /> : <Play size={13} />} {running ? '一時停止' : '再生'}
+                {running ? <Pause size={13} /> : <Play size={13} />} {running ? t('一時停止', 'Pause') : t('再生', 'Play')}
               </button>
               <button
                 className="btn-secondary btn-sm"
@@ -388,20 +391,20 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
                   }
                 }}
               >
-                <StepForward size={13} /> 1 ステップ
+                <StepForward size={13} /> {t('1 ステップ', 'Step +1')}
               </button>
               <button className="btn-secondary btn-sm" onClick={() => handleResetTransient('empty')}>
-                <ArrowUpCircle size={13} /> 空から昇圧吸着
+                <ArrowUpCircle size={13} /> {t('空から昇圧吸着', 'Adsorb from Empty')}
               </button>
               <button className="btn-secondary btn-sm" onClick={() => handleResetTransient('full', 0.25)}>
-                <ArrowDownCircle size={13} /> 急減圧・脱離
+                <ArrowDownCircle size={13} /> {t('急減圧・脱離', 'Depressurize / Desorb')}
               </button>
               <button
                 className="btn-secondary btn-sm"
                 style={{ borderColor: 'var(--violet)', color: 'var(--violet)' }}
                 onClick={handleRunHysteresisLoop}
               >
-                <RotateCcw size={13} /> 毛管凝縮ヒステリシス
+                <RotateCcw size={13} /> {t('毛管凝縮ヒステリシス', 'Capillary Hysteresis Loop')}
               </button>
             </div>
           </div>
@@ -412,8 +415,17 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
       {viewTab === 'transient' && (
         <>
           <div className="callout callout-emerald" style={{ margin: 0, fontSize: '0.82rem' }}>
-            <strong>物理的な重要ポイント（GCMC の「擬似過渡」 vs 実時間の「拡散過渡」）：</strong>
-            通常の <strong>GCMC（青）</strong> は細孔内のどこへでも分子をワープ挿入・削除できるため、横軸は実時間ではなく「熱平衡へ至る MC 緩和ステップ」です。一方、<strong>開放境界の拡散モデル（緑）</strong> は左端のバルク入口からしか出入りできず壁面へ吸着しながら奥へ浸透するため、<strong>実時間の過渡吸着フロント</strong>と拡散遅れを再現します。
+            {isEn ? (
+              <>
+                <strong>Key Physics Distinction (GCMC “Pseudo-Transient” vs. Real-Time Diffusion):</strong>{' '}
+                Standard <strong>GCMC (blue)</strong> teleports molecules directly in and out anywhere inside the pore, so its horizontal axis is MC relaxation steps toward equilibrium rather than physical time. By contrast, the <strong>open-boundary diffusion model (green)</strong> only admits molecules through the left bulk inlet and transports them inward past sticky pore walls, reproducing a <strong>real-time uptake front</strong> and diffusion lag.
+              </>
+            ) : (
+              <>
+                <strong>物理的な重要ポイント（GCMC の「擬似過渡」 vs 実時間の「拡散過渡」）：</strong>
+                通常の <strong>GCMC（青）</strong> は細孔内のどこへでも分子をワープ挿入・削除できるため、横軸は実時間ではなく「熱平衡へ至る MC 緩和ステップ」です。一方、<strong>開放境界の拡散モデル（緑）</strong> は左端のバルク入口からしか出入りできず壁面へ吸着しながら奥へ浸透するため、<strong>実時間の過渡吸着フロント</strong>と拡散遅れを再現します。
+              </>
+            )}
           </div>
 
           {/* Pore Visualizers */}
@@ -421,7 +433,7 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
             {(transientMode === 'compare' || transientMode === 'gcmc') && (
               <div className="sim-canvas-wrap" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div className="sim-canvas-header">
-                  <strong>① GCMC リアルタイム平衡化（ワープ挿入・削除・移動）</strong>
+                  <strong>{t('① GCMC リアルタイム平衡化（ワープ挿入・削除・移動）', '① GCMC Real-Time Equilibration (Insert / Delete / Move)')}</strong>
                   <span className="badge badge-intermediate">MC Step {snap.step}</span>
                 </div>
                 <PoreGridSvg
@@ -431,11 +443,11 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
                   maxWidth={transientMode === 'compare' ? 280 : 340}
                 />
                 <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, fontSize: '0.73rem', color: '#cbd5e1' }}>
-                  <span>被覆率 θ = <strong style={{ color: '#38bdf8' }}>{(snap.gcmcLoading * 100).toFixed(1)}%</strong></span>
+                  <span>{t('被覆率', 'Loading')} θ = <strong style={{ color: '#38bdf8' }}>{(snap.gcmcLoading * 100).toFixed(1)}%</strong></span>
                   <span>
-                    <span style={{ color: '#4ade80' }}>●挿入 {snap.insertCount}</span> ／{' '}
-                    <span style={{ color: '#fb7185' }}>■削除 {snap.deleteCount}</span> ／{' '}
-                    <span style={{ color: '#fde047' }}>●移動 {snap.moveCount}</span>
+                    <span style={{ color: '#4ade80' }}>●{t('挿入', 'Insert')} {snap.insertCount}</span> ／{' '}
+                    <span style={{ color: '#fb7185' }}>■{t('削除', 'Delete')} {snap.deleteCount}</span> ／{' '}
+                    <span style={{ color: '#fde047' }}>●{t('移動', 'Move')} {snap.moveCount}</span>
                   </span>
                 </div>
               </div>
@@ -444,7 +456,7 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
             {(transientMode === 'compare' || transientMode === 'diffusion') && (
               <div className="sim-canvas-wrap" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div className="sim-canvas-header">
-                  <strong>② 実時間・過渡拡散吸着（左端入口 → 奥へ浸透）</strong>
+                  <strong>{t('② 実時間・過渡拡散吸着（左端入口 → 奥へ浸透）', '② Real-Time Transient Diffusion (Left Inlet → Deep Interior)')}</strong>
                   <span className="badge badge-beginner">t_kMC = {snap.step}</span>
                 </div>
                 <PoreGridSvg
@@ -457,14 +469,14 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
                 {/* Depth penetration bar chart (left mouth -> deep bottom) */}
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.71rem', color: '#cbd5e1', marginBottom: 4 }}>
-                    <span>細孔奥行き方向の濃度プロファイル（入口 → 最奥）</span>
-                    <span>全体被覆率 <strong style={{ color: '#34d399' }}>{(snap.diffLoading * 100).toFixed(1)}%</strong></span>
+                    <span>{t('細孔奥行き方向の濃度プロファイル（入口 → 最奥）', 'Axial Concentration Profile (Inlet → Deep End)')}</span>
+                    <span>{t('全体被覆率', 'Total Loading')} <strong style={{ color: '#34d399' }}>{(snap.diffLoading * 100).toFixed(1)}%</strong></span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 34, padding: '2px 4px', background: '#0b1222', borderRadius: 6 }}>
                     {snap.diffDepthProfile.map((val, idx) => (
                       <div
                         key={idx}
-                        title={`深さ層 ${idx + 1}: ${(val * 100).toFixed(0)}%`}
+                        title={t(`深さ層 ${idx + 1}: ${(val * 100).toFixed(0)}%`, `Depth layer ${idx + 1}: ${(val * 100).toFixed(0)}%`)}
                         style={{
                           flex: 1,
                           height: `${Math.max(6, val * 100)}%`,
@@ -483,10 +495,14 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
           <div className="sim-layout">
             <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                <strong style={{ fontSize: '0.92rem' }}>過渡吸着曲線 θ(step)：ワープ平衡化 vs 実時間拡散</strong>
+                <strong style={{ fontSize: '0.92rem' }}>
+                  {t('過渡吸着曲線 θ(step)：ワープ平衡化 vs 実時間拡散', 'Transient Uptake θ(step): GCMC Relaxation vs. Real-Time Diffusion')}
+                </strong>
                 <div style={{ display: 'flex', gap: 12, fontSize: '0.75rem' }}>
                   <span style={{ color: '#38bdf8', fontWeight: 700 }}>― GCMC ({(snap.gcmcLoading * 100).toFixed(0)}%)</span>
-                  <span style={{ color: '#10b981', fontWeight: 700 }}>― 実時間拡散 ({(snap.diffLoading * 100).toFixed(0)}%)</span>
+                  <span style={{ color: '#10b981', fontWeight: 700 }}>
+                    {t(`― 実時間拡散 (${(snap.diffLoading * 100).toFixed(0)}%)`, `― Real-Time Diffusion (${(snap.diffLoading * 100).toFixed(0)}%)`)}
+                  </span>
                 </div>
               </div>
 
@@ -512,7 +528,7 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
                 <text x={6} y={20} fontSize={9} fill="#94a3b8">100%</text>
                 <text x={6} y={transChart.H - transChart.padB} fontSize={9} fill="#94a3b8">0%</text>
                 <text x={transChart.W / 2} y={transChart.H - 6} fontSize={9.2} fill="#94a3b8" textAnchor="middle">
-                  経過ステップ（{transChart.minStep} → {transChart.maxStep}）
+                  {t(`経過ステップ（${transChart.minStep} → ${transChart.maxStep}）`, `Elapsed steps (${transChart.minStep} → ${transChart.maxStep})`)}
                 </text>
               </svg>
 
@@ -520,10 +536,12 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
               {hystSvg && (
                 <div style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--bg-subtle)', border: '1px solid var(--border-color)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, flexWrap: 'wrap', gap: 6 }}>
-                    <strong style={{ fontSize: '0.82rem' }}>毛管凝縮ヒステリシスループ（昇圧吸着 vs 減圧脱離）</strong>
+                    <strong style={{ fontSize: '0.82rem' }}>
+                      {t('毛管凝縮ヒステリシスループ（昇圧吸着 vs 減圧脱離）', 'Capillary Condensation Hysteresis Loop (Adsorption vs. Desorption)')}
+                    </strong>
                     <div style={{ display: 'flex', gap: 10, fontSize: '0.72rem' }}>
-                      <span style={{ color: '#38bdf8', fontWeight: 700 }}>― 昇圧（吸着枝）</span>
-                      <span style={{ color: '#f43f5e', fontWeight: 700 }}>-- 減圧（脱離枝）</span>
+                      <span style={{ color: '#38bdf8', fontWeight: 700 }}>{t('― 昇圧（吸着枝）', '― Ascending (Adsorption)')}</span>
+                      <span style={{ color: '#f43f5e', fontWeight: 700 }}>{t('-- 減圧（脱離枝）', '-- Descending (Desorption)')}</span>
                     </div>
                   </div>
                   <svg viewBox={`0 0 ${hystSvg.W} ${hystSvg.H}`} style={{ width: '100%', height: 'auto' }}>
@@ -531,7 +549,10 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
                     <path d={hystSvg.adsPath} fill="none" stroke="#38bdf8" strokeWidth={2.3} />
                     <path d={hystSvg.desPath} fill="none" stroke="#fb7185" strokeWidth={2.3} strokeDasharray="5 3" />
                     <text x={hystSvg.W / 2} y={hystSvg.H - 6} fontSize={9} fill="#94a3b8" textAnchor="middle">
-                      圧力 P (0.4 ⇄ 8.5 bar)：分子間引力 ε_gg により脱離が遅れる準安定ヒステリシスが出現
+                      {t(
+                        '圧力 P (0.4 ⇄ 8.5 bar)：分子間引力 ε_gg により脱離が遅れる準安定ヒステリシスが出現',
+                        'Pressure P (0.4 ⇄ 8.5 bar): Gas–gas attraction ε_gg delays evaporation, creating metastable hysteresis'
+                      )}
                     </text>
                   </svg>
                 </div>
@@ -542,7 +563,7 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
             <div className="card sim-controls" style={{ padding: '18px 20px' }}>
               <div className="control-group">
                 <div className="control-label">
-                  <span>バルク圧力 P（途中で上げ下げすると過渡応答を観察可能）</span>
+                  <span>{t('バルク圧力 P（途中で上げ下げすると過渡応答を観察可能）', 'Bulk Pressure P (Adjust Live to Observe Transient Response)')}</span>
                   <span className="control-value">{params.pressureBar.toFixed(2)} bar</span>
                 </div>
                 <input
@@ -557,7 +578,7 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>細孔壁との吸着親和性 ε_wall（強いと壁トラップで拡散遅延）</span>
+                  <span>{t('細孔壁との吸着親和性 ε_wall（強いと壁トラップで拡散遅延）', 'Pore-Wall Affinity ε_wall (Stronger Trapping Slows Diffusion)')}</span>
                   <span className="control-value">{params.wallAffinityKJ.toFixed(1)} kJ/mol</span>
                 </div>
                 <input
@@ -574,7 +595,7 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
                 <>
                   <div className="control-group">
                     <div className="control-label">
-                      <span>温度 T（高温ほど拡散が速く・脱離しやすい）</span>
+                      <span>{t('温度 T（高温ほど拡散が速く・脱離しやすい）', 'Temperature T (Higher T Speeds Diffusion & Desorption)')}</span>
                       <span className="control-value">{params.tempK} K</span>
                     </div>
                     <input
@@ -589,7 +610,7 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
 
                   <div className="control-group">
                     <div className="control-label">
-                      <span>ガス分子間引力 ε_gg（大きいと毛管凝縮・ヒステリシス）</span>
+                      <span>{t('ガス分子間引力 ε_gg（大きいと毛管凝縮・ヒステリシス）', 'Gas–Gas Attraction ε_gg (Drives Capillary Condensation & Hysteresis)')}</span>
                       <span className="control-value">{params.gasGasAttrKJ.toFixed(1)} kJ/mol</span>
                     </div>
                     <input
@@ -606,7 +627,9 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
 
               {level === 'advanced' && (
                 <div className="control-group">
-                  <label className="control-label">細孔構造形状（スリット構造は奥への拡散抵抗大）</label>
+                  <label className="control-label">
+                    {t('細孔構造形状（スリット構造は奥への拡散抵抗大）', 'Pore Geometry (Narrow Slits Increase Diffusion Resistance)')}
+                  </label>
                   <select
                     className="sim-select"
                     value={params.geometry ?? 'pillars'}
@@ -614,16 +637,19 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
                       setParams((p) => ({ ...p, geometry: e.target.value as PoreGeometry }))
                     }
                   >
-                    <option value="pillars">MOF 柱状ナノ細孔（標準）</option>
-                    <option value="open">開放メソ細孔（壁面積小）</option>
-                    <option value="slit">狭小スリット細孔（壁面積大・拡散遅延）</option>
+                    <option value="pillars">{t('MOF 柱状ナノ細孔（標準）', 'MOF Pillared Nanopore (Standard)')}</option>
+                    <option value="open">{t('開放メソ細孔（壁面積小）', 'Open Mesopore (Low Wall Area)')}</option>
+                    <option value="slit">{t('狭小スリット細孔（壁面積大・拡散遅延）', 'Narrow Slit Pore (High Wall Area / Slow Diffusion)')}</option>
                   </select>
                 </div>
               )}
 
               {level === 'beginner' && (
                 <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-                  ※上のレベルを「基礎」「発展」に切り替えると、温度 T・分子間引力 ε_gg・細孔構造形状が解放されます。
+                  {t(
+                    '※上のレベルを「基礎」「発展」に切り替えると、温度 T・分子間引力 ε_gg・細孔構造形状が解放されます。',
+                    '* Switch the level above to "Intermediate" or "Advanced" to unlock temperature T, gas–gas attraction ε_gg, and pore geometry.'
+                  )}
                 </div>
               )}
             </div>
@@ -636,40 +662,40 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
         <div className="sim-layout">
           <div className="sim-canvas-wrap">
             <div className="sim-canvas-header">
-              <strong>MOF / ゼオライト平衡スナップショット (16×16)</strong>
+              <strong>{t('MOF / ゼオライト平衡スナップショット (16×16)', 'MOF / Zeolite Equilibrium Snapshot (16×16)')}</strong>
               <button
                 className="btn-secondary btn-sm"
                 style={{ background: '#1e293b', color: '#e2e8f0', borderColor: '#334155', padding: '4px 9px' }}
                 onClick={() => setRunNonce((n) => n + 1)}
               >
-                <RefreshCw size={13} /> 再サンプリング
+                <RefreshCw size={13} /> {t('再サンプリング', 'Resample')}
               </button>
             </div>
 
             <PoreGridSvg size={eqResult.size} occ={eqResult.occ} flashes={[]} maxWidth={340} />
 
             <div style={{ display: 'flex', justifyContent: 'center', gap: 16, marginTop: 10, fontSize: '0.75rem', color: '#cbd5e1' }}>
-              <span><span style={{ color: '#64748b' }}>■</span> 多孔体骨格（壁・柱）</span>
-              <span><span style={{ color: '#38bdf8' }}>●</span> 吸着ガス分子</span>
+              <span><span style={{ color: '#64748b' }}>■</span> {t('多孔体骨格（壁・柱）', 'Porous Framework (Walls / Pillars)')}</span>
+              <span><span style={{ color: '#38bdf8' }}>●</span> {t('吸着ガス分子', 'Adsorbed Gas Molecules')}</span>
             </div>
           </div>
 
           <div className="card sim-controls" style={{ padding: '18px 20px' }}>
             <div className="metric-grid">
               <div className="metric-box">
-                <div className="metric-box-label">細孔全体被覆率 θ</div>
+                <div className="metric-box-label">{t('細孔全体被覆率 θ', 'Total Pore Loading θ')}</div>
                 <div className="metric-box-val" style={{ color: 'var(--accent)' }}>
                   {(eqResult.loadingFrac * 100).toFixed(1)}%
                 </div>
               </div>
               <div className="metric-box">
-                <div className="metric-box-label">壁面吸着率</div>
+                <div className="metric-box-label">{t('壁面吸着率', 'Wall Coverage')}</div>
                 <div className="metric-box-val" style={{ color: 'var(--emerald)' }}>
                   {(eqResult.wallFrac * 100).toFixed(1)}%
                 </div>
               </div>
               <div className="metric-box">
-                <div className="metric-box-label">圧力 P</div>
+                <div className="metric-box-label">{t('圧力 P', 'Pressure P')}</div>
                 <div className="metric-box-val" style={{ color: 'var(--amber)' }}>
                   {params.pressureBar.toFixed(2)} bar
                 </div>
@@ -678,7 +704,7 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
 
             <div className="control-group">
               <div className="control-label">
-                <span>バルク圧力 P（化学ポテンシャル μ に対応）</span>
+                <span>{t('バルク圧力 P（化学ポテンシャル μ に対応）', 'Bulk Pressure P (Sets Chemical Potential μ)')}</span>
                 <span className="control-value">{params.pressureBar.toFixed(2)} bar</span>
               </div>
               <input
@@ -693,7 +719,7 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
 
             <div className="control-group">
               <div className="control-label">
-                <span>細孔壁との吸着親和性 ε_wall</span>
+                <span>{t('細孔壁との吸着親和性 ε_wall', 'Pore-Wall Affinity ε_wall')}</span>
                 <span className="control-value">{params.wallAffinityKJ.toFixed(1)} kJ/mol</span>
               </div>
               <input
@@ -707,7 +733,7 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
             </div>
 
             <div>
-              <strong style={{ fontSize: '0.84rem' }}>平衡吸着等温線 θ(P)（現在点 = 緑丸）</strong>
+              <strong style={{ fontSize: '0.84rem' }}>{t('平衡吸着等温線 θ(P)（現在点 = 緑丸）', 'Equilibrium Adsorption Isotherm θ(P) (Green Dot = Current)')}</strong>
               <svg viewBox={`0 0 ${isoSvg.W} ${isoSvg.H}`} style={{ width: '100%', marginTop: 6 }}>
                 <rect x={0} y={0} width={isoSvg.W} height={isoSvg.H} rx={8} fill="var(--bg-subtle)" />
                 <path d={isoSvg.area} fill="rgba(56, 189, 248, 0.18)" />
@@ -716,7 +742,7 @@ export const GCMCSimulator: React.FC<GCMCSimulatorProps> = ({ level }) => {
                 <text x={5} y={20} fontSize={9.5} fill="var(--text-muted)">100%</text>
                 <text x={5} y={isoSvg.H - isoSvg.padB} fontSize={9.5} fill="var(--text-muted)">0%</text>
                 <text x={isoSvg.W / 2} y={isoSvg.H - 6} fontSize={9.5} fill="var(--text-muted)" textAnchor="middle">
-                  圧力 P (0 〜 10 bar)
+                  {t('圧力 P (0 〜 10 bar)', 'Pressure P (0 – 10 bar)')}
                 </text>
               </svg>
             </div>

@@ -3,37 +3,54 @@ import { BookOpenCheck, ExternalLink, Search } from 'lucide-react';
 import { OA_REFERENCES, ReferenceItem, ReferenceKind } from '../data/referencesData';
 import { GlossaryScope } from '../components/GlossaryContext';
 import { CitationBenchmarkChart } from '../components/CitationBenchmarkChart';
+import { useLanguage } from '../i18n/LanguageContext';
+import { REFERENCE_NOTES_EN } from '../i18n/referencesEn';
 
 type TopicFilter = 'all' | ReferenceItem['topics'][number];
 type KindFilter = 'all' | ReferenceKind;
 
-const KIND_FILTERS: { id: KindFilter; label: string }[] = [
-  { id: 'all', label: 'すべての種別' },
-  { id: '原著論文', label: '原著論文' },
-  { id: 'レビュー論文', label: 'レビュー論文' },
-  { id: '教科書・解説', label: '教科書・解説' },
-  { id: '技術資料', label: '技術資料' },
+const KIND_EN_MAP: Record<ReferenceKind, string> = {
+  原著論文: 'Primary Paper',
+  レビュー論文: 'Review Paper',
+  '教科書・解説': 'Textbook / Tutorial',
+  技術資料: 'Technical Note',
+};
+
+const ACCESS_LABEL_EN_MAP: Record<string, string> = {
+  'DOI (原著)': 'DOI (Primary)',
+  'Open Access (COMSOL 公式ブログ)': 'Open Access (COMSOL Official Blog)',
+  'Open Access (MIT Press 全文)': 'Open Access (MIT Press Full Text)',
+  'Open Access (公式著者版 PDF)': 'Open Access (Author PDF)',
+};
+
+const KIND_FILTERS: { id: KindFilter; label: string; labelEn: string }[] = [
+  { id: 'all', label: 'すべての種別', labelEn: 'All Types' },
+  { id: '原著論文', label: '原著論文', labelEn: 'Primary Paper' },
+  { id: 'レビュー論文', label: 'レビュー論文', labelEn: 'Review Paper' },
+  { id: '教科書・解説', label: '教科書・解説', labelEn: 'Textbook / Tutorial' },
+  { id: '技術資料', label: '技術資料', labelEn: 'Technical Note' },
 ];
 
-const TOPIC_LABELS: { id: TopicFilter; label: string }[] = [
-  { id: 'all', label: 'すべて' },
-  { id: 'math', label: '基礎数学・統計' },
-  { id: 'dft', label: 'DFT' },
-  { id: 'neb', label: '反応経路 (NEB)' },
-  { id: 'md', label: 'MD / 力場' },
-  { id: 'cgmd', label: '粗視化MD / DPD' },
-  { id: 'mc', label: 'モンテカルロ' },
-  { id: 'cosmo', label: 'COSMO-RS / SAC' },
-  { id: 'mlip', label: 'MLIP' },
-  { id: 'fem', label: 'FEM / COMSOL' },
-  { id: 'surrogate', label: 'サロゲート' },
-  { id: 'piml', label: 'PIML' },
-  { id: 'ml', label: '機械学習 (ML)' },
-  { id: 'mi', label: 'MI' },
-  { id: 'history', label: '歴史' },
+const TOPIC_LABELS: { id: TopicFilter; label: string; labelEn: string }[] = [
+  { id: 'all', label: 'すべて', labelEn: 'All' },
+  { id: 'math', label: '基礎数学・統計', labelEn: 'Math & Statistics' },
+  { id: 'dft', label: 'DFT', labelEn: 'DFT' },
+  { id: 'neb', label: '反応経路 (NEB)', labelEn: 'Reaction Paths (NEB)' },
+  { id: 'md', label: 'MD / 力場', labelEn: 'MD / Force Fields' },
+  { id: 'cgmd', label: '粗視化MD / DPD', labelEn: 'Coarse-Grained MD / DPD' },
+  { id: 'mc', label: 'モンテカルロ', labelEn: 'Monte Carlo' },
+  { id: 'cosmo', label: 'COSMO-RS / SAC', labelEn: 'COSMO-RS / SAC' },
+  { id: 'mlip', label: 'MLIP', labelEn: 'MLIP' },
+  { id: 'fem', label: 'FEM / COMSOL', labelEn: 'FEM / COMSOL' },
+  { id: 'surrogate', label: 'サロゲート', labelEn: 'Surrogates' },
+  { id: 'piml', label: 'PIML', labelEn: 'PIML' },
+  { id: 'ml', label: '機械学習 (ML)', labelEn: 'Machine Learning (ML)' },
+  { id: 'mi', label: 'MI', labelEn: 'MI' },
+  { id: 'history', label: '歴史', labelEn: 'History' },
 ];
 
 export const ReferencesPage: React.FC = () => {
+  const { isEn, t } = useLanguage();
   const [topic, setTopic] = useState<TopicFilter>('all');
   const [kindFilter, setKindFilter] = useState<KindFilter>('all');
   const [query, setQuery] = useState('');
@@ -49,8 +66,10 @@ export const ReferencesPage: React.FC = () => {
         r.authors.toLowerCase().includes(q) ||
         r.venue.toLowerCase().includes(q) ||
         r.note.toLowerCase().includes(q) ||
+        (REFERENCE_NOTES_EN[r.id] ?? '').toLowerCase().includes(q) ||
         r.year.toLowerCase().includes(q) ||
-        r.kind.toLowerCase().includes(q)
+        r.kind.toLowerCase().includes(q) ||
+        KIND_EN_MAP[r.kind].toLowerCase().includes(q)
       );
     });
   }, [topic, kindFilter, query]);
@@ -59,12 +78,14 @@ export const ReferencesPage: React.FC = () => {
     <GlossaryScope>
       <section className="hero-card">
         <div className="hero-eyebrow">
-          <BookOpenCheck size={14} /> Open Access Papers &amp; Official Technical References · {OA_REFERENCES.length} 件
+          <BookOpenCheck size={14} /> Open Access Papers &amp; Official Technical References · {OA_REFERENCES.length} {t('件', 'entries')}
         </div>
-        <h1>参考文献リスト（オープンアクセス論文 ＆ 公式技術資料）</h1>
+        <h1>{t('参考文献リスト（オープンアクセス論文 ＆ 公式技術資料）', 'Reference Library (Open-Access Papers & Official Technical Docs)')}</h1>
         <p>
-          本アプリ内の理論解説・数式・シミュレーション設計の根拠となっている共有 PDF 原著・総説 40 報およびオープンアクセス論文（arXiv・PMC・LiveCoMS・JMLR・JOSS）・
-          COMSOL 公式技術ブログ記事を、対数軸引用数ベンチマーク図・分野フィルタ・全文検索で一覧できます。
+          {t(
+            '本アプリ内の理論解説・数式・シミュレーション設計の根拠となっている共有 PDF 原著・総説 40 報およびオープンアクセス論文（arXiv・PMC・LiveCoMS・JMLR・JOSS）・COMSOL 公式技術ブログ記事を、対数軸引用数ベンチマーク図・分野フィルタ・全文検索で一覧できます。',
+            'Browse the 40 landmark primary/review papers plus open-access articles (arXiv, PMC, LiveCoMS, JMLR, JOSS) and official COMSOL technical notes underlying the theories, equations, and simulations in this app, complete with a log-scale citation benchmark chart, topic filters, and full-text search.'
+          )}
         </p>
       </section>
 
@@ -81,25 +102,28 @@ export const ReferencesPage: React.FC = () => {
           <input
             type="text"
             className="search-input"
-            placeholder="著者・論文タイトル・COMSOL・arXiv・キーワードで検索..."
+            placeholder={t(
+              '著者・論文タイトル・COMSOL・arXiv・キーワードで検索...',
+              'Search by author, paper title, COMSOL, arXiv, or keyword...'
+            )}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
 
         <div className="preset-row">
-          {TOPIC_LABELS.map((t) => {
+          {TOPIC_LABELS.map((tp) => {
             const count =
-              t.id === 'all'
+              tp.id === 'all'
                 ? OA_REFERENCES.length
-                : OA_REFERENCES.filter((r) => r.topics.includes(t.id as ReferenceItem['topics'][number])).length;
+                : OA_REFERENCES.filter((r) => r.topics.includes(tp.id as ReferenceItem['topics'][number])).length;
             return (
               <button
-                key={t.id}
-                className={`btn-secondary btn-sm ${topic === t.id ? 'active-pill' : ''}`}
-                onClick={() => setTopic(t.id)}
+                key={tp.id}
+                className={`btn-secondary btn-sm ${topic === tp.id ? 'active-pill' : ''}`}
+                onClick={() => setTopic(tp.id)}
               >
-                {t.label} ({count})
+                {isEn ? tp.labelEn : tp.label} ({count})
               </button>
             );
           })}
@@ -118,7 +142,7 @@ export const ReferencesPage: React.FC = () => {
                 onClick={() => setKindFilter(kf.id)}
                 style={{ fontSize: '0.76rem' }}
               >
-                {kf.label} ({count})
+                {isEn ? kf.labelEn : kf.label} ({count})
               </button>
             );
           })}
@@ -152,7 +176,7 @@ export const ReferencesPage: React.FC = () => {
                     }`}
                     style={{ fontSize: '0.7rem' }}
                   >
-                    {ref.kind}
+                    {isEn ? KIND_EN_MAP[ref.kind] : ref.kind}
                   </span>
                   <span className="mono text-muted" style={{ fontSize: '0.78rem' }}>
                     {ref.year}
@@ -162,7 +186,7 @@ export const ReferencesPage: React.FC = () => {
                     if (!found) return null;
                     return (
                       <span key={tp} className="badge badge-amber" style={{ fontSize: '0.68rem' }}>
-                        {found.label}
+                        {isEn ? found.labelEn : found.label}
                       </span>
                     );
                   })}
@@ -181,7 +205,7 @@ export const ReferencesPage: React.FC = () => {
                 className="badge badge-beginner"
                 style={{ textDecoration: 'none', flexShrink: 0, padding: '6px 11px' }}
               >
-                {ref.accessLabel} <ExternalLink size={12} />
+                {isEn ? (ACCESS_LABEL_EN_MAP[ref.accessLabel] ?? ref.accessLabel) : ref.accessLabel} <ExternalLink size={12} />
               </a>
             </div>
             <div
@@ -195,14 +219,17 @@ export const ReferencesPage: React.FC = () => {
               }}
               className="text-secondary"
             >
-              <strong>根拠・活用範囲：</strong> {ref.note}
+              <strong>{t('根拠・活用範囲：', 'Basis & Coverage:')}</strong> {isEn ? (REFERENCE_NOTES_EN[ref.id] ?? ref.note) : ref.note}
             </div>
           </article>
         ))}
 
         {filtered.length === 0 && (
           <div className="card" style={{ textAlign: 'center' }}>
-            該当する参考文献が見つかりませんでした。検索語や分野フィルタを変えてお試しください。
+            {t(
+              '該当する参考文献が見つかりませんでした。検索語や分野フィルタを変えてお試しください。',
+              'No matching references found. Try adjusting your search query or filters.'
+            )}
           </div>
         )}
       </section>

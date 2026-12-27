@@ -11,6 +11,26 @@ import { DifficultyLevel } from '../types';
 import { CFDSingleSimulator } from './CFDSingleSimulator';
 import { MicrowaveSingleSimulator } from './MicrowaveSingleSimulator';
 import { ThermoMechSimulator } from './ThermoMechSimulator';
+import { useLanguage } from '../i18n/LanguageContext';
+
+const DIELECTRIC_EN: Record<string, { name: string; note: string }> = {
+  water: {
+    name: 'Water (H₂O)',
+    note: "High relative permittivity ε' shortens the in-medium wavelength to ~1/9, readily producing pronounced standing-wave hot spots.",
+  },
+  ethanol: {
+    name: 'Ethanol (C₂H₅OH)',
+    note: 'Large dielectric loss tangent tan δ at 2.45 GHz enables highly efficient microwave absorption and rapid heating.',
+  },
+  acetone: {
+    name: 'Acetone',
+    note: 'Low viscosity enables easy flow, and microwaves penetrate deeply for gentle volumetric heating.',
+  },
+  hexane: {
+    name: 'n-Hexane (Nonpolar)',
+    note: 'Lacks a permanent dipole moment and is nearly transparent to microwaves, resulting in minimal heating.',
+  },
+};
 
 function thermalColor(tNorm: number): [number, number, number] {
   const u = Math.max(0, Math.min(1, tNorm));
@@ -42,6 +62,7 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
   relayedMaterialId,
   onRelayToSurrogate,
 }) => {
+  const { isEn, t } = useLanguage();
   const [subMode, setSubMode] = useState<'cfd' | 'microwave' | 'mw-cfd' | 'thermo-mech'>(() =>
     relayedMaterialId ? 'mw-cfd' : 'mw-cfd'
   );
@@ -248,15 +269,31 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
     ctx.font = 'bold 11px Inter, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
-      `↓ マイクロ波照射ポート (${params.freqGHz} GHz / ${params.powerW} W) ↓`,
+      isEn
+        ? `↓ Microwave Irradiation Port (${params.freqGHz} GHz / ${params.powerW} W) ↓`
+        : `↓ マイクロ波照射ポート (${params.freqGHz} GHz / ${params.powerW} W) ↓`,
       W * 0.5,
       14
     );
-  }, [result, fieldView, subMode, params.freqGHz, params.powerW, params.flowVelocityCmS, showMesh, params.meshLevel]);
+  }, [result, fieldView, subMode, params.freqGHz, params.powerW, params.flowVelocityCmS, showMesh, params.meshLevel, isEn]);
 
   const activeMat =
     DIELECTRIC_MATERIALS.find((m) => m.id === params.materialId) ??
     DIELECTRIC_MATERIALS[0];
+
+  const meshWarningText = !result.meshWarning
+    ? null
+    : !isEn
+    ? result.meshWarning
+    : result.elementsPerWavelength < 5.0
+    ? `Insufficient wavelength resolution (${result.elementsPerWavelength.toFixed(1)} elems/λ_m < 6): large numerical dispersion error. Refine to the "Fine" mesh.`
+    : `Marginal wavelength resolution (${result.elementsPerWavelength.toFixed(1)} elems/λ_m): ≥ λ_m/8 ("Fine" mesh) is recommended for high-accuracy evaluation.`;
+
+  const solverLabelText = !isEn
+    ? result.solverLabel
+    : (params.solverMode ?? 'monolithic') === 'monolithic'
+    ? 'Fully Coupled Newton (Direct MUMPS-equiv.)'
+    : 'Segregated EM⇄Thermofluid (Iterative GMRES-equiv.)';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -267,25 +304,25 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
             className={`btn-secondary btn-sm ${subMode === 'cfd' ? 'active-pill' : ''}`}
             onClick={() => setSubMode('cfd')}
           >
-            <Wind size={15} /> ① CFD 単体（流場・Re・ΔP）
+            <Wind size={15} /> {t('① CFD 単体（流場・Re・ΔP）', '① Single-Physics CFD (Flow · Re · ΔP)')}
           </button>
           <button
             className={`btn-secondary btn-sm ${subMode === 'microwave' ? 'active-pill' : ''}`}
             onClick={() => setSubMode('microwave')}
           >
-            <Radio size={15} /> ② マイクロ波 単体（波・S₁₁・導波管）
+            <Radio size={15} /> {t('② マイクロ波 単体（波・S₁₁・導波管）', '② Single-Physics Microwave (Waves · S₁₁ · Waveguide)')}
           </button>
           <button
             className={`btn-secondary btn-sm ${subMode === 'mw-cfd' ? 'active-pill' : ''}`}
             onClick={() => setSubMode('mw-cfd')}
           >
-            <Waves size={15} /> ③ マイクロ波 × CFD 連成
+            <Waves size={15} /> {t('③ マイクロ波 × CFD 連成', '③ Coupled Microwave × CFD')}
           </button>
           <button
             className={`btn-secondary btn-sm ${subMode === 'thermo-mech' ? 'active-pill' : ''}`}
             onClick={() => setSubMode('thermo-mech')}
           >
-            <Flame size={15} /> ④ 熱応力連成（伝熱 × 構造）
+            <Flame size={15} /> {t('④ 熱応力連成（伝熱 × 構造）', '④ Coupled Thermal Stress (Heat × Mechanics)')}
           </button>
         </div>
         {onRelayToSurrogate && (
@@ -293,7 +330,7 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
             className="btn-primary btn-sm"
             onClick={() => onRelayToSurrogate(params.materialId)}
           >
-            <Sparkles size={14} /> サロゲートモデルで逆設計する →
+            <Sparkles size={14} /> {t('サロゲートモデルで逆設計する →', 'Inverse Design with Surrogate Model →')}
           </button>
         )}
       </div>
@@ -306,19 +343,19 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
         <>
           <div className="card" style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-              <strong style={{ fontSize: '0.9rem' }}>マルチフィジックス実験プリセット</strong>
+              <strong style={{ fontSize: '0.9rem' }}>{t('マルチフィジックス実験プリセット', 'Multiphysics Experiment Presets')}</strong>
               <div className="preset-row">
                 <button className="btn-secondary btn-sm" onClick={() => applyPreset('static-hotspot')}>
-                  <Flame size={14} /> 静止加熱（ホットスポット発生）
+                  <Flame size={14} /> {t('静止加熱（ホットスポット発生）', 'Static Heating (Hot-Spot Formation)')}
                 </button>
                 <button className="btn-secondary btn-sm" onClick={() => applyPreset('cfd-uniform')}>
-                  <Wind size={14} /> CFD層流あり（温度均一化）
+                  <Wind size={14} /> {t('CFD層流あり（温度均一化）', 'With Laminar CFD (Thermal Uniformity)')}
                 </button>
                 <button className="btn-secondary btn-sm" onClick={() => applyPreset('ethanol-high')}>
-                  エタノール（高tan δ急加熱）
+                  {t('エタノール（高tan δ急加熱）', 'Ethanol (High tan δ Rapid Heating)')}
                 </button>
                 <button className="btn-secondary btn-sm" onClick={() => applyPreset('hexane-transparent')}>
-                  ヘキサン（マイクロ波透過）
+                  {t('ヘキサン（マイクロ波透過）', 'Hexane (Microwave Transparent)')}
                 </button>
               </div>
             </div>
@@ -338,7 +375,7 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <span style={{ fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <Grid size={13} /> メッシュ (物理制御):
+                  <Grid size={13} /> {t('メッシュ (物理制御):', 'Mesh (Physics-Controlled):')}
                 </span>
                 {(['coarse', 'normal', 'fine'] as FEMMeshDensity[]).map((m) => (
                   <button
@@ -347,7 +384,11 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
                     style={{ padding: '3px 9px', fontSize: '0.74rem' }}
                     onClick={() => setParams((p) => ({ ...p, meshLevel: m }))}
                   >
-                    {m === 'coarse' ? '粗い' : m === 'normal' ? '標準' : '細かい＋境界層'}
+                    {m === 'coarse'
+                      ? t('粗い', 'Coarse')
+                      : m === 'normal'
+                      ? t('標準', 'Normal')
+                      : t('細かい＋境界層', 'Fine + Boundary Layer')}
                   </button>
                 ))}
                 <button
@@ -355,13 +396,13 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
                   style={{ padding: '3px 9px', fontSize: '0.74rem' }}
                   onClick={() => setShowMesh((v) => !v)}
                 >
-                  メッシュ表示 {showMesh ? 'ON' : 'OFF'}
+                  {t('メッシュ表示', 'Show Mesh')} {showMesh ? 'ON' : 'OFF'}
                 </button>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <span style={{ fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <Activity size={13} /> ソルバー:
+                  <Activity size={13} /> {t('ソルバー:', 'Solver:')}
                 </span>
                 {(['monolithic', 'segregated'] as FEMSolverMode[]).map((s) => (
                   <button
@@ -370,7 +411,7 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
                     style={{ padding: '3px 9px', fontSize: '0.74rem' }}
                     onClick={() => setParams((p) => ({ ...p, solverMode: s }))}
                   >
-                    {s === 'monolithic' ? '完全連成 (MUMPS)' : '分離解法 (GMRES)'}
+                    {s === 'monolithic' ? t('完全連成 (MUMPS)', 'Fully Coupled (MUMPS)') : t('分離解法 (GMRES)', 'Segregated (GMRES)')}
                   </button>
                 ))}
                 <button
@@ -380,17 +421,17 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
                     setParams((p) => ({ ...p, tempDependentLoss: !p.tempDependentLoss }))
                   }
                 >
-                  ε&quot;(T) 強連成 {params.tempDependentLoss ? 'ON' : 'OFF'}
+                  {t('ε"(T) 強連成', 'Strong ε"(T) Coupling')} {params.tempDependentLoss ? 'ON' : 'OFF'}
                 </button>
               </div>
             </div>
           </div>
 
-          {result.meshWarning && (
+          {meshWarningText && (
             <div className="callout callout-amber" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
               <AlertTriangle size={16} style={{ flexShrink: 0 }} />
               <span>
-                <strong>COMSOL 波長メッシュ診断：</strong> {result.meshWarning}
+                <strong>{t('COMSOL 波長メッシュ診断：', 'COMSOL Wavelength Mesh Check: ')}</strong> {meshWarningText}
               </span>
             </div>
           )}
@@ -401,8 +442,8 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
               <div className="sim-canvas-header">
                 <strong>
                   {fieldView === 'temp'
-                    ? '2D 温度分布 T(x, y) + 層流速度ベクトル'
-                    : '2D 電場強度分布 |E(x, y)|²（定在波＋浸透減衰）'}
+                    ? t('2D 温度分布 T(x, y) + 層流速度ベクトル', '2D Temperature Field T(x, y) + Laminar Velocity Vectors')
+                    : t('2D 電場強度分布 |E(x, y)|²（定在波＋浸透減衰）', '2D Electric Field Intensity |E(x, y)|² (Standing Wave + Penetration Decay)')}
                 </strong>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
@@ -410,14 +451,14 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
                     style={{ padding: '4px 10px', fontSize: '0.74rem' }}
                     onClick={() => setFieldView('temp')}
                   >
-                    温度 T
+                    {t('温度 T', 'Temp T')}
                   </button>
                   <button
                     className={`btn-secondary btn-sm ${fieldView === 'efield' ? 'active-pill' : ''}`}
                     style={{ padding: '4px 10px', fontSize: '0.74rem' }}
                     onClick={() => setFieldView('efield')}
                   >
-                    電場 |E|²
+                    {t('電場 |E|²', 'E-Field |E|²')}
                   </button>
                 </div>
               </div>
@@ -430,8 +471,8 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
               />
 
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.73rem', color: '#94a3b8', marginTop: 8, flexWrap: 'wrap', gap: 6 }}>
-                <span>← 流入口 (25°C) · 流路長 10 cm × 深さ 4 cm</span>
-                <span>流出口平均: {result.outletAvgTempC.toFixed(1)} °C →</span>
+                <span>{t('← 流入口 (25°C) · 流路長 10 cm × 深さ 4 cm', '← Inlet (25°C) · Channel 10 cm × Depth 4 cm')}</span>
+                <span>{t('流出口平均:', 'Outlet Avg:')} {result.outletAvgTempC.toFixed(1)} °C →</span>
               </div>
 
               <div
@@ -444,7 +485,7 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
                   color: '#94a3b8',
                 }}
               >
-                <span>{fieldView === 'temp' ? '25 °C' : '低電場'}</span>
+                <span>{fieldView === 'temp' ? '25 °C' : t('低電場', 'Low |E|²')}</span>
                 <div
                   style={{
                     flex: 1,
@@ -454,7 +495,7 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
                   }}
                 />
                 <span>
-                  {fieldView === 'temp' ? `${result.maxTempC.toFixed(1)} °C` : 'ホットスポット'}
+                  {fieldView === 'temp' ? `${result.maxTempC.toFixed(1)} °C` : t('ホットスポット', 'Hot Spot')}
                 </span>
               </div>
 
@@ -473,14 +514,14 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, fontSize: '0.73rem', color: '#cbd5e1' }}>
                   <span>
-                    <strong>収束プロット</strong>：{result.solverLabel}（{result.iterations} 反復 ·{' '}
+                    <strong>{t('収束プロット', 'Convergence Plot')}</strong>{t('：', ': ')}{solverLabelText}{t('（', ' (')}{result.iterations} {t('反復', 'iters')} ·{' '}
                     <span style={{ color: result.converged ? '#34d399' : '#fbbf24', fontWeight: 700 }}>
-                      {result.converged ? '収束 (<10⁻⁵)' : '緩慢収束'}
+                      {result.converged ? t('収束 (<10⁻⁵)', 'Converged (<10⁻⁵)') : t('緩慢収束', 'Slow Convergence')}
                     </span>
-                    ）
+                    {t('）', ')')}
                   </span>
                   <span className="mono" style={{ fontSize: '0.71rem', color: '#94a3b8' }}>
-                    要素: {result.elementCount.toLocaleString()} · DOF: {result.dofCount.toLocaleString()} · λ_m/h ={' '}
+                    {t('要素:', 'Elements:')} {result.elementCount.toLocaleString()} · DOF: {result.dofCount.toLocaleString()} · λ_m/h ={' '}
                     <strong style={{ color: result.elementsPerWavelength < 6 ? '#fbbf24' : '#34d399' }}>
                       {result.elementsPerWavelength >= 99 ? '>99' : result.elementsPerWavelength.toFixed(1)}
                     </strong>
@@ -491,7 +532,7 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
                   <line x1="34" y1="56" x2="410" y2="56" stroke="#334155" strokeWidth="1" />
                   {/* Target tolerance line 1e-5 (y ≈ 44) */}
                   <line x1="34" y1="45" x2="410" y2="45" stroke="#10b981" strokeDasharray="3 3" strokeWidth="1" />
-                  <text x="38" y="42" fill="#34d399" fontSize="8">収束判定 10⁻⁵</text>
+                  <text x="38" y="42" fill="#34d399" fontSize="8">{t('収束判定 10⁻⁵', 'Tolerance 10⁻⁵')}</text>
                   <text x="4" y="13" fill="#94a3b8" fontSize="8">10⁰</text>
                   <text x="4" y="36" fill="#94a3b8" fontSize="8">10⁻³</text>
                   <text x="4" y="56" fill="#94a3b8" fontSize="8">10⁻⁶</text>
@@ -530,19 +571,19 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
             <div className="card sim-controls" style={{ padding: '18px 20px' }}>
               <div className="metric-grid">
                 <div className="metric-box">
-                  <div className="metric-box-label">最高温度 T_max</div>
+                  <div className="metric-box-label">{t('最高温度 T_max', 'Peak Temp T_max')}</div>
                   <div className="metric-box-val" style={{ color: 'var(--rose)' }}>
                     {result.maxTempC.toFixed(1)}°C
                   </div>
                 </div>
                 <div className="metric-box">
-                  <div className="metric-box-label">温度ムラ ΔT</div>
+                  <div className="metric-box-label">{t('温度ムラ ΔT', 'Non-Uniformity ΔT')}</div>
                   <div className="metric-box-val" style={{ color: 'var(--amber)' }}>
                     {result.nonUniformityC.toFixed(1)} K
                   </div>
                 </div>
                 <div className="metric-box">
-                  <div className="metric-box-label">浸透深さ D_p</div>
+                  <div className="metric-box-label">{t('浸透深さ D_p', 'Penetration Depth D_p')}</div>
                   <div className="metric-box-val" style={{ color: 'var(--accent)' }}>
                     {result.penetrationDepthCm >= 99 ? '>99' : result.penetrationDepthCm.toFixed(2)} cm
                   </div>
@@ -550,7 +591,7 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
               </div>
 
               <div className="control-group">
-                <label className="control-label">流体材料（MD/DFT由来の誘電率・粘度を入力）</label>
+                <label className="control-label">{t('流体材料（MD/DFT由来の誘電率・粘度を入力）', 'Fluid Material (Permittivity & Viscosity from MD/DFT)')}</label>
                 <select
                   className="sim-select"
                   value={params.materialId}
@@ -558,18 +599,18 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
                 >
                   {DIELECTRIC_MATERIALS.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.name} (ε&apos;={m.epsReal}, tan δ={m.tanDelta})
+                      {isEn ? (DIELECTRIC_EN[m.id]?.name ?? m.name) : m.name} (ε&apos;={m.epsReal}, tan δ={m.tanDelta})
                     </option>
                   ))}
                 </select>
                 <div className="text-muted" style={{ fontSize: '0.74rem' }}>
-                  {activeMat.note}
+                  {isEn ? (DIELECTRIC_EN[activeMat.id]?.note ?? activeMat.note) : activeMat.note}
                 </div>
               </div>
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>CFD 層流平均流速 v (Re = {result.reynoldsNumber.toFixed(0)})</span>
+                  <span>{t(`CFD 層流平均流速 v (Re = ${result.reynoldsNumber.toFixed(0)})`, `CFD Mean Laminar Velocity v (Re = ${result.reynoldsNumber.toFixed(0)})`)}</span>
                   <span className="control-value">{params.flowVelocityCmS.toFixed(1)} cm/s</span>
                 </div>
                 <input
@@ -586,7 +627,7 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>マイクロ波入力パワー P</span>
+                  <span>{t('マイクロ波入力パワー P', 'Microwave Input Power P')}</span>
                   <span className="control-value">{params.powerW} W</span>
                 </div>
                 <input
@@ -605,9 +646,9 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
                 <>
                   <div className="control-group">
                     <div className="control-label">
-                      <span>マイクロ波周波数 f（ISM帯）</span>
+                      <span>{t('マイクロ波周波数 f（ISM帯）', 'Microwave Frequency f (ISM Band)')}</span>
                       <span className="control-value">
-                        {params.freqGHz} GHz (媒質内λ={result.wavelengthInMediumCm.toFixed(2)} cm)
+                        {params.freqGHz} GHz ({t('媒質内λ', 'in-medium λ')}={result.wavelengthInMediumCm.toFixed(2)} cm)
                       </span>
                     </div>
                     <div className="preset-row">
@@ -625,7 +666,7 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
 
                   <div className="control-group">
                     <div className="control-label">
-                      <span>誘電損失角 tan δ（手動調整で浸透深さ変化を体験）</span>
+                      <span>{t('誘電損失角 tan δ（手動調整で浸透深さ変化を体験）', 'Loss Tangent tan δ (Adjust to Explore Penetration Depth)')}</span>
                       <span className="control-value">{params.tanDelta.toFixed(3)}</span>
                     </div>
                     <input
@@ -655,11 +696,11 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
                   }}
                 >
                   <span className="badge badge-advanced" style={{ width: 'fit-content' }}>
-                    発展設定：比誘電率 ε&apos;・共振反射率・壁面放熱境界
+                    {t("発展設定：比誘電率 ε'・共振反射率・壁面放熱境界", "Advanced: Relative Permittivity ε' · Cavity Reflectivity · Wall Cooling")}
                   </span>
                   <div className="control-group">
                     <div className="control-label">
-                      <span>比誘電率実部 ε&apos;（大きいほど媒質内波長が短縮）</span>
+                      <span>{t("比誘電率実部 ε'（大きいほど媒質内波長が短縮）", "Real Relative Permittivity ε' (Higher ε' Shortens λ_m)")}</span>
                       <span className="control-value">{params.epsReal.toFixed(1)}</span>
                     </div>
                     <input
@@ -676,7 +717,7 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
                   <div className="grid-2" style={{ gap: 10 }}>
                     <div className="control-group">
                       <div className="control-label">
-                        <span>キャビティ反射率</span>
+                        <span>{t('キャビティ反射率', 'Cavity Reflectivity')}</span>
                         <span className="control-value">{params.standingWaveRatio.toFixed(2)}</span>
                       </div>
                       <input
@@ -695,7 +736,7 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
                     </div>
                     <div className="control-group">
                       <div className="control-label">
-                        <span>壁面放熱 h_loss</span>
+                        <span>{t('壁面放熱 h_loss', 'Wall Heat Loss h_loss')}</span>
                         <span className="control-value">{params.wallHeatLoss ?? 2400}</span>
                       </div>
                       <input
@@ -718,7 +759,10 @@ export const MultiscaleFEMSimulator: React.FC<MultiscaleFEMSimulatorProps> = ({
 
               {level === 'beginner' && (
                 <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-                  ※上のレベルを「基礎」「発展」に切り替えると、周波数 f・誘電損失 tan δ・比誘電率 ε&apos;・キャビティ反射率・壁面放熱境界が解放されます。
+                  {t(
+                    "※上のレベルを「基礎」「発展」に切り替えると、周波数 f・誘電損失 tan δ・比誘電率 ε'・キャビティ反射率・壁面放熱境界が解放されます。",
+                    "Note: Switch the level above to Intermediate or Advanced to unlock frequency f, loss tangent tan δ, permittivity ε', cavity reflectivity, and wall heat loss."
+                  )}
                 </div>
               )}
             </div>

@@ -15,8 +15,9 @@ import {
   FastForward,
 } from 'lucide-react';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
-  IMPLEMENTATION_WORKFLOWS,
+  getImplementationWorkflow,
   WorkflowTopicId,
   WorkflowConfig,
   VisualSpec,
@@ -214,7 +215,7 @@ const BarCompareSVG: React.FC<{ v: BarCompareVisual }> = ({ v }) => {
   );
 };
 
-const ScatterParitySVG: React.FC<{ v: ScatterParityVisual }> = ({ v }) => {
+const ScatterParitySVG: React.FC<{ v: ScatterParityVisual; isEn: boolean }> = ({ v, isEn }) => {
   const W = 480;
   const H = 215;
   const padL = 56;
@@ -231,7 +232,7 @@ const ScatterParitySVG: React.FC<{ v: ScatterParityVisual }> = ({ v }) => {
       {/* y=x parity diagonal */}
       <line x1={sx(v.minVal)} y1={sy(v.minVal)} x2={sx(v.maxVal)} y2={sy(v.maxVal)} stroke="#34d399" strokeWidth="1.6" strokeDasharray="5 4" />
       <text x={W - padR - 6} y={padT + 14} textAnchor="end" fill="#34d399" fontSize="9.5" fontWeight="600">
-        理想一致 y = x
+        {isEn ? 'Ideal parity y = x' : '理想一致 y = x'}
       </text>
       {v.points.map((p, i) => (
         <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r={4} fill={p.color || '#38bdf8'} opacity={0.9} stroke="#0f172a" strokeWidth={0.8} />
@@ -289,7 +290,7 @@ const EnergyProfileSVG: React.FC<{ v: EnergyProfileVisual }> = ({ v }) => {
   );
 };
 
-const CosmoSurfaceSVG: React.FC<{ v: CosmoSurfaceVisual }> = ({ v }) => {
+const CosmoSurfaceSVG: React.FC<{ v: CosmoSurfaceVisual; isEn: boolean }> = ({ v, isEn }) => {
   const W = 480;
   const H = 210;
   const cx = 105;
@@ -309,11 +310,17 @@ const CosmoSurfaceSVG: React.FC<{ v: CosmoSurfaceVisual }> = ({ v }) => {
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 10, background: 'var(--canvas-bg)' }}>
       {/* Left: Molecule + COSMO conductor cavity segments */}
       <text x={cx} y={18} textAnchor="middle" fill="#e2e8f0" fontSize="10.5" fontWeight="700">
-        COSMO キャビティ表面 ({v.moleculeName})
+        {isEn ? `COSMO Cavity Surface (${v.moleculeName})` : `COSMO キャビティ表面 (${v.moleculeName})`}
       </text>
       <circle cx={cx} cy={cy} r={r + 12} fill="none" stroke="rgba(148,163,184,0.28)" strokeDasharray="4 3" />
       <text x={cx} y={cy + r + 26} textAnchor="middle" fill="#94a3b8" fontSize="9">
-        {v.screeningActive ? '完全導体境界 (ε = ∞)' : '⚠ 真空 (ε = 1：遮蔽なし)'}
+        {v.screeningActive
+          ? isEn
+            ? 'Ideal Conductor (ε = ∞)'
+            : '完全導体境界 (ε = ∞)'
+          : isEn
+          ? '⚠ Vacuum (ε = 1: no screening)'
+          : '⚠ 真空 (ε = 1：遮蔽なし)'}
       </text>
 
       {v.segments.map((seg, i) => {
@@ -344,7 +351,7 @@ const CosmoSurfaceSVG: React.FC<{ v: CosmoSurfaceVisual }> = ({ v }) => {
 
       {/* Right: sigma-profile histogram */}
       <text x={348} y={18} textAnchor="middle" fill="#e2e8f0" fontSize="10.5" fontWeight="700">
-        抽出された σ-プロファイル p(σ)
+        {isEn ? 'Extracted σ-Profile p(σ)' : '抽出された σ-プロファイル p(σ)'}
       </text>
       <line x1={238} y1={165} x2={464} y2={165} stroke="#475569" strokeWidth="1.2" />
       {v.profileBins.map((b, i) => {
@@ -362,15 +369,17 @@ const CosmoSurfaceSVG: React.FC<{ v: CosmoSurfaceVisual }> = ({ v }) => {
           />
         );
       })}
-      <text x={246} y={180} fill="#fb7185" fontSize="8.5">-0.02 (H-ドナー)</text>
-      <text x={350} y={180} textAnchor="middle" fill="#34d399" fontSize="8.5">0 (非極性)</text>
-      <text x={460} y={180} textAnchor="end" fill="#60a5fa" fontSize="8.5">+0.02 (H-アクセプタ)</text>
-      <text x={350} y={197} textAnchor="middle" fill="#94a3b8" fontSize="9">遮蔽電荷密度 σ (e/Å²)</text>
+      <text x={246} y={180} fill="#fb7185" fontSize="8.5">{isEn ? '-0.02 (H-donor)' : '-0.02 (H-ドナー)'}</text>
+      <text x={350} y={180} textAnchor="middle" fill="#34d399" fontSize="8.5">{isEn ? '0 (Nonpolar)' : '0 (非極性)'}</text>
+      <text x={460} y={180} textAnchor="end" fill="#60a5fa" fontSize="8.5">{isEn ? '+0.02 (H-acceptor)' : '+0.02 (H-アクセプタ)'}</text>
+      <text x={350} y={197} textAnchor="middle" fill="#94a3b8" fontSize="9">
+        {isEn ? 'Screening Charge Density σ (e/Å²)' : '遮蔽電荷密度 σ (e/Å²)'}
+      </text>
     </svg>
   );
 };
 
-const FemBlueprintSVG: React.FC<{ v: FemBlueprintVisual }> = ({ v }) => {
+const FemBlueprintSVG: React.FC<{ v: FemBlueprintVisual; isEn: boolean }> = ({ v, isEn }) => {
   const W = 480;
   const H = 215;
 
@@ -438,7 +447,7 @@ const FemBlueprintSVG: React.FC<{ v: FemBlueprintVisual }> = ({ v }) => {
             strokeDasharray={v.stage === 'mesh' ? '3 2' : undefined}
           />
           <text x={x0 + dw * 0.52} y={y0 + dh * 0.5 + 3} textAnchor="middle" fill="#fef3c7" fontSize="9.5" fontWeight="700">
-            溶媒反応管 (ε*)
+            {isEn ? 'Solvent Tube (ε*)' : '溶媒反応管 (ε*)'}
           </text>
         </g>
       )}
@@ -533,20 +542,30 @@ const FemBlueprintSVG: React.FC<{ v: FemBlueprintVisual }> = ({ v }) => {
       {/* Bottom caption */}
       <text x={W / 2} y={H - 12} textAnchor="middle" fill="#94a3b8" fontSize="9.5">
         {v.stage === 'geometry'
-          ? 'ジオメトリ定義 Ω：長さ 120 mm × 高さ 40 mm'
+          ? isEn
+            ? 'Domain Ω: Length 120 mm × Height 40 mm'
+            : 'ジオメトリ定義 Ω：長さ 120 mm × 高さ 40 mm'
           : v.stage === 'bc'
-          ? '境界条件 B1(入力) / B2(壁面) / B3(基準・出口)'
+          ? isEn
+            ? 'Boundary Conditions: B1 (Inlet/Port) / B2 (Wall) / B3 (Ref/Outlet)'
+            : '境界条件 B1(入力) / B2(壁面) / B3(基準・出口)'
           : v.stage === 'mesh'
-          ? `メッシュ：${v.meshType === 'quad-bl' ? '構造四辺形 + 緑色6層境界層' : '非構造三角形'} (${v.meshDensity})`
+          ? isEn
+            ? `Mesh: ${v.meshType === 'quad-bl' ? 'Structured Quad + 6-Layer BL (green)' : 'Unstructured Tri'} (${v.meshDensity})`
+            : `メッシュ：${v.meshType === 'quad-bl' ? '構造四辺形 + 緑色6層境界層' : '非構造三角形'} (${v.meshDensity})`
           : v.physicsMode === 'microwave'
-          ? '2.45 GHz 定在波電場 ＆ 誘電加熱ホットスポット分布'
+          ? isEn
+            ? '2.45 GHz Standing-Wave E-Field & Dielectric Heating Hotspots'
+            : '2.45 GHz 定在波電場 ＆ 誘電加熱ホットスポット分布'
+          : isEn
+          ? 'Steady Navier-Stokes Velocity Field & Wall Separation Vortex'
           : '定常 Navier-Stokes 速度場 ＆ 壁面剥離渦'}
       </text>
     </svg>
   );
 };
 
-const VisualRenderer: React.FC<{ visual: VisualSpec }> = ({ visual }) => {
+const VisualRenderer: React.FC<{ visual: VisualSpec; isEn: boolean }> = ({ visual, isEn }) => {
   return (
     <div
       style={{
@@ -561,10 +580,10 @@ const VisualRenderer: React.FC<{ visual: VisualSpec }> = ({ visual }) => {
       </div>
       {visual.kind === 'line-chart' && <LineChartSVG v={visual} />}
       {visual.kind === 'bar-compare' && <BarCompareSVG v={visual} />}
-      {visual.kind === 'scatter-parity' && <ScatterParitySVG v={visual} />}
+      {visual.kind === 'scatter-parity' && <ScatterParitySVG v={visual} isEn={isEn} />}
       {visual.kind === 'energy-profile' && <EnergyProfileSVG v={visual} />}
-      {visual.kind === 'cosmo-surface' && <CosmoSurfaceSVG v={visual} />}
-      {visual.kind === 'fem-blueprint' && <FemBlueprintSVG v={visual} />}
+      {visual.kind === 'cosmo-surface' && <CosmoSurfaceSVG v={visual} isEn={isEn} />}
+      {visual.kind === 'fem-blueprint' && <FemBlueprintSVG v={visual} isEn={isEn} />}
       {visual.annotation && (
         <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 8, lineHeight: 1.5 }}>
           {visual.annotation}
@@ -577,7 +596,8 @@ const VisualRenderer: React.FC<{ visual: VisualSpec }> = ({ visual }) => {
 /* ==================== Main Interactive Component ==================== */
 
 export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps> = ({ topic, level }) => {
-  const wf = IMPLEMENTATION_WORKFLOWS[topic];
+  const { lang, isEn, t } = useLanguage();
+  const wf = getImplementationWorkflow(topic, lang);
 
   const [config, setConfig] = useState<WorkflowConfig>(() => ({ ...wf.defaultConfig }));
   const [activeIdx, setActiveIdx] = useState<number>(0);
@@ -656,7 +676,11 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
           <div style={{ flex: '1 1 320px' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', marginBottom: 4 }}>
-              <Layers size={14} /> 実装・手順体験シミュレータ（対応ソフト系：{wf.softwareEcosystem}）
+              <Layers size={14} />{' '}
+              {t(
+                `実装・手順体験シミュレータ（対応ソフト系：${wf.softwareEcosystem}）`,
+                `Hands-On Implementation Simulator (Ecosystem: ${wf.softwareEcosystem})`
+              )}
             </div>
             <h2 style={{ margin: '2px 0 6px', fontSize: '1.16rem' }}>{wf.title}</h2>
             <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-secondary)' }}>{wf.subtitle}</p>
@@ -668,7 +692,7 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
               onClick={() => handleApplyPreset(wf.bestPracticeConfig)}
               style={{ fontSize: '0.78rem', padding: '7px 11px', display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <Sparkles size={14} color="var(--emerald)" /> 推奨ベストプラクティス
+              <Sparkles size={14} color="var(--emerald)" /> {t('推奨ベストプラクティス', 'Best Practice')}
             </button>
             <button
               type="button"
@@ -677,7 +701,7 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
               style={{ fontSize: '0.78rem', padding: '7px 11px', display: 'inline-flex', alignItems: 'center', gap: 5 }}
               title={wf.failureModeLabel}
             >
-              <Flame size={14} color="var(--rose)" /> 典型的な失敗例を試す
+              <Flame size={14} color="var(--rose)" /> {t('典型的な失敗例を試す', 'Try Failure Mode')}
             </button>
             <button
               type="button"
@@ -685,7 +709,7 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
               onClick={handleRunAll}
               style={{ fontSize: '0.78rem', padding: '7px 11px', display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <FastForward size={14} color="var(--accent)" /> 全工程一括診断
+              <FastForward size={14} color="var(--accent)" /> {t('全工程一括診断', 'Run All & Audit')}
             </button>
             <button
               type="button"
@@ -693,7 +717,7 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
               onClick={handleReset}
               style={{ fontSize: '0.78rem', padding: '7px 10px', display: 'inline-flex', alignItems: 'center', gap: 4 }}
             >
-              <RotateCcw size={13} /> リセット
+              <RotateCcw size={13} /> {t('リセット', 'Reset')}
             </button>
           </div>
         </div>
@@ -814,7 +838,11 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
               style={{ margin: 0, fontSize: '0.84rem', lineHeight: 1.65 }}
             >
               <strong style={{ color: 'var(--accent)' }}>
-                {level === 'beginner' ? '入門ガイド：' : level === 'intermediate' ? '基礎ポイント：' : '発展・実務ポイント：'}
+                {level === 'beginner'
+                  ? t('入門ガイド：', 'Beginner Guide: ')
+                  : level === 'intermediate'
+                  ? t('基礎ポイント：', 'Intermediate Key Point: ')
+                  : t('発展・実務ポイント：', 'Advanced / Practical Point: ')}
               </strong>
               {currentStep.summary[level]}
             </div>
@@ -926,7 +954,10 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
                 color: 'var(--text-secondary)',
               }}
             >
-              このステップは上流ステップでの設定・計算結果を引き継いで自動解析・検証を行います。上流ステップへ戻って設定を変えると、ここの結果もリアルタイムに変化します。
+              {t(
+                'このステップは上流ステップでの設定・計算結果を引き継いで自動解析・検証を行います。上流ステップへ戻って設定を変えると、ここの結果もリアルタイムに変化します。',
+                'This step automatically analyzes and validates outputs inherited from upstream steps. Go back and adjust upstream parameters to see results update in real time.'
+              )}
             </div>
           )}
 
@@ -945,7 +976,7 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
                 cursor: activeIdx === 0 ? 'not-allowed' : 'pointer',
               }}
             >
-              <ChevronLeft size={15} /> 前のステップ
+              <ChevronLeft size={15} /> {t('前のステップ', 'Previous Step')}
             </button>
             <button
               type="button"
@@ -955,8 +986,8 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
             >
               <Play size={15} />
               {activeIdx < wf.steps.length - 1
-                ? `このステップを実行 → Step ${activeIdx + 2} へ`
-                : '全工程の最終診断を見る'}
+                ? t(`このステップを実行 → Step ${activeIdx + 2} へ`, `Run Step → Go to Step ${activeIdx + 2}`)
+                : t('全工程の最終診断を見る', 'View End-to-End Audit')}
             </button>
           </div>
         </div>
@@ -986,7 +1017,8 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
             <p style={{ margin: 0, fontSize: '0.84rem', lineHeight: 1.65 }}>{currentEval.feedback}</p>
             {currentEval.nextHint && (
               <div style={{ marginTop: 6, fontSize: '0.77rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                ↳ 次工程への引き継ぎ：{currentEval.nextHint}
+                {t('↳ 次工程への引き継ぎ：', '↳ Hand-off to next step: ')}
+                {currentEval.nextHint}
               </div>
             )}
           </div>
@@ -1022,7 +1054,7 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
           </div>
 
           {/* Live SVG Visualization */}
-          <VisualRenderer visual={currentEval.visual} />
+          <VisualRenderer visual={currentEval.visual} isEn={isEn} />
 
           {/* Realistic Execution Log / Artifact Preview */}
           <div style={{ border: '1px solid var(--border-color)', borderRadius: 10, overflow: 'hidden' }}>
@@ -1048,7 +1080,7 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
                 {currentEval.artifactTitle}
               </span>
               <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-                {showArtifact ? '閉じる ▲' : '開く ▼'}
+                {showArtifact ? t('閉じる ▲', 'Hide ▲') : t('開く ▼', 'Show ▼')}
               </span>
             </button>
             {showArtifact && (
@@ -1066,7 +1098,10 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
                   {currentEval.artifactContent}
                 </pre>
                 <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px solid rgba(148,163,184,0.2)', fontSize: '0.7rem', color: '#94a3b8' }}>
-                  ※ 学習用の概念出力・設定プレビューです。実ソフトウェアでの本番計算時は公式マニュアルの構文・単位系を必ず検証してください。
+                  {t(
+                    '※ 学習用の概念出力・設定プレビューです。実ソフトウェアでの本番計算時は公式マニュアルの構文・単位系を必ず検証してください。',
+                    '* Educational conceptual output/config preview. Always verify exact syntax and unit conventions against official software manuals for production runs.'
+                  )}
                 </div>
               </div>
             )}
@@ -1100,7 +1135,9 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
                     : 'var(--rose)'
                 }
               />
-              <h3 style={{ margin: 0, fontSize: '1.05rem' }}>パイプライン全工程 総合診断レポート</h3>
+              <h3 style={{ margin: 0, fontSize: '1.05rem' }}>
+                {t('パイプライン全工程 総合診断レポート', 'End-to-End Pipeline Audit Report')}
+              </h3>
             </div>
             <div
               style={{
@@ -1123,7 +1160,7 @@ export const ImplementationWorkflowLab: React.FC<ImplementationWorkflowLabProps>
                     : 'var(--rose)',
               }}
             >
-              実装品質スコア：{finalAudit.score} / 100
+              {t(`実装品質スコア：${finalAudit.score} / 100`, `Implementation Quality Score: ${finalAudit.score} / 100`)}
             </div>
           </div>
 

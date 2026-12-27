@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Layers, Sparkles, AlertTriangle, CheckCircle2, Sliders } from 'lucide-react';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface DFTFunctionalLabProps {
   level: DifficultyLevel;
@@ -10,16 +11,17 @@ interface DFTFunctionalLabProps {
 // - Perdew, Burke, & Ernzerhof (1996), Phys. Rev. Lett. 77(18), 3865–3868 (Table I: 20 molecules)
 // - Becke (1993), J. Chem. Phys. 98(7), 5648–5652 (Table V: G1 56 atomization energies)
 const BENCHMARK_BARS = [
-  { label: 'UHF (HFのみ)', mae: 71.2, source: 'PBE 1996 Table I', color: '#64748b' },
-  { label: 'LSD / LDA', mae: 31.4, source: 'PBE 1996 Table I', color: '#f43f5e' },
-  { label: 'PW91 (GGA)', mae: 8.0, source: 'PBE 1996 Table I', color: '#f59e0b' },
-  { label: 'PBE (非経験GGA)', mae: 7.9, source: 'PBE 1996 Table I', color: '#38bdf8' },
-  { label: 'GGA (Becke II)', mae: 5.7, source: 'Becke 1993 Table V', color: '#22d3ee' },
-  { label: 'Becke 3-param (a₀=0.20)', mae: 2.4, source: 'Becke 1993 Table V', color: '#10b981' },
-  { label: 'G2 (ab initio 参照)', mae: 1.2, source: 'Becke 1993 Table V', color: '#a78bfa' },
+  { label: 'UHF (HFのみ)', labelEn: 'UHF (HF only)', mae: 71.2, source: 'PBE 1996 Table I', color: '#64748b' },
+  { label: 'LSD / LDA', labelEn: 'LSD / LDA', mae: 31.4, source: 'PBE 1996 Table I', color: '#f43f5e' },
+  { label: 'PW91 (GGA)', labelEn: 'PW91 (GGA)', mae: 8.0, source: 'PBE 1996 Table I', color: '#f59e0b' },
+  { label: 'PBE (非経験GGA)', labelEn: 'PBE (Non-empirical GGA)', mae: 7.9, source: 'PBE 1996 Table I', color: '#38bdf8' },
+  { label: 'GGA (Becke II)', labelEn: 'GGA (Becke II)', mae: 5.7, source: 'Becke 1993 Table V', color: '#22d3ee' },
+  { label: 'Becke 3-param (a₀=0.20)', labelEn: 'Becke 3-param (a₀=0.20)', mae: 2.4, source: 'Becke 1993 Table V', color: '#10b981' },
+  { label: 'G2 (ab initio 参照)', labelEn: 'G2 (ab initio ref.)', mae: 1.2, source: 'Becke 1993 Table V', color: '#a78bfa' },
 ];
 
 export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   // Panel A: PBE (1996) Eq. (14) Exchange Enhancement Factor F_X(s) = 1 + kappa - kappa / (1 + mu * s^2 / kappa)
   const [kappa, setKappa] = useState<number>(0.804); // PBE exact Lieb-Oxford limit: 0.804
   const [mu, setMu] = useState<number>(0.2195); // PBE linear response exact constant: beta * pi^2 / 3 ≈ 0.21951
@@ -121,12 +123,33 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
     ];
     const ref =
       gtoTask === 'hbond'
-        ? { val: 5.02, unit: 'kcal/mol', label: '水二量体 結合エネルギー（CBS 参照 = 5.02 kcal/mol）' }
+        ? {
+            val: 5.02,
+            unit: 'kcal/mol',
+            label: t(
+              '水二量体 結合エネルギー（CBS 参照 = 5.02 kcal/mol）',
+              'Water Dimer Binding Energy (CBS Ref. = 5.02 kcal/mol)'
+            ),
+          }
         : gtoTask === 'anion'
-        ? { val: 3.40, unit: 'eV', label: 'F⁻ 電子親和力（実験/CBS 参照 = 3.40 eV · 分散関数必須！）' }
-        : { val: 70.1, unit: 'a.u.', label: 'ベンゼン静的分極率（CBS 参照 = 70.1 a.u.）' };
+        ? {
+            val: 3.40,
+            unit: 'eV',
+            label: t(
+              'F⁻ 電子親和力（実験/CBS 参照 = 3.40 eV · 分散関数必須！）',
+              'F⁻ Electron Affinity (Expt./CBS Ref. = 3.40 eV · Diffuse Functions Essential!)'
+            ),
+          }
+        : {
+            val: 70.1,
+            unit: 'a.u.',
+            label: t(
+              'ベンゼン静的分極率（CBS 参照 = 70.1 a.u.）',
+              'Benzene Static Polarizability (CBS Ref. = 70.1 a.u.)'
+            ),
+          };
     return { sets, ref };
-  }, [gtoTask]);
+  }, [gtoTask, t]);
 
   const pwConvergence = useMemo(() => {
     const ecuts = [200, 280, 350, 420, 500, 600, 700, 800];
@@ -231,26 +254,35 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
   const gapInfo =
     gapMode === 'lda-pbe'
       ? {
-          title: '標準 LDA / PBE (KS 軌道差のみ)',
+          title: t('標準 LDA / PBE (KS 軌道差のみ)', 'Standard LDA / PBE (KS Orbital Gap Only)'),
           ksGap: 0.61,
           deltaXc: 0.0,
           totalGap: 0.61,
-          note: 'Burke (2012, Sec. III)：LDA/GGA は微分不連続性 Δ_xc = 0 のため、バルク半導体の基本ギャップ I−A を約 50% 過小評価します（電子が固体全体に過度に非局在化するため）。',
+          note: t(
+            'Burke (2012, Sec. III)：LDA/GGA は微分不連続性 Δ_xc = 0 のため、バルク半導体の基本ギャップ I−A を約 50% 過小評価します（電子が固体全体に過度に非局在化するため）。',
+            'Burke (2012, Sec. III): Because LDA/GGA has zero derivative discontinuity (Δ_xc = 0), it underestimates the fundamental gap I − A of bulk semiconductors by ~50% (due to delocalization error).'
+          ),
         }
       : gapMode === 'hse-hybrid'
       ? {
-          title: '一般化 KS ハイブリッド（HSE06：短距離 ~25% HF 混合）',
+          title: t('一般化 KS ハイブリッド（HSE06：短距離 ~25% HF 混合）', 'Generalized KS Hybrid (HSE06: ~25% Short-Range HF Mixing)'),
           ksGap: 1.14,
           deltaXc: 0.0,
           totalGap: 1.14,
-          note: 'Burke (2012, Sec. III)：軌道依存の短距離 HF 交換を混ぜる一般化 KS 理論（HSE）により、中ギャップ半導体の基本ギャップを実験値（Si ≈ 1.17 eV）近傍へ大幅改善します。',
+          note: t(
+            'Burke (2012, Sec. III)：軌道依存の短距離 HF 交換を混ぜる一般化 KS 理論（HSE）により、中ギャップ半導体の基本ギャップを実験値（Si ≈ 1.17 eV）近傍へ大幅改善します。',
+            'Burke (2012, Sec. III): Mixing orbital-dependent short-range HF exchange within generalized KS theory (HSE) brings medium-gap semiconductor gaps close to experiment (Si ≈ 1.17 eV).'
+          ),
         }
       : {
-          title: '厳密 DFT（厳密 KS ギャップ ＋ 微分不連続性 Δ_xc）',
+          title: t('厳密 DFT（厳密 KS ギャップ ＋ 微分不連続性 Δ_xc）', 'Exact DFT (Exact KS Gap + Derivative Discontinuity Δ_xc)'),
           ksGap: 0.65,
           deltaXc: 0.52,
           totalGap: 1.17,
-          note: 'Burke (2012, Sec. III)：仮に厳密な E_xc を使っても、KS の HOMO−LUMO 差自体は基本ギャップ I−A より約 50% 小さく、その差を埋めるのが整数電子数での微分不連続性 Δ_xc です。',
+          note: t(
+            'Burke (2012, Sec. III)：仮に厳密な E_xc を使っても、KS の HOMO−LUMO 差自体は基本ギャップ I−A より約 50% 小さく、その差を埋めるのが整数電子数での微分不連続性 Δ_xc です。',
+            'Burke (2012, Sec. III): Even with the exact E_xc, the KS HOMO–LUMO gap is ~50% smaller than the fundamental gap I − A; the missing piece is the derivative discontinuity Δ_xc at integer N.'
+          ),
         };
 
   return (
@@ -259,7 +291,7 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
       <div className="sim-layout">
         <div className="sim-canvas-wrap">
           <div className="sim-canvas-header">
-            <strong>① PBE (1996) Eq. (14) 交換増強因子 F_X(s) と Lieb-Oxford 上界</strong>
+            <strong>{t('① PBE (1996) Eq. (14) 交換増強因子 F_X(s) と Lieb-Oxford 上界', '① PBE (1996) Eq. (14) Exchange Enhancement F_X(s) & Lieb–Oxford Bound')}</strong>
             <div style={{ display: 'flex', gap: 6 }}>
               <button
                 className="btn-secondary btn-sm"
@@ -269,7 +301,7 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
                   setMu(0.2195);
                 }}
               >
-                PBE 厳密値 (κ=0.804)
+                {t('PBE 厳密値 (κ=0.804)', 'Exact PBE (κ=0.804)')}
               </button>
               <button
                 className="btn-secondary btn-sm"
@@ -279,7 +311,7 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
                   setMu(0.235);
                 }}
               >
-                Becke86 経験値 (κ=0.967)
+                {t('Becke86 経験値 (κ=0.967)', 'Empirical Becke86 (κ=0.967)')}
               </button>
             </div>
           </div>
@@ -293,7 +325,9 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
 
             {/* Lieb-Oxford bound 1.804 */}
             <line x1="40" y1={pbePlot.mapY(1.804)} x2="430" y2={pbePlot.mapY(1.804)} stroke="#f43f5e" strokeDasharray="4 3" strokeWidth="1.3" />
-            <text x="235" y={pbePlot.mapY(1.804) - 5} fill="#fb7185" fontSize="8.5" fontWeight="bold">Lieb-Oxford 上界 (1.804)</text>
+            <text x="235" y={pbePlot.mapY(1.804) - 5} fill="#fb7185" fontSize="8.5" fontWeight="bold">
+              {t('Lieb-Oxford 上界 (1.804)', 'Lieb–Oxford Bound (1.804)')}
+            </text>
 
             {/* Becke86 reference */}
             <polyline fill="none" stroke="#f59e0b" strokeWidth="1.4" strokeDasharray="3 3" opacity="0.7" points={pbePlot.b86Line} />
@@ -318,13 +352,17 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
             <text x="8" y={pbePlot.mapY(1.0) + 3} fill="#94a3b8" fontSize="8.5">1.0</text>
             <text x="8" y={pbePlot.mapY(1.4) + 3} fill="#94a3b8" fontSize="8.5">1.4</text>
             <text x="8" y={pbePlot.mapY(1.8) + 3} fill="#94a3b8" fontSize="8.5">1.8</text>
-            <text x="168" y="195" fill="#94a3b8" fontSize="9">無次元密度勾配 s = |∇n| / (2k_F n)</text>
+            <text x="150" y="195" fill="#94a3b8" fontSize="9">
+              {t('無次元密度勾配 s = |∇n| / (2k_F n)', 'Reduced density gradient s = |∇n| / (2k_F n)')}
+            </text>
           </svg>
 
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: '0.72rem', color: '#cbd5e1', marginTop: 8 }}>
-            <span style={{ color: '#34d399', fontWeight: 700 }}>― 現在設定 (κ={kappa.toFixed(3)}, μ={mu.toFixed(4)})</span>
-            <span style={{ color: '#38bdf8', fontWeight: 700 }}>― PBE 原著 (1996)</span>
-            <span style={{ color: '#fbbf24' }}>-- Becke86 経験値</span>
+            <span style={{ color: '#34d399', fontWeight: 700 }}>
+              {t(`― 現在設定 (κ=${kappa.toFixed(3)}, μ=${mu.toFixed(4)})`, `― Current (κ=${kappa.toFixed(3)}, μ=${mu.toFixed(4)})`)}
+            </span>
+            <span style={{ color: '#38bdf8', fontWeight: 700 }}>{t('― PBE 原著 (1996)', '― Original PBE (1996)')}</span>
+            <span style={{ color: '#fbbf24' }}>{t('-- Becke86 経験値', '-- Empirical Becke86')}</span>
           </div>
         </div>
 
@@ -337,7 +375,7 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">s→∞ 極限 (1+κ)</div>
+              <div className="metric-box-label">{t('s→∞ 極限 (1+κ)', 's→∞ Limit (1+κ)')}</div>
               <div
                 className="metric-box-val"
                 style={{ color: pbePlot.violatesLiebOxford ? 'var(--rose)' : 'var(--emerald)' }}
@@ -346,12 +384,12 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">Lieb-Oxford 判定</div>
+              <div className="metric-box-label">{t('Lieb-Oxford 判定', 'Lieb–Oxford Check')}</div>
               <div
                 className="metric-box-val"
                 style={{ fontSize: '0.82rem', color: pbePlot.violatesLiebOxford ? 'var(--rose)' : 'var(--emerald)' }}
               >
-                {pbePlot.violatesLiebOxford ? '上界超過！' : '厳密満足 ✓'}
+                {pbePlot.violatesLiebOxford ? t('上界超過！', 'Violated!') : t('厳密満足 ✓', 'Satisfied ✓')}
               </div>
             </div>
           </div>
@@ -360,21 +398,28 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
             <div className="callout callout-rose" style={{ margin: 0, fontSize: '0.78rem', display: 'flex', gap: 6, alignItems: 'center' }}>
               <AlertTriangle size={15} style={{ flexShrink: 0 }} />
               <span>
-                <strong>Lieb-Oxford 不等式違反 (1+κ &gt; 1.804)：</strong> PBE (1996, Eq. 13–14) はすべての電子密度で厳密不等式を保証するため κ ≤ 0.804 を導きました。
+                <strong>{t('Lieb-Oxford 不等式違反 (1+κ > 1.804)：', 'Lieb–Oxford Bound Violated (1+κ > 1.804): ')}</strong>
+                {t(
+                  ' PBE (1996, Eq. 13–14) はすべての電子密度で厳密不等式を保証するため κ ≤ 0.804 を導きました。',
+                  'PBE (1996, Eqs. 13–14) derived κ ≤ 0.804 to guarantee the exact inequality for all electron densities.'
+                )}
               </span>
             </div>
           ) : (
             <div className="callout callout-emerald" style={{ margin: 0, fontSize: '0.78rem', display: 'flex', gap: 6, alignItems: 'center' }}>
               <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
               <span>
-                実在系の典型範囲 (0 ≤ s ≤ 3) で密度不均一性を適切に増強しつつ、厳密な Lieb-Oxford 上界を満たしています。
+                {t(
+                  '実在系の典型範囲 (0 ≤ s ≤ 3) で密度不均一性を適切に増強しつつ、厳密な Lieb-Oxford 上界を満たしています。',
+                  'Enhances exchange across physically relevant gradients (0 ≤ s ≤ 3) while strictly respecting the Lieb–Oxford upper bound.'
+                )}
               </span>
             </div>
           )}
 
           <div className="control-group">
             <div className="control-label">
-              <span>パラメータ κ（PBE 厳密値 = 0.804）</span>
+              <span>{t('パラメータ κ（PBE 厳密値 = 0.804）', 'Parameter κ (Exact PBE = 0.804)')}</span>
               <span className="control-value">{kappa.toFixed(3)}</span>
             </div>
             <input type="range" min={0.3} max={1.15} step={0.005} value={kappa} onChange={(e) => setKappa(parseFloat(e.target.value))} />
@@ -382,7 +427,7 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
 
           <div className="control-group">
             <div className="control-label">
-              <span>注目する無次元勾配 s（0=一様ガス, 1〜3=結合・分子表面）</span>
+              <span>{t('注目する無次元勾配 s（0=一様ガス, 1〜3=結合・分子表面）', 'Probe Reduced Gradient s (0 = Uniform Gas, 1–3 = Bonds / Surfaces)')}</span>
               <span className="control-value">s = {probeS.toFixed(1)}</span>
             </div>
             <input type="range" min={0.0} max={3.5} step={0.1} value={probeS} onChange={(e) => setProbeS(parseFloat(e.target.value))} />
@@ -391,7 +436,7 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
           {level !== 'beginner' && (
             <div className="control-group">
               <div className="control-label">
-                <span>勾配係数 μ（PBE 非経験値 βπ²/3 ≈ 0.2195）</span>
+                <span>{t('勾配係数 μ（PBE 非経験値 βπ²/3 ≈ 0.2195）', 'Gradient Coefficient μ (PBE Non-Empirical βπ²/3 ≈ 0.2195)')}</span>
                 <span className="control-value">{mu.toFixed(4)}</span>
               </div>
               <input type="range" min={0.08} max={0.38} step={0.005} value={mu} onChange={(e) => setMu(parseFloat(e.target.value))} />
@@ -404,13 +449,13 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
       <div className="sim-layout">
         <div className="sim-canvas-wrap">
           <div className="sim-canvas-header">
-            <strong>② Becke (1993) 断熱接続 E_xc = ∫₀¹ U_xc^λ dλ と厳密交換混合比 a₀</strong>
+            <strong>{t('② Becke (1993) 断熱接続 E_xc = ∫₀¹ U_xc^λ dλ と厳密交換混合比 a₀', '② Becke (1993) Adiabatic Connection E_xc = ∫₀¹ U_xc^λ dλ & Exact-Exchange Mixing a₀')}</strong>
             <button
               className="btn-secondary btn-sm"
               style={{ padding: '3px 9px', fontSize: '0.73rem' }}
               onClick={() => setA0(0.20)}
             >
-              <Sparkles size={12} /> Becke 最適値 (a₀=0.20)
+              <Sparkles size={12} /> {t('Becke 最適値 (a₀=0.20)', 'Becke Optimal (a₀=0.20)')}
             </button>
           </div>
 
@@ -423,38 +468,47 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
             <polyline fill="none" stroke="#f43f5e" strokeWidth="1.8" strokeDasharray="4 3" points={adiabaticPlot.lsdaLine} />
             {/* Hybrid curve */}
             <polyline fill="none" stroke="#34d399" strokeWidth="2.4" points={adiabaticPlot.hybridLine} />
-            <text x="48" y="34" fill="#c4b5fd" fontSize="8.5">λ = 0：厳密 HF 交換 E_x^exact（LSDA はここで深すぎ → 過結合）</text>
-            <text x="295" y="160" fill="#94a3b8" fontSize="8.5">λ = 1：実在の相互作用系</text>
-            <text x="172" y="185" fill="#94a3b8" fontSize="9">電子間結合強度パラメータ λ ∈ [0, 1]</text>
+            <text x="48" y="34" fill="#c4b5fd" fontSize="8.5">
+              {t('λ = 0：厳密 HF 交換 E_x^exact（LSDA はここで深すぎ → 過結合）', 'λ = 0: Exact HF exchange E_x^exact (LSDA is too deep here → overbinding)')}
+            </text>
+            <text x="295" y="160" fill="#94a3b8" fontSize="8.5">
+              {t('λ = 1：実在の相互作用系', 'λ = 1: Physical interacting system')}
+            </text>
+            <text x="152" y="185" fill="#94a3b8" fontSize="9">
+              {t('電子間結合強度パラメータ λ ∈ [0, 1]', 'Coupling-strength parameter λ ∈ [0, 1]')}
+            </text>
           </svg>
 
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: '0.72rem', color: '#cbd5e1', marginTop: 8 }}>
-            <span style={{ color: '#a78bfa', fontWeight: 700 }}>― 厳密断熱接続曲線 U_xc^λ</span>
-            <span style={{ color: '#fb7185' }}>-- LSDA（λ=0 の誤差大）</span>
-            <span style={{ color: '#34d399', fontWeight: 700 }}>― ハイブリッド (a₀ = {(a0 * 100).toFixed(0)}% HF 交換)</span>
+            <span style={{ color: '#a78bfa', fontWeight: 700 }}>{t('― 厳密断熱接続曲線 U_xc^λ', '― Exact Adiabatic Curve U_xc^λ')}</span>
+            <span style={{ color: '#fb7185' }}>{t('-- LSDA（λ=0 の誤差大）', '-- LSDA (Large λ=0 Error)')}</span>
+            <span style={{ color: '#34d399', fontWeight: 700 }}>
+              {t(`― ハイブリッド (a₀ = ${(a0 * 100).toFixed(0)}% HF 交換)`, `― Hybrid (a₀ = ${(a0 * 100).toFixed(0)}% HF Exchange)`)}
+            </span>
           </div>
         </div>
 
         <div className="card sim-controls" style={{ padding: '18px 20px' }}>
           <div className="control-group">
             <div className="control-label">
-              <span>厳密交換（HF）混合率 a₀（Becke 1993 最適値 = 20%）</span>
+              <span>{t('厳密交換（HF）混合率 a₀（Becke 1993 最適値 = 20%）', 'Exact-Exchange (HF) Mixing a₀ (Becke 1993 Optimal = 20%)')}</span>
               <span className="control-value">{(a0 * 100).toFixed(0)}%</span>
             </div>
             <input type="range" min={0.0} max={0.6} step={0.02} value={a0} onChange={(e) => setA0(parseFloat(e.target.value))} />
             <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-              推定 G1 原子化エネルギー MAE ≈ <strong className="mono">{adiabaticPlot.estMae.toFixed(1)} kcal/mol</strong>
-              （0%=GGA 5.7 / 20%=Becke Eq.(2) 2.4 / 50%=Half&amp;Half 6.5）
+              {t('推定 G1 原子化エネルギー MAE ≈ ', 'Estimated G1 atomization energy MAE ≈ ')}
+              <strong className="mono">{adiabaticPlot.estMae.toFixed(1)} kcal/mol</strong>
+              {t('（0%=GGA 5.7 / 20%=Becke Eq.(2) 2.4 / 50%=Half&Half 6.5）', ' (0% = GGA 5.7 / 20% = Becke Eq.(2) 2.4 / 50% = Half&Half 6.5)')}
             </div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <strong style={{ fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <Layers size={14} /> 原著論文ベンチマーク：分子原子化エネルギー MAE (kcal/mol)
+              <Layers size={14} /> {t('原著論文ベンチマーク：分子原子化エネルギー MAE (kcal/mol)', 'Primary-Source Benchmarks: Molecular Atomization MAE (kcal/mol)')}
             </strong>
             {BENCHMARK_BARS.map((bar) => (
               <div key={bar.label} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.73rem' }}>
-                <span style={{ width: 152, flexShrink: 0, fontWeight: 600 }}>{bar.label}</span>
+                <span style={{ width: 152, flexShrink: 0, fontWeight: 600 }}>{isEn ? bar.labelEn : bar.label}</span>
                 <div style={{ flex: 1, height: 10, borderRadius: 99, background: 'var(--bg-elevated)', overflow: 'hidden' }}>
                   <div
                     style={{
@@ -479,14 +533,14 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <strong style={{ fontSize: '0.92rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <Sliders size={15} /> ③ Burke (2012, Sec. III) 半導体の基本ギャップ I − A と微分不連続性 Δ_xc（Si 例：実験値 1.17 eV）
+              <Sliders size={15} /> {t('③ Burke (2012, Sec. III) 半導体の基本ギャップ I − A と微分不連続性 Δ_xc（Si 例：実験値 1.17 eV）', '③ Burke (2012, Sec. III) Semiconductor Fundamental Gap I − A & Δ_xc (Si Expt. = 1.17 eV)')}
             </strong>
             <div className="preset-row">
               {(
                 [
                   ['lda-pbe', 'LDA / PBE'],
-                  ['hse-hybrid', 'HSE06 (一般化 KS)'],
-                  ['exact', '厳密 DFT (KS + Δ_xc)'],
+                  ['hse-hybrid', t('HSE06 (一般化 KS)', 'HSE06 (Generalized KS)')],
+                  ['exact', t('厳密 DFT (KS + Δ_xc)', 'Exact DFT (KS + Δ_xc)')],
                 ] as const
               ).map(([id, lbl]) => (
                 <button
@@ -516,7 +570,7 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
                     justifyContent: 'center',
                   }}
                 >
-                  KS 差 {gapInfo.ksGap.toFixed(2)} eV
+                  {t('KS 差', 'KS Gap')} {gapInfo.ksGap.toFixed(2)} eV
                 </div>
                 {gapInfo.deltaXc > 0 && (
                   <div
@@ -536,7 +590,8 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
                 )}
               </div>
               <div className="mono text-muted" style={{ fontSize: '0.74rem', marginTop: 6 }}>
-                予測ギャップ = <strong>{gapInfo.totalGap.toFixed(2)} eV</strong>（実験値 Si = 1.17 eV）
+                {t('予測ギャップ = ', 'Predicted Gap = ')}<strong>{gapInfo.totalGap.toFixed(2)} eV</strong>
+                {t('（実験値 Si = 1.17 eV）', ' (Expt. Si = 1.17 eV)')}
               </div>
             </div>
             <div className="callout" style={{ margin: 0, fontSize: '0.8rem' }}>
@@ -550,7 +605,7 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Layers size={16} className="text-accent" /> ④ 基底関数 比較ラボ（ガウス基底 GTO・BSSE ＆ 平面波 E_cut / k 点収束）
+            <Layers size={16} className="text-accent" /> {t('④ 基底関数 比較ラボ（ガウス基底 GTO・BSSE ＆ 平面波 E_cut / k 点収束）', '④ Basis Set Comparison Lab (Gaussian GTOs / BSSE & Plane-Wave E_cut / k-Point Convergence)')}
           </strong>
           <div className="preset-row">
             <button
@@ -558,14 +613,14 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
               className={`btn-secondary btn-sm ${basisMode === 'gto' ? 'active-pill' : ''}`}
               onClick={() => setBasisMode('gto')}
             >
-              分子系：ガウス基底 (GTO) 比較
+              {t('分子系：ガウス基底 (GTO) 比較', 'Molecules: Gaussian (GTO) Basis Sets')}
             </button>
             <button
               type="button"
               className={`btn-secondary btn-sm ${basisMode === 'pw' ? 'active-pill' : ''}`}
               onClick={() => setBasisMode('pw')}
             >
-              周期系：平面波 (PW) E_cut・k 点収束
+              {t('周期系：平面波 (PW) E_cut・k 点収束', 'Periodic Solids: Plane-Wave E_cut & k-Points')}
             </button>
           </div>
         </div>
@@ -576,9 +631,9 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
               <div className="preset-row">
                 {(
                   [
-                    ['hbond', '水二量体（水素結合 ＆ BSSE）'],
-                    ['anion', 'F⁻ 電子親和力（分散関数 +/aug）'],
-                    ['polar', 'ベンゼン分極率（分極＋分散）'],
+                    ['hbond', t('水二量体（水素結合 ＆ BSSE）', 'Water Dimer (H-Bond & BSSE)')],
+                    ['anion', t('F⁻ 電子親和力（分散関数 +/aug）', 'F⁻ Electron Affinity (Diffuse +/aug)')],
+                    ['polar', t('ベンゼン分極率（分極＋分散）', 'Benzene Polarizability (Pol. + Diff.)')],
                   ] as const
                 ).map(([tid, tlbl]) => (
                   <button
@@ -611,13 +666,20 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
                     checked={useCounterpoise}
                     onChange={(e) => setUseCounterpoise(e.target.checked)}
                   />
-                  <span><strong>Counterpoise (BSSE) 補正</strong>を ON</span>
+                  <span>
+                    {isEn ? (
+                      <>Enable <strong>Counterpoise (BSSE) Correction</strong></>
+                    ) : (
+                      <><strong>Counterpoise (BSSE) 補正</strong>を ON</>
+                    )}
+                  </span>
                 </label>
               )}
             </div>
 
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-              比較対象：<strong>{gtoBenchmarks.ref.label}</strong>（バーをクリックして詳細と計算コスト比を確認）
+              {t('比較対象：', 'Target Benchmark: ')}<strong>{gtoBenchmarks.ref.label}</strong>
+              {t('（バーをクリックして詳細と計算コスト比を確認）', ' (Click a bar to inspect details & relative cost)')}
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
@@ -659,7 +721,7 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
                       <strong className="mono" style={{ fontSize: '0.78rem' }}>{bs.id}</strong>
                       <span className="text-muted" style={{ fontSize: '0.66rem' }}>
-                        {bs.hasPol ? '分極○' : '分極×'} / {bs.hasDiff ? '分散○' : '分散×'}
+                        {bs.hasPol ? t('分極○', 'Pol ✓') : t('分極×', 'Pol ×')} / {bs.hasDiff ? t('分散○', 'Diff ✓') : t('分散×', 'Diff ×')}
                       </span>
                     </div>
                     <div style={{ position: 'relative', height: 18, background: 'rgba(148,163,184,0.16)', borderRadius: 5 }}>
@@ -681,13 +743,13 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
                           width: 2,
                           background: '#0ea5e9',
                         }}
-                        title={`参照値 ${gtoBenchmarks.ref.val}`}
+                        title={t(`参照値 ${gtoBenchmarks.ref.val}`, `Reference ${gtoBenchmarks.ref.val}`)}
                       />
                     </div>
                     <div className="mono" style={{ fontSize: '0.73rem', textAlign: 'right' }}>
                       <strong>{rawVal.toFixed(2)}</strong> {gtoBenchmarks.ref.unit}
                       <span className="text-muted" style={{ display: 'block', fontSize: '0.66rem' }}>
-                        コスト ~{bs.costRel}×
+                        {t(`コスト ~${bs.costRel}×`, `Cost ~${bs.costRel}×`)}
                       </span>
                     </div>
                   </button>
@@ -696,13 +758,22 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
             </div>
 
             <div className="callout callout-emerald" style={{ margin: 0, fontSize: '0.8rem' }}>
-              <strong>観察ポイント：</strong>
+              <strong>{t('観察ポイント：', 'Key Takeaway: ')}</strong>
               {gtoTask === 'hbond' &&
-                '小さな基底（STO-3G / 6-31G(d)）では BSSE により水二量体の結合エネルギーが 5.0 → 7.4〜9.8 kcal/mol へ大幅に過大評価されます。Counterpoise 補正を ON にするか、def2-TZVP / aug-cc-pVTZ へ上げることで正確な値へ収束します。'}
+                t(
+                  '小さな基底（STO-3G / 6-31G(d)）では BSSE により水二量体の結合エネルギーが 5.0 → 7.4〜9.8 kcal/mol へ大幅に過大評価されます。Counterpoise 補正を ON にするか、def2-TZVP / aug-cc-pVTZ へ上げることで正確な値へ収束します。',
+                  'Small basis sets (STO-3G / 6-31G(d)) severely overestimate the water dimer binding energy (5.0 → 7.4–9.8 kcal/mol) due to BSSE. Turn on Counterpoise correction or upgrade to def2-TZVP / aug-cc-pVTZ to converge accurately.'
+                )}
               {gtoTask === 'anion' &&
-                '陰イオン F⁻ の余剰電子は空間に大きく広がるため、分散関数（+, aug-）が無いと def2-TZVP でも誤差が大きく、STO-3G では負値（束縛不能）に破綻します！6-311++G(d,p) や aug-cc-pVTZ の劇的な改善に注目してください。'}
+                t(
+                  '陰イオン F⁻ の余剰電子は空間に大きく広がるため、分散関数（+, aug-）が無いと def2-TZVP でも誤差が大きく、STO-3G では負値（束縛不能）に破綻します！6-311++G(d,p) や aug-cc-pVTZ の劇的な改善に注目してください。',
+                  'The extra electron in F⁻ is spatially extended; without diffuse functions (+, aug-), even def2-TZVP has large error and STO-3G fails qualitatively (negative EA, unbound)! Notice the dramatic jump with 6-311++G(d,p) and aug-cc-pVTZ.'
+                )}
               {gtoTask === 'polar' &&
-                '外部電場による電子雲の歪み（分極率）を再現するには分極関数と分散関数の両方が不可欠で、STO-3G では真値の約半分しか出ません。'}
+                t(
+                  '外部電場による電子雲の歪み（分極率）を再現するには分極関数と分散関数の両方が不可欠で、STO-3G では真値の約半分しか出ません。',
+                  'Capturing field-induced electron-cloud distortion (polarizability) requires both polarization and diffuse functions; STO-3G recovers barely half the true value.'
+                )}
             </div>
           </>
         )}
@@ -716,19 +787,19 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
                   className={`btn-secondary btn-sm ${pwSystem === 'si' ? 'active-pill' : ''}`}
                   onClick={() => setPwSystem('si')}
                 >
-                  Si 結晶（半導体）
+                  {t('Si 結晶（半導体）', 'Si Crystal (Semiconductor)')}
                 </button>
                 <button
                   type="button"
                   className={`btn-secondary btn-sm ${pwSystem === 'cu' ? 'active-pill' : ''}`}
                   onClick={() => setPwSystem('cu')}
                 >
-                  Cu 結晶（金属：密な k 点必要）
+                  {t('Cu 結晶（金属：密な k 点必要）', 'Cu Crystal (Metal: Dense k-Mesh Needed)')}
                 </button>
               </div>
               <div className="control-group">
                 <label className="control-label">
-                  <span>平面波カットオフエネルギー E_cut</span>
+                  <span>{t('平面波カットオフエネルギー E_cut', 'Plane-Wave Cutoff Energy E_cut')}</span>
                   <span className="mono">{pwEcut} eV</span>
                 </label>
                 <input
@@ -742,7 +813,7 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
               </div>
               <div className="control-group">
                 <label className="control-label">
-                  <span>k 点メッシュ（k×k×k Monkhorst-Pack）</span>
+                  <span>{t('k 点メッシュ（k×k×k Monkhorst-Pack）', 'k-Point Mesh (k×k×k Monkhorst–Pack)')}</span>
                   <span className="mono">{pwKpts}×{pwKpts}×{pwKpts}</span>
                 </label>
                 <input
@@ -756,7 +827,7 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
               </div>
               <div className="metrics-grid">
                 <div className="metric-box">
-                  <div className="metric-label">収束誤差 ΔE</div>
+                  <div className="metric-label">{t('収束誤差 ΔE', 'Convergence Error ΔE')}</div>
                   <div
                     className="metric-value mono"
                     style={{ color: pwConvergence.curErrMeV < 2 ? 'var(--emerald)' : pwConvergence.curErrMeV < 10 ? 'var(--amber)' : 'var(--rose)' }}
@@ -765,7 +836,7 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
                   </div>
                 </div>
                 <div className="metric-box">
-                  <div className="metric-label">平面波数比 / 計算時間比</div>
+                  <div className="metric-label">{t('平面波数比 / 計算時間比', 'Rel. #PW / Rel. Runtime')}</div>
                   <div className="metric-value mono" style={{ fontSize: '0.86rem' }}>
                     {pwConvergence.nPwRel.toFixed(1)}× / {pwConvergence.costRel.toFixed(1)}×
                   </div>
@@ -775,7 +846,7 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
 
             <div>
               <strong style={{ fontSize: '0.84rem', display: 'block', marginBottom: 6 }}>
-                全エネルギー収束曲線 ΔE vs E_cut（目標：&lt; 1–2 meV/atom）
+                {t('全エネルギー収束曲線 ΔE vs E_cut（目標：< 1–2 meV/atom）', 'Total-Energy Convergence ΔE vs E_cut (Target: < 1–2 meV/atom)')}
               </strong>
               <svg viewBox="0 0 420 170" style={{ width: '100%', height: 'auto', display: 'block', background: 'var(--bg-subtle)', borderRadius: 10 }}>
                 {[0.5, 1, 5, 20, 100].map((ev) => {
@@ -817,7 +888,10 @@ export const DFTFunctionalLab: React.FC<DFTFunctionalLabProps> = ({ level }) => 
                   strokeWidth={1.6}
                 />
                 <text x={224} y={160} fontSize={9.5} fill="#64748b" textAnchor="middle">
-                  平面波カットオフ E_cut (200 → 800 eV) · 縦軸 ΔE (meV/atom, 対数)
+                  {t(
+                    '平面波カットオフ E_cut (200 → 800 eV) · 縦軸 ΔE (meV/atom, 対数)',
+                    'Plane-wave cutoff E_cut (200 → 800 eV) · y-axis ΔE (meV/atom, log scale)'
+                  )}
                 </text>
               </svg>
             </div>

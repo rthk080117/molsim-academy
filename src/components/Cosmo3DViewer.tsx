@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Rotate3d, Layers } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface Atom3D {
   el: 'H' | 'C' | 'O' | 'Cl' | 'S';
@@ -213,6 +214,7 @@ export const Cosmo3DViewer: React.FC<Cosmo3DViewerProps> = ({
   moleculeId,
   moleculeName,
 }) => {
+  const { t } = useLanguage();
   const [autoRotate, setAutoRotate] = useState(true);
   const [showSurface, setShowSurface] = useState(true);
   const rotRef = useRef({ rx: 0.45, ry: 0.65 });
@@ -405,7 +407,7 @@ export const Cosmo3DViewer: React.FC<Cosmo3DViewerProps> = ({
     <div className="sim-canvas-wrap" style={{ padding: 12 }}>
       <div className="sim-canvas-header" style={{ marginBottom: 8 }}>
         <strong style={{ fontSize: '0.82rem' }}>
-          3D COSMO 表面電荷マップ：{moleculeName}
+          {t('3D COSMO 表面電荷マップ：', '3D COSMO Surface Charge Map: ')}{moleculeName}
         </strong>
         <div style={{ display: 'flex', gap: 6 }}>
           <button
@@ -413,14 +415,14 @@ export const Cosmo3DViewer: React.FC<Cosmo3DViewerProps> = ({
             style={{ padding: '3px 8px', fontSize: '0.7rem', minHeight: 28 }}
             onClick={() => setShowSurface((v) => !v)}
           >
-            <Layers size={12} /> 表面σ
+            <Layers size={12} /> {t('表面σ', 'Surface σ')}
           </button>
           <button
             className={`btn-secondary btn-sm ${autoRotate ? 'active-pill' : ''}`}
             style={{ padding: '3px 8px', fontSize: '0.7rem', minHeight: 28 }}
             onClick={() => setAutoRotate((v) => !v)}
           >
-            <Rotate3d size={12} /> 自動回転
+            <Rotate3d size={12} /> {t('自動回転', 'Auto-rotate')}
           </button>
         </div>
       </div>
@@ -448,11 +450,11 @@ export const Cosmo3DViewer: React.FC<Cosmo3DViewerProps> = ({
           gap: 6,
         }}
       >
-        <span>ドラッグ/スワイプで360°回転</span>
+        <span>{t('ドラッグ/スワイプで360°回転', 'Drag / swipe for 360° rotation')}</span>
         <span>
-          <span style={{ color: '#3b82f6' }}>●</span> ドナー(σ&lt;0) ·{' '}
-          <span style={{ color: '#22c55e' }}>●</span> 非極性 ·{' '}
-          <span style={{ color: '#f43f5e' }}>●</span> アクセプタ(σ&gt;0)
+          <span style={{ color: '#3b82f6' }}>●</span> {t('ドナー(σ<0)', 'Donor (σ<0)')} ·{' '}
+          <span style={{ color: '#22c55e' }}>●</span> {t('非極性', 'Nonpolar')} ·{' '}
+          <span style={{ color: '#f43f5e' }}>●</span> {t('アクセプタ(σ>0)', 'Acceptor (σ>0)')}
         </span>
       </div>
     </div>

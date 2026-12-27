@@ -16,6 +16,7 @@ import { OA_REFERENCES } from '../data/referencesData';
 import { HISTORY_EVENTS } from '../data/historyData';
 import { SOFTWARE_CATALOG } from '../data/softwareData';
 import { TROUBLESHOOTING_ITEMS } from '../data/toolkitData';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface GlobalSearchModalProps {
   open: boolean;
@@ -58,6 +59,46 @@ const PAGE_KEYWORDS: Partial<Record<PageId, string>> = {
   references: '参考文献 論文 オープンアクセス arXiv PMC COMSOL ブログ',
 };
 
+const PAGE_KEYWORDS_EN: Partial<Record<PageId, string>> = {
+  overview: 'multiscale overview landscape comparison scale bridge',
+  guide: 'user guide roadmap tutorial offline PWA quick start',
+  history: 'history timeline milestones Nobel Prize evolution',
+  math: 'math statistics gradient eigenvalue Boltzmann CLT Bayes autocorrelation FFT',
+  dft: 'DFT density functional theory Kohn-Sham SCF functional quantum chemistry',
+  neb: 'reaction pathway transition state TS NEB CI-NEB activation energy saddle imaginary frequency Eyring',
+  md: 'MD molecular dynamics force field Lennard-Jones Verlet RDF MSD diffusion viscosity',
+  mc: 'Monte Carlo MC GCMC Ising phase transition adsorption Metropolis Gillespie',
+  cosmo: 'COSMO-RS COSMO-SAC activity coefficient solubility sigma-profile solvent',
+  mlip: 'machine learning interatomic potential MLIP NequIP MACE E(3) equivariant active learning',
+  cgmd: 'coarse-grained MD CG-MD Martini DPD dissipative particle dynamics mesoscale micelle bilayer',
+  fem: 'finite element method FEM COMSOL CFD microwave electromagnetics thermal stress mesh solver y+ S11',
+  surrogate: 'surrogate model PINNs FNO DeepONet inverse design RBF Kriging digital twin',
+  piml: 'physics-informed ML PIML PINN HNN SINDy inductive bias conservation equation discovery',
+  ml: 'machine learning ML SVM random forest GBDT LightGBM neural network regularization L1 L2 PCA',
+  mi: 'materials informatics MI Bayesian optimization GPR SHAP CSV scaffold applicability domain',
+  toolkit: 'practical toolkit method finder wizard troubleshooting exercises code templates',
+  'quiz-hub': 'quiz hub mastery test random questions practice',
+  units: 'unit converter eV kJ/mol kcal/mol Hartree penetration depth wavelength',
+  software: 'software directory OSS academic commercial VASP GROMACS LAMMPS COMSOL ORCA',
+  glossary: 'glossary dictionary terms definitions equations',
+  references: 'references papers open access arXiv PMC DOI literature',
+};
+
+const CATEGORY_EN_MAP: Record<string, string> = {
+  'MD / 力場': 'MD / Force Fields',
+  'DFT / 量子化学': 'DFT / Quantum Chem.',
+  'COSMO-RS / SAC': 'COSMO-RS / SAC',
+  '統計力学 / MC': 'Stat. Mech. / MC',
+  'FEM / CFD / 電磁波': 'FEM / CFD / EM',
+  'MLIP / サロゲート': 'MLIP / Surrogate',
+  '機械学習 / MI / サロゲート': 'ML / MI / Surrogate',
+};
+
+function localizeDomainLabel(label: string, isEn: boolean): string {
+  if (!isEn) return label;
+  return CATEGORY_EN_MAP[label] ?? label;
+}
+
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   open,
   onClose,
@@ -69,6 +110,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const { isEn, t } = useLanguage();
 
   useEffect(() => {
     if (open) {
@@ -85,14 +127,22 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     // 1. Pages (show top pages even when query is empty)
     (Object.keys(pageTitles) as PageId[]).forEach((pid) => {
       const title = pageTitles[pid];
-      const kw = PAGE_KEYWORDS[pid] ?? '';
-      if (!q || title.toLowerCase().includes(q) || kw.toLowerCase().includes(q) || pid.includes(q)) {
+      const kwJa = PAGE_KEYWORDS[pid] ?? '';
+      const kwEn = PAGE_KEYWORDS_EN[pid] ?? '';
+      const kwDisplay = isEn ? kwEn || kwJa : kwJa;
+      if (
+        !q ||
+        title.toLowerCase().includes(q) ||
+        kwJa.toLowerCase().includes(q) ||
+        kwEn.toLowerCase().includes(q) ||
+        pid.includes(q)
+      ) {
         out.push({
           key: `page-${pid}`,
           kind: 'page',
-          badge: 'ページ',
+          badge: t('ページ', 'Page'),
           title,
-          subtitle: kw || '学習モジュールへ移動',
+          subtitle: kwDisplay || t('学習モジュールへ移動', 'Go to learning module'),
           action: () => {
             onNavigate(pid);
             onClose();
@@ -116,7 +166,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         out.push({
           key: `ts-${ts.id}`,
           kind: 'troubleshoot',
-          badge: `トラブル診断 · ${ts.domain}`,
+          badge: `${t('トラブル診断', 'Troubleshooting')} · ${localizeDomainLabel(ts.domain, isEn)}`,
           title: ts.symptom,
           subtitle: ts.solution,
           action: () => {
@@ -137,8 +187,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         out.push({
           key: `gl-${g.id}`,
           kind: 'glossary',
-          badge: `用語集 · ${g.category}`,
-          title: `${g.term} (${g.en})`,
+          badge: `${t('用語集', 'Glossary')} · ${localizeDomainLabel(g.category, isEn)}`,
+          title: isEn ? `${g.en} (${g.term})` : `${g.term} (${g.en})`,
           subtitle: g.shortDef,
           action: () => {
             onJumpGlossary(g.id);
@@ -159,7 +209,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         out.push({
           key: `sw-${sw.id}`,
           kind: 'software',
-          badge: `ソフト · ${sw.domain}`,
+          badge: `${t('ソフト', 'Software')} · ${localizeDomainLabel(sw.domain, isEn)}`,
           title: sw.name,
           subtitle: `${sw.licenseNote} — ${sw.typicalUse}`,
           action: () => {
@@ -181,7 +231,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         out.push({
           key: `ref-${ref.id}`,
           kind: 'reference',
-          badge: `参考文献 (${ref.year})`,
+          badge: `${t('参考文献', 'Reference')} (${ref.year})`,
           title: ref.title,
           subtitle: `${ref.authors} — ${ref.note}`,
           action: () => {
@@ -203,7 +253,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         out.push({
           key: `hist-${ev.year}-${ev.title}`,
           kind: 'history',
-          badge: `歴史 (${ev.year})`,
+          badge: `${t('歴史', 'History')} (${ev.year})`,
           title: ev.title,
           subtitle: `${ev.scientists} — ${ev.summary}`,
           action: () => {
@@ -215,7 +265,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     }
 
     return out.slice(0, 24);
-  }, [query, pageTitles, onNavigate, onJumpGlossary, onOpenTroubleshoot, onClose]);
+  }, [query, pageTitles, onNavigate, onJumpGlossary, onOpenTroubleshoot, onClose, isEn, t]);
 
   useEffect(() => {
     setActiveIdx(0);
@@ -245,7 +295,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
       className="modal-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="全ページ横断クイック検索"
+      aria-label={t('全ページ横断クイック検索', 'Global Quick Search')}
       onClick={onClose}
     >
       <div className="modal-dialog search-modal" onClick={(e) => e.stopPropagation()}>
@@ -255,7 +305,10 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             ref={inputRef}
             type="text"
             className="search-modal-input"
-            placeholder="全 18 ページ・用語集・トラブル診断・ソフト・参考文献・歴史を横断検索..."
+            placeholder={t(
+              '全 18 ページ・用語集・トラブル診断・ソフト・参考文献・歴史を横断検索...',
+              'Search pages, glossary, troubleshooting, software, references & history...'
+            )}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -273,7 +326,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               }
             }}
           />
-          <button type="button" className="btn-ghost btn-sm" onClick={onClose} aria-label="閉じる">
+          <button type="button" className="btn-ghost btn-sm" onClick={onClose} aria-label={t('閉じる', 'Close')}>
             <X size={18} />
           </button>
         </div>
@@ -281,7 +334,9 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         <div className="search-modal-body">
           {results.length === 0 ? (
             <div style={{ padding: '28px 16px', textAlign: 'center' }} className="text-muted">
-              「{query}」に一致する項目が見つかりませんでした。別のキーワード（例：NEB, DPD, COMSOL, 虚振動, y+, SHAP）をお試しください。
+              {isEn
+                ? `No matches found for "${query}". Try another keyword (e.g., NEB, DPD, COMSOL, SCF, y+, SHAP).`
+                : `「${query}」に一致する項目が見つかりませんでした。別のキーワード（例：NEB, DPD, COMSOL, 虚振動, y+, SHAP）をお試しください。`}
             </div>
           ) : (
             results.map((item, idx) => (
@@ -321,8 +376,12 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         </div>
 
         <div className="search-modal-foot">
-          <span>↑↓ 移動 · Enter でジャンプ · Esc で閉じる</span>
-          <span>{results.length} 件表示</span>
+          <span>{t('↑↓ 移動 · Enter でジャンプ · Esc で閉じる', '↑↓ Navigate · Enter to jump · Esc to close')}</span>
+          <span>
+            {isEn
+              ? `${results.length} ${results.length === 1 ? 'result' : 'results'}`
+              : `${results.length} 件表示`}
+          </span>
         </div>
       </div>
     </div>

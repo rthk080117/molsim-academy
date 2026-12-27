@@ -3,6 +3,14 @@ import { DifficultyLevel } from '../types';
 import { MathBlock } from './MathBlock';
 import { AutoGlossaryText } from './GlossaryContext';
 import { SectionConceptDiagram, SectionDiagramId } from './SectionConceptDiagram';
+import { useLanguage } from '../i18n/LanguageContext';
+import { DEEP_THEORY_MOLECULAR_EN } from '../i18n/deepTheoryMolecularEn';
+import { DEEP_THEORY_CONTINUUM_EN } from '../i18n/deepTheoryContinuumEn';
+
+const DEEP_THEORY_EN_REGISTRY: Record<string, DeepChapter> = {
+  ...DEEP_THEORY_MOLECULAR_EN,
+  ...DEEP_THEORY_CONTINUUM_EN,
+};
 
 const CHAPTER_DIAGRAM_MAP: Record<string, SectionDiagramId> = {
   'ml-beg-cv-methods': 'ml-cv-leak',
@@ -54,21 +62,26 @@ interface DeepTheorySectionProps {
   chapters: DeepChapter[];
 }
 
-const LEVEL_BADGE: Record<DifficultyLevel, { cls: string; label: string }> = {
-  beginner: { cls: 'badge-beginner', label: '入門・詳細解説' },
-  intermediate: { cls: 'badge-intermediate', label: '基礎・詳細解説' },
-  advanced: { cls: 'badge-advanced', label: '発展・応用理論' },
+const LEVEL_BADGE: Record<DifficultyLevel, { cls: string; labelJa: string; labelEn: string }> = {
+  beginner: { cls: 'badge-beginner', labelJa: '入門・詳細解説', labelEn: 'Beginner · Deep Dive' },
+  intermediate: { cls: 'badge-intermediate', labelJa: '基礎・詳細解説', labelEn: 'Intermediate · Theory' },
+  advanced: { cls: 'badge-advanced', labelJa: '発展・応用理論', labelEn: 'Advanced · Theory' },
 };
 
 export const DeepTheorySection: React.FC<DeepTheorySectionProps> = ({ level, chapters }) => {
+  const { isEn, t } = useLanguage();
   const meta = LEVEL_BADGE[level];
+
+  const localizedChapters = isEn
+    ? chapters.map((ch) => DEEP_THEORY_EN_REGISTRY[ch.id] ?? ch)
+    : chapters;
 
   return (
     <>
-      {chapters.map((ch) => (
+      {localizedChapters.map((ch) => (
         <div key={ch.id} className="card">
           <h2>
-            <span className={`badge ${meta.cls}`}>{ch.badge ?? meta.label}</span> {ch.title}
+            <span className={`badge ${meta.cls}`}>{ch.badge ?? (isEn ? meta.labelEn : meta.labelJa)}</span> {ch.title}
           </h2>
 
           {ch.paragraphs?.map((p, idx) => (
@@ -87,7 +100,7 @@ export const DeepTheorySection: React.FC<DeepTheorySectionProps> = ({ level, cha
             <ul style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
               {ch.bullets.map((b, idx) => (
                 <li key={idx} style={{ lineHeight: 1.7 }}>
-                  <strong>{b.lead}：</strong>
+                  <strong>{b.lead}{t('：', ': ')}</strong>
                   <AutoGlossaryText text={b.text} />
                 </li>
               ))}
@@ -126,7 +139,7 @@ export const DeepTheorySection: React.FC<DeepTheorySectionProps> = ({ level, cha
               }`}
               style={{ marginTop: 14, lineHeight: 1.7 }}
             >
-              <strong>{ch.callout.title}：</strong>{' '}
+              <strong>{ch.callout.title}{t('：', ':')}</strong>{' '}
               <AutoGlossaryText text={ch.callout.text} />
             </div>
           )}

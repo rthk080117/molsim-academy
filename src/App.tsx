@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Menu, Search, Bookmark, BookOpen, Image as ImageIcon, FileSpreadsheet, MessageSquare } from 'lucide-react';
+import { Menu, Search, Bookmark, BookOpen, Image as ImageIcon, FileSpreadsheet, MessageSquare, Globe } from 'lucide-react';
+import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { Sidebar } from './components/Sidebar';
 import { LevelProvider } from './components/LevelSwitcher';
 import { GlossaryProvider } from './components/GlossaryContext';
@@ -40,7 +41,7 @@ import { ReferencesPage } from './pages/ReferencesPage';
 import { QUIZ_QUESTIONS } from './data/quizData';
 import { DifficultyLevel, PageId } from './types';
 
-const PAGE_TITLES: Record<PageId, string> = {
+const PAGE_TITLES_JA: Record<PageId, string> = {
   overview: 'マルチスケール全体図',
   guide: 'アプリの使い方・学習ガイド',
   history: '歴史タイムライン',
@@ -63,6 +64,31 @@ const PAGE_TITLES: Record<PageId, string> = {
   software: '代表ソフトウェア図鑑',
   glossary: '用語集 & 検索',
   references: '参考文献リスト',
+};
+
+const PAGE_TITLES_EN: Record<PageId, string> = {
+  overview: 'Multiscale Overview',
+  guide: 'User Guide & Learning Roadmap',
+  history: 'Historical Timeline',
+  math: 'Foundational Math, Optimization & Statistics',
+  dft: 'DFT (Density Functional Theory)',
+  neb: 'Reaction Path Search (TS / NEB / MetaD)',
+  md: 'Molecular Dynamics & Force Fields',
+  mc: 'Monte Carlo Methods (MC / GCMC / kMC)',
+  cosmo: 'COSMO-RS / COSMO-SAC',
+  mlip: 'Machine Learning Potentials (MLIP)',
+  cgmd: 'Coarse-Grained MD (CG-MD / DPD)',
+  fem: 'Finite Element Method (FEM: CFD & Microwave)',
+  surrogate: 'Surrogate Models (EGO / ROM / FNO)',
+  piml: 'Physics-Informed ML (PIML)',
+  ml: 'Machine Learning (ML: Methods & Theory)',
+  mi: 'Materials Informatics (MI)',
+  toolkit: 'Practical Toolkit & Method Selector',
+  'quiz-hub': 'Comprehensive Quiz Hub (Random Test)',
+  units: 'Unit Converter & Property Calculator',
+  software: 'Representative Software Catalog',
+  glossary: 'Glossary & Search',
+  references: 'Reference Library',
 };
 
 const VISITED_KEY = 'molsim_visited_pages_v3';
@@ -101,7 +127,9 @@ function loadVisited(): PageId[] {
   }
 }
 
-export const App: React.FC = () => {
+const AppInner: React.FC = () => {
+  const { lang, isEn, toggleLang, t } = useLanguage();
+  const PAGE_TITLES = isEn ? PAGE_TITLES_EN : PAGE_TITLES_JA;
   const [page, setPage] = useState<PageId>('overview');
   const [level, setLevel] = useState<DifficultyLevel>('beginner');
   const [showDiagrams, setShowDiagrams] = useState<boolean>(() => {
@@ -242,20 +270,35 @@ export const App: React.FC = () => {
 
   const handleRelayCosmoToFEM = (materialId: string) => {
     setRelayedMaterialId(materialId);
-    setRelayNotice(`COSMO-RS/SAC ラボから溶媒 (${materialId}) の物性を FEM マイクロ波×CFD ラボへ引き継ぎました！`);
+    setRelayNotice(
+      t(
+        `COSMO-RS/SAC ラボから溶媒 (${materialId}) の物性を FEM マイクロ波×CFD ラボへ引き継ぎました！`,
+        `Relayed solvent (${materialId}) properties from COSMO-RS/SAC Lab to FEM Microwave×CFD Lab!`
+      )
+    );
     handleNavigate('fem');
     setTimeout(() => setRelayNotice(null), 5000);
   };
 
   const handleRelayFEMToSurrogate = (materialId: string) => {
     setRelayedMaterialId(materialId);
-    setRelayNotice(`FEM 連成ラボの溶媒 (${materialId}) を引き継ぎ、サロゲートモデル逆設計ラボへ移動しました！`);
+    setRelayNotice(
+      t(
+        `FEM 連成ラボの溶媒 (${materialId}) を引き継ぎ、サロゲートモデル逆設計ラボへ移動しました！`,
+        `Relayed solvent (${materialId}) from FEM Multiphysics Lab to Surrogate Inverse Design Lab!`
+      )
+    );
     handleNavigate('surrogate');
     setTimeout(() => setRelayNotice(null), 5000);
   };
 
   const handleRelaySurrogateToMI = () => {
-    setRelayNotice('サロゲート逆設計からマテリアルズインフォマティクス（ベイズ最適化・CSV解析）へ移動しました！');
+    setRelayNotice(
+      t(
+        'サロゲート逆設計からマテリアルズインフォマティクス（ベイズ最適化・CSV解析）へ移動しました！',
+        'Moved from Surrogate Inverse Design to Materials Informatics (Bayesian Optimization & CSV Analysis)!'
+      )
+    );
     handleNavigate('mi');
     setTimeout(() => setRelayNotice(null), 5000);
   };
@@ -312,18 +355,29 @@ export const App: React.FC = () => {
             <button
               type="button"
               className="btn-secondary btn-sm top-action-btn"
+              onClick={toggleLang}
+              title={t('英語表示（English）へ切り替え', 'Switch to Japanese (日本語)')}
+              aria-label={t('Switch language to English', '言語を日本語に切り替え')}
+              style={{ fontWeight: 700 }}
+            >
+              <Globe size={14} />
+              <span>{lang === 'ja' ? 'EN' : '日本語'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn-secondary btn-sm top-action-btn"
               onClick={() => setSearchOpen(true)}
-              title="全ページ横断クイック検索 (Ctrl+K)"
+              title={t('全ページ横断クイック検索 (Ctrl+K)', 'Quick search across all pages (Ctrl+K)')}
             >
               <Search size={14} />
-              <span className="action-label">横断検索</span>
+              <span className="action-label">{t('横断検索', 'Search')}</span>
               <kbd className="kbd-hint">Ctrl+K</kbd>
             </button>
             <button
               type="button"
               className="btn-secondary btn-sm top-action-btn"
               onClick={handleExportPng}
-              title="現在のシミュレータ画像を PNG 保存"
+              title={t('現在のシミュレータ画像を PNG 保存', 'Export active simulator chart as PNG')}
             >
               <ImageIcon size={14} />
               <span className="action-label">PNG</span>
@@ -332,7 +386,7 @@ export const App: React.FC = () => {
               type="button"
               className="btn-secondary btn-sm top-action-btn"
               onClick={handleExportCsv}
-              title="現在の計測値・パラメータ・表を CSV 保存"
+              title={t('現在の計測値・パラメータ・表を CSV 保存', 'Export active metrics and table as CSV')}
             >
               <FileSpreadsheet size={14} />
               <span className="action-label">CSV</span>
@@ -341,8 +395,8 @@ export const App: React.FC = () => {
               type="button"
               className={`btn-secondary btn-sm top-action-btn ${bookmarks.includes(page) ? 'active-pill' : ''}`}
               onClick={() => handleToggleBookmark(page)}
-              title="このページをブックマーク"
-              aria-label="このページをブックマーク"
+              title={t('このページをブックマーク', 'Bookmark this page')}
+              aria-label={t('このページをブックマーク', 'Bookmark this page')}
             >
               <Bookmark size={14} fill={bookmarks.includes(page) ? 'currentColor' : 'none'} />
             </button>
@@ -350,10 +404,10 @@ export const App: React.FC = () => {
               type="button"
               className="btn-secondary btn-sm top-action-btn"
               onClick={() => setStudyHubOpen(true)}
-              title="学習メモ・ブックマーク・苦手クイズ復習"
+              title={t('学習メモ・ブックマーク・苦手クイズ復習', 'Study notes, bookmarks & wrong-quiz review')}
             >
               <BookOpen size={14} />
-              <span className="action-label">メモ・復習</span>
+              <span className="action-label">{t('メモ・復習', 'Notes')}</span>
               {wrongQuizIds.length > 0 && (
                 <span className="badge badge-rose" style={{ padding: '1px 5px', fontSize: '0.68rem' }}>
                   {wrongQuizIds.length}
@@ -364,11 +418,11 @@ export const App: React.FC = () => {
               type="button"
               className={`btn-secondary btn-sm top-action-btn ${chatbotOpen ? 'active-pill' : ''}`}
               onClick={() => setChatbotOpen((v) => !v)}
-              title="アプリ内蔵・完全オフライン学習質問ボット"
-              aria-label="学習質問ボットを開く"
+              title={t('アプリ内蔵・完全オフライン学習質問ボット', 'Built-in 100% offline study Q&A bot')}
+              aria-label={t('学習質問ボットを開く', 'Toggle study Q&A bot')}
             >
               <MessageSquare size={14} />
-              <span className="action-label">質問ボット</span>
+              <span className="action-label">{t('質問ボット', 'Ask Bot')}</span>
             </button>
           </div>
         </header>
@@ -376,7 +430,7 @@ export const App: React.FC = () => {
         <main className="page-content">
           {relayNotice && (
             <div className="callout callout-emerald" style={{ margin: 0, fontWeight: 600 }}>
-              🔗 マルチスケール連携: {relayNotice}
+              🔗 {t('マルチスケール連携', 'Multiscale Relay')}: {relayNotice}
             </div>
           )}
 
@@ -483,5 +537,11 @@ export const App: React.FC = () => {
     </NavigationProvider>
   );
 };
+
+export const App: React.FC = () => (
+  <LanguageProvider>
+    <AppInner />
+  </LanguageProvider>
+);
 
 export default App;

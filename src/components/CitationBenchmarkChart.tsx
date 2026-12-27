@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { BarChart3, ExternalLink, Filter, ChevronDown, ChevronUp } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
+import { BENCHMARK_PAPERS_EN } from '../i18n/catalogsEn';
 
 export interface BenchmarkPaper {
   refId: string;
@@ -18,16 +20,16 @@ export interface BenchmarkPaper {
 
 const FIELD_META: Record<
   BenchmarkPaper['field'],
-  { label: string; color: string; rangeNote: string }
+  { label: string; labelEn: string; color: string; rangeNote: string; rangeNoteEn: string }
 > = {
-  ml: { label: '機械学習 (ML)', color: '#8b5cf6', rangeNote: '6,060〜308,812 引用' },
-  dft: { label: 'DFT', color: '#3b82f6', rangeNote: '1,718〜160,561 引用' },
-  md: { label: 'MD', color: '#06b6d4', rangeNote: '8,264〜48,119 引用' },
-  mc: { label: 'MC', color: '#f59e0b', rangeNote: '2,435〜26,766 引用' },
-  surrogate: { label: 'サロゲート', color: '#ec4899', rangeNote: '5,755〜23,582 引用' },
-  fem: { label: 'FEM / COMSOL', color: '#14b8a6', rangeNote: '209〜9,422 引用' },
-  cosmo: { label: 'COSMO-RS/SAC', color: '#10b981', rangeNote: '876〜7,152 引用' },
-  mlip: { label: 'MLIP', color: '#f43f5e', rangeNote: '1,533〜3,902 引用' },
+  ml: { label: '機械学習 (ML)', labelEn: 'Machine Learning (ML)', color: '#8b5cf6', rangeNote: '6,060〜308,812 引用', rangeNoteEn: '6,060–308,812 citations' },
+  dft: { label: 'DFT', labelEn: 'DFT', color: '#3b82f6', rangeNote: '1,718〜160,561 引用', rangeNoteEn: '1,718–160,561 citations' },
+  md: { label: 'MD', labelEn: 'MD', color: '#06b6d4', rangeNote: '8,264〜48,119 引用', rangeNoteEn: '8,264–48,119 citations' },
+  mc: { label: 'MC', labelEn: 'MC', color: '#f59e0b', rangeNote: '2,435〜26,766 引用', rangeNoteEn: '2,435–26,766 citations' },
+  surrogate: { label: 'サロゲート', labelEn: 'Surrogates', color: '#ec4899', rangeNote: '5,755〜23,582 引用', rangeNoteEn: '5,755–23,582 citations' },
+  fem: { label: 'FEM / COMSOL', labelEn: 'FEM / COMSOL', color: '#14b8a6', rangeNote: '209〜9,422 引用', rangeNoteEn: '209–9,422 citations' },
+  cosmo: { label: 'COSMO-RS/SAC', labelEn: 'COSMO-RS/SAC', color: '#10b981', rangeNote: '876〜7,152 引用', rangeNoteEn: '876–7,152 citations' },
+  mlip: { label: 'MLIP', labelEn: 'MLIP', color: '#f43f5e', rangeNote: '1,533〜3,902 引用', rangeNoteEn: '1,533–3,902 citations' },
 };
 
 const BENCHMARK_PAPERS: BenchmarkPaper[] = [
@@ -619,6 +621,7 @@ const LOG_TICKS = [
 export const CitationBenchmarkChart: React.FC<{
   onFilterReference?: (authorQuery: string, topic: BenchmarkPaper['field']) => void;
 }> = ({ onFilterReference }) => {
+  const { isEn, t } = useLanguage();
   const [open, setOpen] = useState<boolean>(false);
   const [fieldFilter, setFieldFilter] = useState<'all' | BenchmarkPaper['field']>('all');
   const [kindFilter, setKindFilter] = useState<'all' | 'primary' | 'review'>('all');
@@ -633,6 +636,7 @@ export const CitationBenchmarkChart: React.FC<{
   }, [fieldFilter, kindFilter]);
 
   const activePaper = displayed.find((p) => p.refId === selected.refId) ?? displayed[0] ?? BENCHMARK_PAPERS[0];
+  const activeEn = BENCHMARK_PAPERS_EN[activePaper.refId];
 
   return (
     <section
@@ -665,8 +669,8 @@ export const CitationBenchmarkChart: React.FC<{
       >
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '1.02rem', fontWeight: 700, flexWrap: 'wrap' }}>
           <BarChart3 size={19} className="text-accent" />
-          8 分野 × 40 報 対数軸・被引用数ベンチマーク図
-          <span className="badge badge-intermediate">40 報比較</span>
+          {t('8 分野 × 40 報 対数軸・被引用数ベンチマーク図', 'Log-Scale Citation Benchmark Chart (8 Domains × 40 Landmark Papers)')}
+          <span className="badge badge-intermediate">{t('40 報比較', '40 Papers')}</span>
         </span>
         <span
           className="btn-ghost btn-sm"
@@ -674,11 +678,11 @@ export const CitationBenchmarkChart: React.FC<{
         >
           {open ? (
             <>
-              閉じる <ChevronUp size={15} />
+              {t('閉じる', 'Collapse')} <ChevronUp size={15} />
             </>
           ) : (
             <>
-              開く <ChevronDown size={15} />
+              {t('開く', 'Expand')} <ChevronDown size={15} />
             </>
           )}
         </span>
@@ -688,16 +692,19 @@ export const CitationBenchmarkChart: React.FC<{
         <>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
             <p className="text-secondary" style={{ fontSize: '0.84rem', margin: 0, flex: 1, minWidth: 240 }}>
-              全 40 報の共有 PDF 一次文献を対数軸（10²〜5×10⁵）上で横断比較。研究コミュニティ規模の違いにより分野ごとに著名性の基準が最大 3 桁異なる点（例：ML/DFT は 10 万件超、COSMO-RS は数千件、商用 COMSOL 査読レビューは 200〜380 件）を一目で俯瞰できます。
+              {t(
+                '全 40 報の共有 PDF 一次文献を対数軸（10²〜5×10⁵）上で横断比較。研究コミュニティ規模の違いにより分野ごとに著名性の基準が最大 3 桁異なる点（例：ML/DFT は 10 万件超、COSMO-RS は数千件、商用 COMSOL 査読レビューは 200〜380 件）を一目で俯瞰できます。',
+                'Cross-domain comparison of 40 foundational papers on a logarithmic citation axis (10²–5×10⁵). Notice how community size shifts citation baselines by up to three orders of magnitude across fields (e.g., >100k for ML/DFT, several thousand for COSMO-RS, and 200–380 for peer-reviewed COMSOL reviews).'
+              )}
             </p>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: '0.78rem', flexWrap: 'wrap' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 10, height: 10, borderRadius: 3, background: '#0ea5e9', display: 'inline-block' }} />
-                原著論文 ({BENCHMARK_PAPERS.filter((p) => p.kind === 'primary').length})
+                {t('原著論文', 'Primary Papers')} ({BENCHMARK_PAPERS.filter((p) => p.kind === 'primary').length})
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 10, height: 10, borderRadius: 99, background: '#a855f7', display: 'inline-block' }} />
-                レビュー論文 ({BENCHMARK_PAPERS.filter((p) => p.kind === 'review').length})
+                {t('レビュー論文', 'Review Papers')} ({BENCHMARK_PAPERS.filter((p) => p.kind === 'review').length})
               </span>
             </div>
           </div>
@@ -710,7 +717,7 @@ export const CitationBenchmarkChart: React.FC<{
             className={`btn-secondary btn-sm ${fieldFilter === 'all' ? 'active-pill' : ''}`}
             onClick={() => setFieldFilter('all')}
           >
-            全 8 分野 (40)
+            {t('全 8 分野 (40)', 'All 8 Domains (40)')}
           </button>
           {(Object.keys(FIELD_META) as BenchmarkPaper['field'][]).map((fid) => (
             <button
@@ -728,19 +735,19 @@ export const CitationBenchmarkChart: React.FC<{
                   display: 'inline-block',
                 }}
               />
-              {FIELD_META[fid].label} (5)
+              {isEn ? FIELD_META[fid].labelEn : FIELD_META[fid].label} (5)
             </button>
           ))}
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <span className="text-muted" style={{ fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <Filter size={13} /> 種別フィルタ：
+            <Filter size={13} /> {t('種別フィルタ：', 'Type filter:')}
           </span>
           {[
-            { id: 'all', label: 'すべて' },
-            { id: 'primary', label: '原著論文のみ' },
-            { id: 'review', label: 'レビュー論文のみ' },
+            { id: 'all', label: t('すべて', 'All') },
+            { id: 'primary', label: t('原著論文のみ', 'Primary only') },
+            { id: 'review', label: t('レビュー論文のみ', 'Reviews only') },
           ].map((k) => (
             <button
               key={k.id}
@@ -753,7 +760,9 @@ export const CitationBenchmarkChart: React.FC<{
             </button>
           ))}
           <span className="mono text-muted" style={{ fontSize: '0.74rem', marginLeft: 'auto' }}>
-            表示中：{displayed.length} 報（クリックで詳細表示）
+            {isEn
+              ? `Showing: ${displayed.length} papers (click for details)`
+              : `表示中：${displayed.length} 報（クリックで詳細表示）`}
           </span>
         </div>
       </div>
@@ -781,19 +790,21 @@ export const CitationBenchmarkChart: React.FC<{
                   fontSize: '0.7rem',
                 }}
               >
-                {activePaper.fieldLabel}
+                {isEn ? FIELD_META[activePaper.field].labelEn : activePaper.fieldLabel}
               </span>
               <span
                 className={`badge ${activePaper.kind === 'review' ? 'badge-advanced' : 'badge-intermediate'}`}
                 style={{ fontSize: '0.7rem' }}
               >
-                {activePaper.kind === 'review' ? 'レビュー論文' : '原著論文'}
+                {activePaper.kind === 'review' ? t('レビュー論文', 'Review Paper') : t('原著論文', 'Primary Paper')}
               </span>
               <span className="mono" style={{ fontWeight: 800, fontSize: '0.92rem' }}>
-                {activePaper.citations.toLocaleString()} 引用
+                {activePaper.citations.toLocaleString()} {t('引用', 'citations')}
               </span>
               <span className="text-muted" style={{ fontSize: '0.74rem' }}>
-                （出典: {activePaper.source}）
+                {isEn
+                  ? `(Source: ${activeEn?.source ?? activePaper.source})`
+                  : `（出典: ${activePaper.source}）`}
               </span>
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -804,7 +815,7 @@ export const CitationBenchmarkChart: React.FC<{
                   style={{ fontSize: '0.74rem' }}
                   onClick={() => onFilterReference(activePaper.authors.split(',')[0].split(' ').pop() || '', activePaper.field)}
                 >
-                  下のリストで表示
+                  {t('下のリストで表示', 'Show in list below')}
                 </button>
               )}
               <a
@@ -814,7 +825,7 @@ export const CitationBenchmarkChart: React.FC<{
                 className="btn-primary btn-sm"
                 style={{ textDecoration: 'none', fontSize: '0.74rem' }}
               >
-                DOI / 論文 <ExternalLink size={12} />
+                {t('DOI / 論文', 'DOI / Paper')} <ExternalLink size={12} />
               </a>
             </div>
           </div>
@@ -822,8 +833,8 @@ export const CitationBenchmarkChart: React.FC<{
             {activePaper.title} ({activePaper.year})
           </div>
           <div className="text-secondary" style={{ fontSize: '0.8rem' }}>
-            {activePaper.authors} — <strong>アプリ組込みコア：</strong>
-            {activePaper.coreConcept}
+            {activePaper.authors} — <strong>{t('アプリ組込みコア：', 'Core Concept in App: ')}</strong>
+            {isEn ? (activeEn?.coreConcept ?? activePaper.coreConcept) : activePaper.coreConcept}
           </div>
         </div>
       )}
@@ -853,24 +864,24 @@ export const CitationBenchmarkChart: React.FC<{
             color: 'var(--text-muted)',
           }}
         >
-          <span style={{ fontWeight: 700 }}>論文（著者・年・略称）</span>
+          <span style={{ fontWeight: 700 }}>{t('論文（著者・年・略称）', 'Paper (Authors, Year, Short Title)')}</span>
           <div style={{ position: 'relative', height: 18 }}>
-            {LOG_TICKS.map((t) => (
+            {LOG_TICKS.map((tick) => (
               <span
-                key={t.val}
+                key={tick.val}
                 className="mono"
                 style={{
                   position: 'absolute',
-                  left: `${toLogPct(t.val)}%`,
+                  left: `${toLogPct(tick.val)}%`,
                   transform: 'translateX(-50%)',
                   fontWeight: 700,
                 }}
               >
-                {t.label}
+                {tick.label}
               </span>
             ))}
           </div>
-          <span style={{ textAlign: 'right', fontWeight: 700 }}>被引用数</span>
+          <span style={{ textAlign: 'right', fontWeight: 700 }}>{t('被引用数', 'Citations')}</span>
         </div>
 
         {/* Rows */}
@@ -879,6 +890,9 @@ export const CitationBenchmarkChart: React.FC<{
             const pct = toLogPct(p.citations);
             const isSelected = activePaper?.refId === p.refId;
             const barColor = p.kind === 'review' ? '#a855f7' : '#0ea5e9';
+            const rowEn = BENCHMARK_PAPERS_EN[p.refId];
+            const rowShort = isEn ? (rowEn?.shortLabel ?? p.shortLabel) : p.shortLabel;
+            const rowFieldLabel = isEn ? FIELD_META[p.field].labelEn : p.fieldLabel;
             return (
               <button
                 key={p.refId}
@@ -907,7 +921,7 @@ export const CitationBenchmarkChart: React.FC<{
                       background: FIELD_META[p.field].color,
                       flexShrink: 0,
                     }}
-                    title={p.fieldLabel}
+                    title={rowFieldLabel}
                   />
                   <span
                     style={{
@@ -917,19 +931,19 @@ export const CitationBenchmarkChart: React.FC<{
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                     }}
-                    title={`${p.shortLabel} (${p.fieldLabel})`}
+                    title={`${rowShort} (${rowFieldLabel})`}
                   >
-                    {p.shortLabel}
+                    {rowShort}
                   </span>
                 </div>
 
                 <div style={{ position: 'relative', height: 16, display: 'flex', alignItems: 'center' }}>
-                  {LOG_TICKS.map((t) => (
+                  {LOG_TICKS.map((tick) => (
                     <span
-                      key={t.val}
+                      key={tick.val}
                       style={{
                         position: 'absolute',
-                        left: `${toLogPct(t.val)}%`,
+                        left: `${toLogPct(tick.val)}%`,
                         top: 0,
                         bottom: 0,
                         width: 1,

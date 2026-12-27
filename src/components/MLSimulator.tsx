@@ -18,12 +18,14 @@ import {
   evaluateRegressionExperiment,
 } from '../simulators/mlEngine';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface MLSimulatorProps {
   level: DifficultyLevel;
 }
 
 export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [labTab, setLabTab] = useState<'battle' | 'regression' | 'overfit' | 'unsupervised'>('battle');
 
   // Lab 1: Overfitting & L1 (Lasso) vs L2 (Ridge) Regularization
@@ -145,6 +147,14 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
       ? 'badge-amber'
       : 'badge-rose';
 
+  const statusText = isEn
+    ? regResult.statusTone === 'under'
+      ? 'Underfitting (high bias · insufficient capacity)'
+      : regResult.statusTone === 'over'
+      ? 'Overfitting (excessive fit to training data · high variance)'
+      : 'Good generalization balance (accurate on unseen data)'
+    : regResult.statusLabel;
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       {/* Sub-lab selector */}
@@ -154,29 +164,32 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
             className={`btn-secondary btn-sm ${labTab === 'battle' ? 'active-pill' : ''}`}
             onClick={() => setLabTab('battle')}
           >
-            <Swords size={15} /> ① 教師あり分類：8モデル対決
+            <Swords size={15} /> {t('① 教師あり分類：8モデル対決', '① Supervised Classification: 8-Model Arena')}
           </button>
           <button
             className={`btn-secondary btn-sm ${labTab === 'regression' ? 'active-pill' : ''}`}
             onClick={() => setLabTab('regression')}
           >
-            <LineChart size={15} /> ② 教師あり回帰：8モデル比較 ＆ 外挿ラボ
+            <LineChart size={15} /> {t('② 教師あり回帰：8モデル比較 ＆ 外挿ラボ', '② Supervised Regression: 8-Model & Extrapolation Lab')}
           </button>
           <button
             className={`btn-secondary btn-sm ${labTab === 'overfit' ? 'active-pill' : ''}`}
             onClick={() => setLabTab('overfit')}
           >
-            <TrendingUp size={15} /> ③ 過学習・正則化（L1 Lasso vs L2 Ridge）
+            <TrendingUp size={15} /> {t('③ 過学習・正則化（L1 Lasso vs L2 Ridge）', '③ Overfitting & Regularization (L1 Lasso vs L2 Ridge)')}
           </button>
           <button
             className={`btn-secondary btn-sm ${labTab === 'unsupervised' ? 'active-pill' : ''}`}
             onClick={() => setLabTab('unsupervised')}
           >
-            <Compass size={15} /> ④ 教師なし：k-means / DBSCAN / PCA
+            <Compass size={15} /> {t('④ 教師なし：k-means / DBSCAN / PCA', '④ Unsupervised: k-means / DBSCAN / PCA')}
           </button>
         </div>
         <span className="text-muted" style={{ fontSize: '0.78rem' }}>
-          教師あり（8モデル分類・8モデル回帰＋外挿・正則化）と教師なしを完全分離して体験
+          {t(
+            '教師あり（8モデル分類・8モデル回帰＋外挿・正則化）と教師なしを完全分離して体験',
+            'Explore supervised (8-model classification, 8-model regression + extrapolation, regularization) and unsupervised learning separately'
+          )}
         </span>
       </div>
 
@@ -188,34 +201,36 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
         <>
           <div className="card" style={{ padding: '14px 18px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-              <strong style={{ fontSize: '0.9rem' }}>学習状態プリセット（違いを比較してみよう）</strong>
+              <strong style={{ fontSize: '0.9rem' }}>
+                {t('学習状態プリセット（違いを比較してみよう）', 'Training Regime Presets (Compare Behaviors)')}
+              </strong>
               <div className="preset-row">
                 <button className="btn-secondary btn-sm" onClick={() => applyOverfitPreset('under')}>
-                  未学習（次数 1・直線）
+                  {t('未学習（次数 1・直線）', 'Underfit (Degree 1 · Linear)')}
                 </button>
                 <button className="btn-secondary btn-sm" onClick={() => applyOverfitPreset('balanced')}>
-                  最適汎化（次数 4）
+                  {t('最適汎化（次数 4）', 'Optimal Generalization (Degree 4)')}
                 </button>
                 <button
                   className="btn-secondary btn-sm"
                   style={{ borderColor: 'var(--rose)', color: 'var(--rose)' }}
                   onClick={() => applyOverfitPreset('overfit')}
                 >
-                  <AlertTriangle size={14} /> 過学習（次数 11・正則化なし）
+                  <AlertTriangle size={14} /> {t('過学習（次数 11・正則化なし）', 'Overfit (Degree 11 · Unregularized)')}
                 </button>
                 <button
                   className="btn-secondary btn-sm"
                   style={{ borderColor: 'var(--emerald)', color: 'var(--emerald)' }}
                   onClick={() => applyOverfitPreset('ridge-fix')}
                 >
-                  <CheckCircle2 size={14} /> 次数 11 を L2 (Ridge) で救う
+                  <CheckCircle2 size={14} /> {t('次数 11 を L2 (Ridge) で救う', 'Rescue Degree 11 with L2 (Ridge)')}
                 </button>
                 <button
                   className="btn-secondary btn-sm"
                   style={{ borderColor: 'var(--violet)', color: 'var(--violet)' }}
                   onClick={() => applyOverfitPreset('lasso-sparse')}
                 >
-                  <CheckCircle2 size={14} /> L1 (Lasso) vs L2 (Ridge) スパース比較
+                  <CheckCircle2 size={14} /> {t('L1 (Lasso) vs L2 (Ridge) スパース比較', 'L1 (Lasso) vs L2 (Ridge) Sparsity')}
                 </button>
               </div>
             </div>
@@ -223,10 +238,10 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
             <div className="preset-row" style={{ marginTop: 10 }}>
               {(
                 [
-                  ['compare', '⚔ L1 (Lasso) vs L2 (Ridge) 同時比較'],
-                  ['l2', 'L2 正則化 (Ridge：滑らか縮小)'],
-                  ['l1', 'L1 正則化 (Lasso：厳密 0 スパース化)'],
-                  ['elastic', 'ElasticNet (L1 + L2 混合)'],
+                  ['compare', t('⚔ L1 (Lasso) vs L2 (Ridge) 同時比較', '⚔ Compare L1 (Lasso) vs L2 (Ridge)')],
+                  ['l2', t('L2 正則化 (Ridge：滑らか縮小)', 'L2 Regularization (Ridge: Smooth Shrinkage)')],
+                  ['l1', t('L1 正則化 (Lasso：厳密 0 スパース化)', 'L1 Regularization (Lasso: Exact-Zero Sparsity)')],
+                  ['elastic', t('ElasticNet (L1 + L2 混合)', 'ElasticNet (L1 + L2 Hybrid)')],
                 ] as [RegPenaltyType, string][]
               ).map(([pid, plbl]) => (
                 <button
@@ -245,8 +260,10 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
             {/* Left: Regression Curve */}
             <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                <strong style={{ fontSize: '0.93rem' }}>回帰モデル予測（タップ／クリックで訓練データ追加）</strong>
-                <span className={`badge ${statusBadge}`}>{regResult.statusLabel}</span>
+                <strong style={{ fontSize: '0.93rem' }}>
+                  {t('回帰モデル予測（タップ／クリックで訓練データ追加）', 'Regression Model Prediction (Click/Tap to Add Training Point)')}
+                </strong>
+                <span className={`badge ${statusBadge}`}>{statusText}</span>
               </div>
 
               <svg
@@ -301,12 +318,15 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
                 <text x={8} y={mapY1(0) + 3} fontSize={9.5} fill="#94a3b8">0</text>
                 <text x={8} y={H1 - p1B} fontSize={9.5} fill="#94a3b8">−1.6</text>
                 <text x={W1 / 2} y={H1 - 8} fontSize={9.5} fill="#94a3b8" textAnchor="middle">
-                  分子記述子 / 実験特徴量 x（クリックで訓練点追加）
+                  {t(
+                    '分子記述子 / 実験特徴量 x（クリックで訓練点追加）',
+                    'Molecular descriptor / feature x (click to add training point)'
+                  )}
                 </text>
               </svg>
 
               <div style={{ display: 'flex', gap: 13, flexWrap: 'wrap', fontSize: '0.75rem' }}>
-                <span style={{ color: '#94a3b8', fontWeight: 700 }}>-- 真の物性法則</span>
+                <span style={{ color: '#94a3b8', fontWeight: 700 }}>{t('-- 真の物性法則', '-- True property law')}</span>
                 {penaltyType === 'compare' ? (
                   <>
                     <span style={{ color: '#0ea5e9', fontWeight: 700 }}>― L2 (Ridge) Test={regResult.l2TestRmse.toFixed(3)}</span>
@@ -314,7 +334,7 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
                   </>
                 ) : (
                   <span style={{ color: penaltyType === 'l1' ? '#a855f7' : '#0ea5e9', fontWeight: 700 }}>
-                    ― {penaltyType === 'l1' ? 'L1 (Lasso)' : penaltyType === 'elastic' ? 'ElasticNet' : 'L2 (Ridge)'} 予測曲線
+                    ― {penaltyType === 'l1' ? 'L1 (Lasso)' : penaltyType === 'elastic' ? 'ElasticNet' : 'L2 (Ridge)'} {t('予測曲線', 'prediction curve')}
                   </span>
                 )}
                 <span style={{ color: '#f59e0b', fontWeight: 700 }}>● Train ({trainPts.length})</span>
@@ -324,9 +344,14 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
               {/* Weight Sparsity Comparison (L1 Lasso vs L2 Ridge) */}
               <div style={{ marginTop: 4 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
-                  <strong style={{ fontSize: '0.84rem' }}>重み係数 |w_j| の比較（L1 の厳密ゼロ選択 vs L2 の滑らか縮小）</strong>
+                  <strong style={{ fontSize: '0.84rem' }}>
+                    {t(
+                      '重み係数 |w_j| の比較（L1 の厳密ゼロ選択 vs L2 の滑らか縮小）',
+                      'Weight Magnitudes |w_j| (L1 Exact-Zero Selection vs L2 Smooth Shrinkage)'
+                    )}
+                  </strong>
                   <span className="mono text-muted" style={{ fontSize: '0.72rem' }}>
-                    非ゼロ項：L2 = {regResult.l2NonZeroCount}/{degree} · L1 = <strong style={{ color: '#a855f7' }}>{regResult.l1NonZeroCount}/{degree}</strong>
+                    {t('非ゼロ項：', 'Non-zero terms: ')}L2 = {regResult.l2NonZeroCount}/{degree} · L1 = <strong style={{ color: '#a855f7' }}>{regResult.l1NonZeroCount}/{degree}</strong>
                   </span>
                 </div>
                 <div
@@ -380,8 +405,12 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
               {/* Bias-Variance U Curve */}
               <div style={{ marginTop: 4 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                  <strong style={{ fontSize: '0.84rem' }}>バイアス–バリアンス曲線（次数ごとの Train vs Test RMSE）</strong>
-                  <span className="text-muted" style={{ fontSize: '0.72rem' }}>現在次数: d = {degree}</span>
+                  <strong style={{ fontSize: '0.84rem' }}>
+                    {t('バイアス–バリアンス曲線（次数ごとの Train vs Test RMSE）', 'Bias–Variance Curve (Train vs Test RMSE by Degree)')}
+                  </strong>
+                  <span className="text-muted" style={{ fontSize: '0.72rem' }}>
+                    {t('現在次数:', 'Current degree:')} d = {degree}
+                  </span>
                 </div>
                 <svg viewBox={`0 0 ${bvSvg.W} ${bvSvg.H}`} style={{ width: '100%' }}>
                   <rect x={0} y={0} width={bvSvg.W} height={bvSvg.H} rx={8} fill="var(--bg-subtle)" />
@@ -398,7 +427,10 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
                   <text x={5} y={18} fontSize={9} fill="var(--text-muted)">{bvSvg.maxRmse.toFixed(1)}</text>
                   <text x={5} y={bvSvg.H - bvSvg.padB} fontSize={9} fill="var(--text-muted)">0</text>
                   <text x={bvSvg.W / 2} y={bvSvg.H - 6} fontSize={9.5} fill="var(--text-muted)" textAnchor="middle">
-                    モデル複雑度（多項式次数 d = 1 〜 11） · 橙: Train / 赤: Test
+                    {t(
+                      'モデル複雑度（多項式次数 d = 1 〜 11） · 橙: Train / 赤: Test',
+                      'Model Complexity (Polynomial degree d = 1–11) · Amber: Train / Rose: Test'
+                    )}
                   </text>
                 </svg>
               </div>
@@ -432,7 +464,7 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>モデル複雑度（多項式次数 d）</span>
+                  <span>{t('モデル複雑度（多項式次数 d）', 'Model Complexity (Polynomial degree d)')}</span>
                   <span className="control-value">d = {degree}</span>
                 </div>
                 <input
@@ -449,9 +481,9 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
                 <>
                   <div className="control-group">
                     <div className="control-label">
-                      <span>正則化強度 λ（L1 / L2 ペナルティ）</span>
+                      <span>{t('正則化強度 λ（L1 / L2 ペナルティ）', 'Regularization Strength λ (L1 / L2 Penalty)')}</span>
                       <span className="control-value">
-                        {lambda === 0 ? '0 (なし)' : lambda.toExponential(1)}
+                        {lambda === 0 ? t('0 (なし)', '0 (none)') : lambda.toExponential(1)}
                       </span>
                     </div>
                     <input
@@ -466,8 +498,8 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
 
                   <div className="control-group">
                     <div className="control-label">
-                      <span>訓練データ点数 N</span>
-                      <span className="control-value">{numTrain} 点</span>
+                      <span>{t('訓練データ点数 N', 'Training Sample Size N')}</span>
+                      <span className="control-value">{numTrain} {t('点', 'pts')}</span>
                     </div>
                     <input
                       type="range"
@@ -484,7 +516,7 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
 
                   <div className="control-group">
                     <div className="control-label">
-                      <span>実験ノイズ σ</span>
+                      <span>{t('実験ノイズ σ', 'Experimental Noise σ')}</span>
                       <span className="control-value">{noiseStd.toFixed(2)}</span>
                     </div>
                     <input
@@ -501,7 +533,10 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
 
               {level === 'beginner' && (
                 <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-                  ※上のレベルを「基礎」「発展」に切り替えると、L2正則化 λ・訓練点数 N・ノイズ σ の詳細制御が解放されます。
+                  {t(
+                    '※上のレベルを「基礎」「発展」に切り替えると、L2正則化 λ・訓練点数 N・ノイズ σ の詳細制御が解放されます。',
+                    '* Switch the difficulty level above to "Foundations" or "Advanced" to unlock L2 regularization λ, sample count N, and noise σ controls.'
+                  )}
                 </div>
               )}
 
@@ -512,7 +547,7 @@ export const MLSimulator: React.FC<MLSimulatorProps> = ({ level }) => {
                   setExtraTrainPts([]);
                 }}
               >
-                <Shuffle size={14} /> データを再サンプリング
+                <Shuffle size={14} /> {t('データを再サンプリング', 'Resample Data')}
               </button>
             </div>
           </div>

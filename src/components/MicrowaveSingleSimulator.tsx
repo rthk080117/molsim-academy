@@ -6,12 +6,14 @@ import {
   solveMicrowaveSingle,
 } from '../simulators/microwaveSingleEngine';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface MicrowaveSingleSimulatorProps {
   level: DifficultyLevel;
 }
 
 export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [params, setParams] = useState<MicrowaveSingleParams>({
     freqGHz: 2.45,
     slabThicknessCm: 3.0,
@@ -178,7 +180,11 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
             ctx.fillRect(sx2, padT, 8, plotH);
             ctx.fillStyle = '#e2e8f0';
             ctx.font = 'bold 10px Inter, sans-serif';
-            ctx.fillText('金属反射壁 (PEC: E=0)', Math.min(W - 115, sx2 + 12), padT + 15);
+            ctx.fillText(
+              isEn ? 'Metal Reflector (PEC: E=0)' : '金属反射壁 (PEC: E=0)',
+              Math.min(W - (isEn ? 138 : 115), sx2 + 12),
+              padT + 15
+            );
           }
 
           // Volumetric heating Q(x) orange fill inside slab (bottom-up bar-like envelope)
@@ -249,11 +255,17 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
           // Labels
           ctx.fillStyle = '#94a3b8';
           ctx.font = '10px Inter, sans-serif';
-          ctx.fillText('入射波 (空気) →', padL + 6, padT - 7);
+          ctx.fillText(isEn ? 'Incident Wave (Air) →' : '入射波 (空気) →', padL + 6, padT - 7);
           ctx.fillStyle = '#38bdf8';
-          ctx.fillText(`誘電体スラブ (${params.slabThicknessCm.toFixed(1)} cm)`, sx1 + 4, padT - 7);
+          ctx.fillText(
+            isEn
+              ? `Dielectric Slab (${params.slabThicknessCm.toFixed(1)} cm)`
+              : `誘電体スラブ (${params.slabThicknessCm.toFixed(1)} cm)`,
+            sx1 + 4,
+            padT - 7
+          );
           ctx.fillStyle = '#94a3b8';
-          ctx.fillText('位置 x (cm)', W * 0.5 - 24, H - 7);
+          ctx.fillText(isEn ? 'Position x (cm)' : '位置 x (cm)', W * 0.5 - 24, H - 7);
           ctx.fillText('0', padL, H - 7);
           ctx.fillText(`${domainEndCm.toFixed(0)} cm`, W - padR - 32, H - 7);
         }
@@ -262,37 +274,42 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
     };
     rafId = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(rafId);
-  }, [result, params.slabThicknessCm, params.termination, params.freqGHz]);
+  }, [result, params.slabThicknessCm, params.termination, params.freqGHz, isEn]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="card" style={{ padding: '14px 18px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div>
-            <strong style={{ fontSize: '0.92rem' }}>マイクロ波単体（電磁波伝搬・Sパラメータ・導波管遮断）プリセット</strong>
+            <strong style={{ fontSize: '0.92rem' }}>
+              {t('マイクロ波単体（電磁波伝搬・Sパラメータ・導波管遮断）プリセット', 'Single-Physics Microwave (EM Propagation · S-Parameters · Waveguide Cutoff) Presets')}
+            </strong>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-              反射率 |S₁₁|²・透過率 |S₂₁|²・吸収率・定在波包絡線・誘電発熱分布 Q(x) を厳密複素転送行列でリアルタイム描画
+              {t(
+                '反射率 |S₁₁|²・透過率 |S₂₁|²・吸収率・定在波包絡線・誘電発熱分布 Q(x) を厳密複素転送行列でリアルタイム描画',
+                'Real-time complex transfer-matrix visualization of reflectance |S₁₁|², transmittance |S₂₁|², absorptance, standing-wave envelope, and dielectric heating Q(x)'
+              )}
             </div>
           </div>
           <div className="preset-row">
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('water-slab')}>
-              水スラブ（強反射＋波長短縮）
+              {t('水スラブ（強反射＋波長短縮）', 'Water Slab (Strong Reflection + Short λ)')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('hexane-pass')}>
-              ヘキサン（ほぼ全透過）
+              {t('ヘキサン（ほぼ全透過）', 'Hexane (Nearly Full Transmission)')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('metal-cavity')}>
-              <Radio size={13} /> 金属壁キャビティ（定在波）
+              <Radio size={13} /> {t('金属壁キャビティ（定在波）', 'Metal Cavity (Standing Wave)')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('salt-water')}>
-              塩水（イオン伝導・表皮効果）
+              {t('塩水（イオン伝導・表皮効果）', 'Salt Water (Ionic Loss · Skin Depth)')}
             </button>
             <button
               className="btn-secondary btn-sm"
               style={{ borderColor: 'var(--amber)', color: 'var(--amber)' }}
               onClick={() => applyPreset('cutoff-demo')}
             >
-              <ShieldAlert size={13} /> 導波管遮断（エバネッセント波）
+              <ShieldAlert size={13} /> {t('導波管遮断（エバネッセント波）', 'Waveguide Cutoff (Evanescent Wave)')}
             </button>
           </div>
         </div>
@@ -300,9 +317,19 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
 
       {result.belowCutoff && (
         <div className="callout callout-amber" style={{ margin: 0 }}>
-          <strong>導波管 TE₁₀ 遮断周波数以下（f = {params.freqGHz} GHz &lt; f_c = {result.cutoffFreqGHz.toFixed(2)} GHz）！</strong>
-          導波管幅 <span className="mono">a = {params.waveguideWidthCm.toFixed(1)} cm</span> が狭すぎるため波が伝播できず、
-          電場が入口から指数関数的に減衰（エバネッセント波）して全反射（|S₁₁|² = 100%）されています。電子レンジのドア網がマイクロ波を漏らさないのと同じ物理原理です！
+          {isEn ? (
+            <>
+              <strong>Below Waveguide TE₁₀ Cutoff Frequency (f = {params.freqGHz} GHz &lt; f_c = {result.cutoffFreqGHz.toFixed(2)} GHz)!</strong>{' '}
+              Because the waveguide width <span className="mono">a = {params.waveguideWidthCm.toFixed(1)} cm</span> is too narrow to support propagation,
+              the electric field decays exponentially from the inlet (evanescent wave) with total reflection (|S₁₁|² = 100%). This is the exact same physical principle that keeps microwaves inside a microwave oven door mesh!
+            </>
+          ) : (
+            <>
+              <strong>導波管 TE₁₀ 遮断周波数以下（f = {params.freqGHz} GHz &lt; f_c = {result.cutoffFreqGHz.toFixed(2)} GHz）！</strong>
+              導波管幅 <span className="mono">a = {params.waveguideWidthCm.toFixed(1)} cm</span> が狭すぎるため波が伝播できず、
+              電場が入口から指数関数的に減衰（エバネッセント波）して全反射（|S₁₁|² = 100%）されています。電子レンジのドア網がマイクロ波を漏らさないのと同じ物理原理です！
+            </>
+          )}
         </div>
       )}
 
@@ -310,14 +337,14 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
         {/* Left: Real-time EM Wave Canvas */}
         <div className="sim-canvas-wrap">
           <div className="sim-canvas-header">
-            <strong>1D 電磁波電場 E(x, t) リアルタイム伝搬・包絡線・発熱分布</strong>
+            <strong>{t('1D 電磁波電場 E(x, t) リアルタイム伝搬・包絡線・発熱分布', '1D EM Field E(x, t) Real-Time Propagation · Envelope · Heating')}</strong>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button
                 className={`btn-secondary btn-sm ${showRfMesh ? 'active-pill' : ''}`}
                 style={{ padding: '4px 9px', fontSize: '0.73rem' }}
                 onClick={() => setShowRfMesh((v) => !v)}
               >
-                <Grid size={12} /> 推奨λ/8メッシュ {showRfMesh ? 'ON' : 'OFF'}
+                <Grid size={12} /> {t('推奨λ/8メッシュ', 'Rec. λ/8 Mesh')} {showRfMesh ? 'ON' : 'OFF'}
               </button>
               <button
                 className="btn-secondary btn-sm"
@@ -325,7 +352,7 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
                 onClick={() => setAnimating((a) => !a)}
               >
                 {animating ? <Pause size={13} /> : <Play size={13} />}
-                {animating ? '波を停止' : '波を再生'}
+                {animating ? t('波を停止', 'Pause Wave') : t('波を再生', 'Play Wave')}
               </button>
             </div>
           </div>
@@ -333,17 +360,17 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
           <canvas ref={canvasRef} width={540} height={260} className="sim-canvas" />
 
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.73rem', color: '#cbd5e1', marginTop: 8 }}>
-            <span style={{ color: '#38bdf8', fontWeight: 700 }}>― 瞬間電場 Re[E(x)e^(jωt)]</span>
-            <span style={{ color: '#f43f5e', fontWeight: 700 }}>-- 定在波包絡線 ±|E(x)|</span>
-            <span style={{ color: '#f59e0b', fontWeight: 700 }}>■ 誘電発熱分布 Q(x)</span>
+            <span style={{ color: '#38bdf8', fontWeight: 700 }}>{t('― 瞬間電場 Re[E(x)e^(jωt)]', '― Instantaneous E-Field Re[E(x)e^(jωt)]')}</span>
+            <span style={{ color: '#f43f5e', fontWeight: 700 }}>{t('-- 定在波包絡線 ±|E(x)|', '-- Standing-Wave Envelope ±|E(x)|')}</span>
+            <span style={{ color: '#f59e0b', fontWeight: 700 }}>{t('■ 誘電発熱分布 Q(x)', '■ Dielectric Heating Q(x)')}</span>
           </div>
 
           {/* Energy Balance Bar: R + A + T = 100% */}
           <div style={{ marginTop: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#cbd5e1', marginBottom: 4 }}>
-              <span>反射 R = {(result.reflectanceR * 100).toFixed(1)}%</span>
-              <span>吸収 A = {(result.absorptanceA * 100).toFixed(1)}%</span>
-              <span>透過 T = {(result.transmittanceT * 100).toFixed(1)}%</span>
+              <span>{t('反射', 'Reflectance')} R = {(result.reflectanceR * 100).toFixed(1)}%</span>
+              <span>{t('吸収', 'Absorptance')} A = {(result.absorptanceA * 100).toFixed(1)}%</span>
+              <span>{t('透過', 'Transmittance')} T = {(result.transmittanceT * 100).toFixed(1)}%</span>
             </div>
             <div style={{ display: 'flex', height: 9, borderRadius: 99, overflow: 'hidden', background: '#1e293b' }}>
               <div style={{ width: `${result.reflectanceR * 100}%`, background: '#f43f5e' }} />
@@ -376,7 +403,7 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
               </strong>
             </span>
             <span className="mono" style={{ color: '#94a3b8' }}>
-              推奨FEM要素: 空気 {rfDiag.hAirMm.toFixed(1)} mm → 媒質内{' '}
+              {t('推奨FEM要素: 空気', 'Rec. FEM h: Air')} {rfDiag.hAirMm.toFixed(1)} mm → {t('媒質内', 'In-Medium')}{' '}
               <strong style={{ color: '#38bdf8' }}>{rfDiag.hSlabMm.toFixed(2)} mm (λ_m/8)</strong>
             </span>
           </div>
@@ -386,19 +413,19 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
         <div className="card sim-controls" style={{ padding: '18px 20px' }}>
           <div className="metric-grid">
             <div className="metric-box">
-              <div className="metric-box-label">吸収率 A (発熱効率)</div>
+              <div className="metric-box-label">{t('吸収率 A (発熱効率)', 'Absorptance A (Efficiency)')}</div>
               <div className="metric-box-val" style={{ color: 'var(--amber)' }}>
                 {(result.absorptanceA * 100).toFixed(1)}%
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">浸透深さ D_p</div>
+              <div className="metric-box-label">{t('浸透深さ D_p', 'Penetration Depth D_p')}</div>
               <div className="metric-box-val" style={{ color: 'var(--accent)' }}>
                 {result.penetrationDepthCm >= 99 ? '>99 cm' : `${result.penetrationDepthCm.toFixed(2)} cm`}
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">VSWR (定在波比)</div>
+              <div className="metric-box-label">{t('VSWR (定在波比)', 'VSWR')}</div>
               <div className="metric-box-val" style={{ color: 'var(--violet)' }}>
                 {result.vswr > 50 ? '>50' : result.vswr.toFixed(2)}
               </div>
@@ -407,7 +434,12 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
 
           <div className="control-group">
             <div className="control-label">
-              <span>周波数 f（媒質内波長 λ_m = {result.wavelengthMediumCm >= 99 ? '>99' : result.wavelengthMediumCm.toFixed(2)} cm）</span>
+              <span>
+                {t(
+                  `周波数 f（媒質内波長 λ_m = ${result.wavelengthMediumCm >= 99 ? '>99' : result.wavelengthMediumCm.toFixed(2)} cm）`,
+                  `Frequency f (In-Medium λ_m = ${result.wavelengthMediumCm >= 99 ? '>99' : result.wavelengthMediumCm.toFixed(2)} cm)`
+                )}
+              </span>
               <span className="control-value">{params.freqGHz} GHz</span>
             </div>
             <div className="preset-row">
@@ -425,7 +457,7 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
 
           <div className="control-group">
             <div className="control-label">
-              <span>誘電体スラブ厚み d（干渉による反射極小を体感）</span>
+              <span>{t('誘電体スラブ厚み d（干渉による反射極小を体感）', 'Dielectric Slab Thickness d (Observe Interference Reflection Minima)')}</span>
               <span className="control-value">{params.slabThicknessCm.toFixed(1)} cm</span>
             </div>
             <input
@@ -445,7 +477,7 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
               <div className="grid-2" style={{ gap: 10 }}>
                 <div className="control-group">
                   <div className="control-label">
-                    <span>比誘電率 ε&apos;</span>
+                    <span>{t("比誘電率 ε'", "Permittivity ε'")}</span>
                     <span className="control-value">{params.epsReal.toFixed(1)}</span>
                   </div>
                   <input
@@ -461,7 +493,7 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
                 </div>
                 <div className="control-group">
                   <div className="control-label">
-                    <span>誘電正接 tan δ</span>
+                    <span>{t('誘電正接 tan δ', 'Loss Tangent tan δ')}</span>
                     <span className="control-value">{params.tanDelta.toFixed(3)}</span>
                   </div>
                   <input
@@ -478,21 +510,21 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
               </div>
 
               <div className="control-group">
-                <label className="control-label">背面境界条件</label>
+                <label className="control-label">{t('背面境界条件', 'Back-Wall Boundary Condition')}</label>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
                     className={`btn-secondary btn-sm ${params.termination === 'open' ? 'active-pill' : ''}`}
                     style={{ flex: 1, justifyContent: 'center' }}
                     onClick={() => setParams((p) => ({ ...p, termination: 'open' as MicrowaveTermination }))}
                   >
-                    開放（透過あり）
+                    {t('開放（透過あり）', 'Open (Transmitting)')}
                   </button>
                   <button
                     className={`btn-secondary btn-sm ${params.termination === 'metal' ? 'active-pill' : ''}`}
                     style={{ flex: 1, justifyContent: 'center' }}
                     onClick={() => setParams((p) => ({ ...p, termination: 'metal' as MicrowaveTermination }))}
                   >
-                    金属反射壁 (PECキャビティ)
+                    {t('金属反射壁 (PECキャビティ)', 'Metal Reflector (PEC Cavity)')}
                   </button>
                 </div>
               </div>
@@ -512,12 +544,17 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
               }}
             >
               <span className="badge badge-advanced" style={{ width: 'fit-content' }}>
-                発展設定：イオン導電率 σ・導波管 TE₁₀ 遮断制御
+                {t('発展設定：イオン導電率 σ・導波管 TE₁₀ 遮断制御', 'Advanced: Ionic Conductivity σ · Waveguide TE₁₀ Cutoff Control')}
               </span>
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>イオン導電率 σ（オーム損：有効 tanδ={result.effectiveTanDelta.toFixed(2)}）</span>
+                  <span>
+                    {t(
+                      `イオン導電率 σ（オーム損：有効 tanδ=${result.effectiveTanDelta.toFixed(2)}）`,
+                      `Ionic Conductivity σ (Ohmic Loss: Effective tan δ = ${result.effectiveTanDelta.toFixed(2)})`
+                    )}
+                  </span>
                   <span className="control-value">{params.conductivitySm.toFixed(1)} S/m</span>
                 </div>
                 <input
@@ -533,21 +570,21 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
-                <span>矩形導波管 TE₁₀ モード分散 (f_c = {result.cutoffFreqGHz.toFixed(2)} GHz)</span>
+                <span>{t(`矩形導波管 TE₁₀ モード分散 (f_c = ${result.cutoffFreqGHz.toFixed(2)} GHz)`, `Rectangular Waveguide TE₁₀ Dispersion (f_c = ${result.cutoffFreqGHz.toFixed(2)} GHz)`)}</span>
                 <button
                   className={`btn-secondary btn-sm ${params.useWaveguideCutoff ? 'active-pill' : ''}`}
                   onClick={() =>
                     setParams((p) => ({ ...p, useWaveguideCutoff: !p.useWaveguideCutoff }))
                   }
                 >
-                  {params.useWaveguideCutoff ? '導波管 ON' : '平面波 (OFF)'}
+                  {params.useWaveguideCutoff ? t('導波管 ON', 'Waveguide ON') : t('平面波 (OFF)', 'Plane Wave (OFF)')}
                 </button>
               </div>
 
               {params.useWaveguideCutoff && (
                 <div className="control-group">
                   <div className="control-label">
-                    <span>導波管幅 a（WR-340 = 8.64 cm；6.1 cm以下で 2.45 GHz 遮断！）</span>
+                    <span>{t('導波管幅 a（WR-340 = 8.64 cm；6.1 cm以下で 2.45 GHz 遮断！）', 'Waveguide Width a (WR-340 = 8.64 cm; ≤ 6.1 cm Cuts Off 2.45 GHz!)')}</span>
                     <span className="control-value">{params.waveguideWidthCm.toFixed(2)} cm</span>
                   </div>
                   <input
@@ -567,7 +604,10 @@ export const MicrowaveSingleSimulator: React.FC<MicrowaveSingleSimulatorProps> =
 
           {level === 'beginner' && (
             <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-              ※上のレベルを「基礎」「発展」に切り替えると、比誘電率 ε&apos;・誘電正接 tan δ・金属反射壁・イオン導電率 σ・導波管 TE₁₀ 遮断幅 a が解放されます。
+              {t(
+                "※上のレベルを「基礎」「発展」に切り替えると、比誘電率 ε'・誘電正接 tan δ・金属反射壁・イオン導電率 σ・導波管 TE₁₀ 遮断幅 a が解放されます。",
+                "Note: Switch the level above to Intermediate or Advanced to unlock permittivity ε', loss tangent tan δ, PEC reflector, ionic conductivity σ, and waveguide TE₁₀ width a."
+              )}
             </div>
           )}
         </div>

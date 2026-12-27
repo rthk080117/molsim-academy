@@ -8,6 +8,52 @@ import {
 } from '../simulators/cosmoEngine';
 import { DifficultyLevel } from '../types';
 import { Cosmo3DViewer } from './Cosmo3DViewer';
+import { useLanguage } from '../i18n/LanguageContext';
+
+const COSMO_MOL_EN: Record<string, { name: string; category: string; description: string }> = {
+  water: {
+    name: 'Water',
+    category: 'Protic strongly polar',
+    description:
+      'A quintessential polar solvent with symmetric strong H-bond donor (H side: σ < 0) and acceptor (O side: σ > 0) regions.',
+  },
+  ethanol: {
+    name: 'Ethanol',
+    category: 'Amphiphilic & protic',
+    description:
+      'Combines a central nonpolar ethyl group with terminal -OH H-bonding regions, making it miscible with both water and organic solvents.',
+  },
+  acetone: {
+    name: 'Acetone',
+    category: 'Aprotic polar (acceptor)',
+    description:
+      'Characterized by a distinct H-bond acceptor peak from the carbonyl oxygen (σ > 0) without a strong H-bond donor.',
+  },
+  chloroform: {
+    name: 'Chloroform',
+    category: 'Weakly polar (donor)',
+    description:
+      'The H atom polarized by three Cl atoms acts as an H-bond donor (σ < 0), strongly attracting acceptor solvents such as acetone.',
+  },
+  hexane: {
+    name: 'n-Hexane',
+    category: 'Nonpolar hydrocarbon',
+    description:
+      'All surface charge density concentrates near σ ≈ 0. Large electrostatic and H-bonding mismatch with water leads to phase separation.',
+  },
+  benzene: {
+    name: 'Benzene',
+    category: 'Aromatic (quadrupolar)',
+    description:
+      'Exhibits a mild bimodal σ-profile from π-electron clouds above/below the ring (σ ≈ +0.006) and peripheral H atoms (σ ≈ −0.006).',
+  },
+  dmso: {
+    name: 'DMSO',
+    category: 'Aprotic strongly polar',
+    description:
+      'The S=O oxygen is a very strong H-bond acceptor (σ ≈ +0.018), making it a high-polarity solvent for diverse organic and inorganic solutes.',
+  },
+};
 
 interface CosmoSimulatorProps {
   level: DifficultyLevel;
@@ -15,6 +61,7 @@ interface CosmoSimulatorProps {
 }
 
 export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayToFEM }) => {
+  const { isEn, t } = useLanguage();
   const [soluteId, setSoluteId] = useState<string>('ethanol');
   const [solventId, setSolventId] = useState<string>('water');
   const [tempK, setTempK] = useState<number>(298.15);
@@ -186,6 +233,28 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
       ? 'badge-amber'
       : 'badge-rose';
 
+  const getMolName = (m: (typeof COSMO_MOLECULES)[number]) =>
+    isEn ? COSMO_MOL_EN[m.id]?.name ?? m.name : m.name;
+  const getMolCategory = (m: (typeof COSMO_MOLECULES)[number]) =>
+    isEn ? COSMO_MOL_EN[m.id]?.category ?? m.category : m.category;
+  const getMolDescription = (m: (typeof COSMO_MOLECULES)[number]) =>
+    isEn ? COSMO_MOL_EN[m.id]?.description ?? m.description : m.description;
+
+  const soluteName = getMolName(solute);
+  const solventName = getMolName(solvent);
+
+  const miscibilityLabelText = !isEn
+    ? result.miscibilityLabel
+    : solute.id === solvent.id
+    ? 'Identical species (ideal mixture: γ∞ = 1.00)'
+    : result.lnGammaInf < -0.1
+    ? 'Negative deviation: strong unlike-molecule attraction (highly miscible)'
+    : result.lnGammaInf < 1.9
+    ? 'Good miscibility (readily mixes)'
+    : result.lnGammaInf < 3.4
+    ? 'Moderate positive deviation (partial solubility, T-dependent)'
+    : 'Strong positive deviation: large electrostatic/HB mismatch (poorly soluble / phase-separating)';
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       {/* Famous chemical pair presets */}
@@ -200,9 +269,14 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
           }}
         >
           <div>
-            <strong style={{ fontSize: '0.92rem' }}>代表的な相溶性実験プリセット</strong>
+            <strong style={{ fontSize: '0.92rem' }}>
+              {t('代表的な相溶性実験プリセット', 'Classic Miscibility Experiment Presets')}
+            </strong>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-              水と油の分離や、クロロホルム＋アセトンの「負の偏差（水素結合による強い親和性）」を体感できます
+              {t(
+                '水と油の分離や、クロロホルム＋アセトンの「負の偏差（水素結合による強い親和性）」を体感できます',
+                'Explore oil–water phase separation and the negative deviation (strong H-bonding affinity) of chloroform + acetone'
+              )}
             </div>
           </div>
           <div className="preset-row">
@@ -210,25 +284,25 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
               className="btn-secondary btn-sm"
               onClick={() => applyPair('hexane', 'water')}
             >
-              ヘキサン in 水（極端な相分離）
+              {t('ヘキサン in 水（極端な相分離）', 'Hexane in Water (Extreme Phase Separation)')}
             </button>
             <button
               className="btn-secondary btn-sm"
               onClick={() => applyPair('ethanol', 'water')}
             >
-              エタノール in 水（両親媒性・可溶）
+              {t('エタノール in 水（両親媒性・可溶）', 'Ethanol in Water (Amphiphilic / Miscible)')}
             </button>
             <button
               className="btn-secondary btn-sm"
               onClick={() => applyPair('chloroform', 'acetone')}
             >
-              クロロホルム in アセトン（負の偏差！）
+              {t('クロロホルム in アセトン（負の偏差！）', 'Chloroform in Acetone (Negative Deviation!)')}
             </button>
             <button
               className="btn-secondary btn-sm"
               onClick={() => applyPair('benzene', 'hexane')}
             >
-              ベンゼン in ヘキサン（非極性同士）
+              {t('ベンゼン in ヘキサン（非極性同士）', 'Benzene in Hexane (Nonpolar Pair)')}
             </button>
           </div>
         </div>
@@ -240,7 +314,9 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 10, alignItems: 'end' }}>
             <div className="control-group">
-              <label className="control-label">溶質（成分 1：溶かす分子）</label>
+              <label className="control-label">
+                {t('溶質（成分 1：溶かす分子）', 'Solute (Component 1: dissolved molecule)')}
+              </label>
               <select
                 className="sim-select"
                 value={soluteId}
@@ -248,7 +324,7 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
               >
                 {COSMO_MOLECULES.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.name} ({m.formula})
+                    {getMolName(m)} ({m.formula})
                   </option>
                 ))}
               </select>
@@ -258,13 +334,15 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
               className="btn-secondary btn-sm"
               style={{ height: 38 }}
               onClick={handleSwap}
-              title="溶質と溶媒を入れ替え"
+              title={t('溶質と溶媒を入れ替え', 'Swap solute and solvent')}
             >
               <ArrowLeftRight size={15} />
             </button>
 
             <div className="control-group">
-              <label className="control-label">溶媒（成分 2：周りの海）</label>
+              <label className="control-label">
+                {t('溶媒（成分 2：周りの海）', 'Solvent (Component 2: surrounding medium)')}
+              </label>
               <select
                 className="sim-select"
                 value={solventId}
@@ -272,7 +350,7 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
               >
                 {COSMO_MOLECULES.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.name} ({m.formula})
+                    {getMolName(m)} ({m.formula})
                   </option>
                 ))}
               </select>
@@ -291,10 +369,10 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
               }}
             >
               <div style={{ fontWeight: 700 }}>
-                溶質: {solute.name} <span className="text-muted">({solute.category})</span>
+                {t('溶質:', 'Solute:')} {soluteName} <span className="text-muted">({getMolCategory(solute)})</span>
               </div>
               <div className="text-secondary" style={{ marginTop: 3 }}>
-                {solute.description}
+                {getMolDescription(solute)}
               </div>
             </div>
             <div
@@ -307,10 +385,10 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
               }}
             >
               <div style={{ fontWeight: 700 }}>
-                溶媒: {solvent.name} <span className="text-muted">({solvent.category})</span>
+                {t('溶媒:', 'Solvent:')} {solventName} <span className="text-muted">({getMolCategory(solvent)})</span>
               </div>
               <div className="text-secondary" style={{ marginTop: 3 }}>
-                {solvent.description}
+                {getMolDescription(solvent)}
               </div>
             </div>
           </div>
@@ -320,7 +398,7 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
             <div className="grid-2" style={{ gap: 14, alignItems: 'center' }}>
               <div className="control-group">
                 <div className="control-label">
-                  <span>温度 T</span>
+                  <span>{t('温度 T', 'Temperature T')}</span>
                   <span className="control-value">
                     {tempK.toFixed(1)} K ({(tempK - 273.15).toFixed(1)} °C)
                   </span>
@@ -337,7 +415,7 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>統計熱力学モデル（教育用簡易版）</span>
+                  <span>{t('統計熱力学モデル（教育用簡易版）', 'Statistical Thermodynamics Model (Educational)')}</span>
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
@@ -345,14 +423,14 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
                     style={{ flex: 1, justifyContent: 'center' }}
                     onClick={() => setModel('cosmo-rs')}
                   >
-                    COSMO-RS 形式
+                    {t('COSMO-RS 形式', 'COSMO-RS Style')}
                   </button>
                   <button
                     className={`btn-secondary btn-sm ${model === 'cosmo-sac' ? 'active-pill' : ''}`}
                     style={{ flex: 1, justifyContent: 'center' }}
                     onClick={() => setModel('cosmo-sac')}
                   >
-                    COSMO-SAC 形式
+                    {t('COSMO-SAC 形式', 'COSMO-SAC Style')}
                   </button>
                 </div>
               </div>
@@ -373,12 +451,15 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
               }}
             >
               <span className="badge badge-advanced" style={{ width: 'fit-content' }}>
-                発展設定：水素結合・静電ミスマッチ・組合せ項感度
+                {t(
+                  '発展設定：水素結合・静電ミスマッチ・組合せ項感度',
+                  'Advanced: H-Bonding, Misfit & Combinatorial Sensitivity'
+                )}
               </span>
               <div className="grid-3" style={{ gap: 10 }}>
                 <div className="control-group">
                   <div className="control-label">
-                    <span>HB 閾値 σ_HB</span>
+                    <span>{t('HB 閾値 σ_HB', 'HB threshold σ_HB')}</span>
                     <span className="control-value">{sigmaHB.toFixed(4)}</span>
                   </div>
                   <input
@@ -393,7 +474,7 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
 
                 <div className="control-group">
                   <div className="control-label">
-                    <span>HB 強度 c_HB</span>
+                    <span>{t('HB 強度 c_HB', 'HB strength c_HB')}</span>
                     <span className="control-value">{cHBScale.toFixed(1)}×</span>
                   </div>
                   <input
@@ -408,7 +489,7 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
 
                 <div className="control-group">
                   <div className="control-label">
-                    <span>静電 α&apos; 倍率</span>
+                    <span>{t("静電 α' 倍率", "Misfit α' scale")}</span>
                     <span className="control-value">{alphaScale.toFixed(1)}×</span>
                   </div>
                   <input
@@ -423,12 +504,19 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', flexWrap: 'wrap', gap: 8 }}>
-                <span>Staverman-Guggenheim 組合せ項（サイズ差エントロピー）</span>
+                <span>
+                  {t(
+                    'Staverman-Guggenheim 組合せ項（サイズ差エントロピー）',
+                    'Staverman–Guggenheim combinatorial term (size-mismatch entropy)'
+                  )}
+                </span>
                 <button
                   className={`btn-secondary btn-sm ${includeComb ? 'active-pill' : ''}`}
                   onClick={() => setIncludeComb((v) => !v)}
                 >
-                  {includeComb ? 'SG 組合せ項 ON' : 'SG 組合せ項 OFF (残余項のみ)'}
+                  {includeComb
+                    ? t('SG 組合せ項 ON', 'SG Combinatorial ON')
+                    : t('SG 組合せ項 OFF (残余項のみ)', 'SG Combinatorial OFF (Residual only)')}
                 </button>
               </div>
             </div>
@@ -436,7 +524,10 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
 
           {level === 'beginner' && (
             <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-              ※上のレベルを「基礎」「発展」に切り替えると、温度 T・COSMO-RS/SAC 切替・水素結合定数 c_HB・閾値 σ_HB・SG 組合せ項 ON/OFF が解放されます。
+              {t(
+                '※上のレベルを「基礎」「発展」に切り替えると、温度 T・COSMO-RS/SAC 切替・水素結合定数 c_HB・閾値 σ_HB・SG 組合せ項 ON/OFF が解放されます。',
+                'Note: Switch to "Intermediate" or "Advanced" above to unlock temperature T, COSMO-RS/SAC switching, H-bonding parameters c_HB & σ_HB, and the SG combinatorial toggle.'
+              )}
             </div>
           )}
 
@@ -451,28 +542,32 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
               <strong style={{ fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Sparkles size={15} className="text-accent" /> 無限希釈活量係数（{solute.name} in {solvent.name}）
+                <Sparkles size={15} className="text-accent" />{' '}
+                {t(
+                  `無限希釈活量係数（${solute.name} in ${solvent.name}）`,
+                  `Infinite-Dilution Activity Coefficient (${soluteName} in ${solventName})`
+                )}
               </strong>
-              <span className={`badge ${toneBadge}`}>{result.miscibilityLabel}</span>
+              <span className={`badge ${toneBadge}`}>{miscibilityLabelText}</span>
             </div>
 
             <div className="metric-grid">
               <div className="metric-box">
-                <div className="metric-box-label">ln γ∞（合計）</div>
+                <div className="metric-box-label">{t('ln γ∞（合計）', 'ln γ∞ (Total)')}</div>
                 <div className="metric-box-val" style={{ color: 'var(--accent)' }}>
                   {result.lnGammaInf >= 0 ? '+' : ''}
                   {result.lnGammaInf.toFixed(3)}
                 </div>
               </div>
               <div className="metric-box">
-                <div className="metric-box-label">残余項（静電+HB）</div>
+                <div className="metric-box-label">{t('残余項（静電+HB）', 'Residual (Misfit + HB)')}</div>
                 <div className="metric-box-val" style={{ color: 'var(--violet)' }}>
                   {result.lnGammaInfRes >= 0 ? '+' : ''}
                   {result.lnGammaInfRes.toFixed(3)}
                 </div>
               </div>
               <div className="metric-box">
-                <div className="metric-box-label">組合せ項（SGサイズ差）</div>
+                <div className="metric-box-label">{t('組合せ項（SGサイズ差）', 'Combinatorial (SG Size)')}</div>
                 <div className="metric-box-val" style={{ color: 'var(--emerald)' }}>
                   {result.lnGammaInfComb >= 0 ? '+' : ''}
                   {result.lnGammaInfComb.toFixed(3)}
@@ -482,7 +577,10 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
 
             <div className="text-muted" style={{ fontSize: '0.77rem', marginTop: 8 }}>
               γ∞ = {result.gammaInf > 9999 ? result.gammaInf.toExponential(2) : result.gammaInf.toFixed(2)}{' '}
-              （γ∞ &lt; 1 で引力による負の偏差、γ∞ = 1 で理想溶液、γ∞ ≫ 1 で溶けにくい）
+              {t(
+                '（γ∞ < 1 で引力による負の偏差、γ∞ = 1 で理想溶液、γ∞ ≫ 1 で溶けにくい）',
+                '(γ∞ < 1: attractive negative deviation, γ∞ = 1: ideal solution, γ∞ ≫ 1: poorly soluble)'
+              )}
             </div>
           </div>
         </div>
@@ -490,10 +588,16 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
         {/* Right: Binary Mixture Curve */}
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <strong style={{ fontSize: '0.94rem' }}>
-            2成分混合の活量係数 & 過剰ギブズエネルギー
+            {t(
+              '2成分混合の活量係数 & 過剰ギブズエネルギー',
+              'Binary Mixture Activity Coefficients & Excess Gibbs Energy'
+            )}
           </strong>
           <p className="text-muted" style={{ fontSize: '0.78rem', margin: 0 }}>
-            横軸は溶質（{solute.name}）のモル分率 x₁。Gᴱ/RT &lt; 0 なら発熱・親和的、大きい正の値なら相分離傾向。
+            {t(
+              `横軸は溶質（${solute.name}）のモル分率 x₁。Gᴱ/RT < 0 なら発熱・親和的、大きい正の値なら相分離傾向。`,
+              `Horizontal axis: mole fraction x₁ of solute (${soluteName}). Gᴱ/RT < 0 indicates favorable affinity; large positive values indicate phase separation.`
+            )}
           </p>
 
           <svg viewBox={`0 0 ${binaryChart.W} ${binaryChart.H}`} style={{ width: '100%', height: 'auto' }}>
@@ -523,7 +627,7 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
               {binaryChart.minV.toFixed(1)}
             </text>
             <text x={binaryChart.padL} y={binaryChart.H - 8} fontSize={9.5} fill="var(--text-muted)">
-              x₁=0 (純{solvent.name})
+              {t(`x₁=0 (純${solvent.name})`, `x₁=0 (Pure ${solventName})`)}
             </text>
             <text
               x={binaryChart.W - binaryChart.padR}
@@ -532,19 +636,23 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
               fill="var(--text-muted)"
               textAnchor="end"
             >
-              x₁=1 (純{solute.name})
+              {t(`x₁=1 (純${solute.name})`, `x₁=1 (Pure ${soluteName})`)}
             </text>
           </svg>
 
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.76rem' }}>
-            <span style={{ color: solute.color, fontWeight: 700 }}>― ln γ₁ ({solute.name})</span>
-            <span style={{ color: solvent.color, fontWeight: 700 }}>-- ln γ₂ ({solvent.name})</span>
+            <span style={{ color: solute.color, fontWeight: 700 }}>― ln γ₁ ({soluteName})</span>
+            <span style={{ color: solvent.color, fontWeight: 700 }}>-- ln γ₂ ({solventName})</span>
             <span style={{ color: '#10b981', fontWeight: 700 }}>― Gᴱ / RT</span>
           </div>
 
           <div className="callout" style={{ margin: 0, fontSize: '0.8rem' }}>
             <Info size={14} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-            <strong>教育用モデル注記：</strong> 本シミュレータは代表的な分子表面電荷分布から自己無撞着方程式をリアルタイムに解いて物理傾向を再現する教育モデルです（実務計算では DFT による厳密な .cosmo ファイルを使用します）。
+            <strong>{t('教育用モデル注記：', 'Educational Model Note:')}</strong>{' '}
+            {t(
+              '本シミュレータは代表的な分子表面電荷分布から自己無撞着方程式をリアルタイムに解いて物理傾向を再現する教育モデルです（実務計算では DFT による厳密な .cosmo ファイルを使用します）。',
+              'This simulator solves the self-consistent equations in real time from representative surface charge distributions to reproduce physical trends (production calculations use rigorous DFT-generated .cosmo files).'
+            )}
           </div>
 
           {onRelayToFEM &&
@@ -554,7 +662,11 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
                 style={{ justifyContent: 'center' }}
                 onClick={() => onRelayToFEM(solvent.id)}
               >
-                マルチスケール連携：この溶媒 ({solvent.name}) を FEM マイクロ波×CFD ラボへ送る <ArrowRight size={14} />
+                {t(
+                  `マルチスケール連携：この溶媒 (${solvent.name}) を FEM マイクロ波×CFD ラボへ送る`,
+                  `Multiscale Relay: Send this solvent (${solventName}) to the FEM Microwave × CFD Lab`
+                )}{' '}
+                <ArrowRight size={14} />
               </button>
             )}
         </div>
@@ -562,8 +674,8 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
 
       {/* Interactive 3D COSMO Surface Viewers */}
       <div className="grid-2">
-        <Cosmo3DViewer moleculeId={solute.id} moleculeName={`溶質: ${solute.name}`} />
-        <Cosmo3DViewer moleculeId={solvent.id} moleculeName={`溶媒: ${solvent.name}`} />
+        <Cosmo3DViewer moleculeId={solute.id} moleculeName={t(`溶質: ${solute.name}`, `Solute: ${soluteName}`)} />
+        <Cosmo3DViewer moleculeId={solvent.id} moleculeName={t(`溶媒: ${solvent.name}`, `Solvent: ${solventName}`)} />
       </div>
 
       {/* Charts: sigma-profile and sigma-potential */}
@@ -571,14 +683,19 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
         {/* Sigma Profile */}
         <div className="card" style={{ padding: '18px 20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
-            <strong style={{ fontSize: '0.94rem' }}>① σ-profile：分子表面の遮蔽電荷密度分布 P(σ)</strong>
+            <strong style={{ fontSize: '0.94rem' }}>
+              {t('① σ-profile：分子表面の遮蔽電荷密度分布 P(σ)', '① σ-Profile: Screening Charge Density Distribution P(σ)')}
+            </strong>
             <div style={{ display: 'flex', gap: 12, fontSize: '0.75rem' }}>
-              <span style={{ color: solute.color, fontWeight: 700 }}>■ 溶質: {solute.name}</span>
-              <span style={{ color: solvent.color, fontWeight: 700 }}>■ 溶媒: {solvent.name}</span>
+              <span style={{ color: solute.color, fontWeight: 700 }}>■ {t('溶質:', 'Solute:')} {soluteName}</span>
+              <span style={{ color: solvent.color, fontWeight: 700 }}>■ {t('溶媒:', 'Solvent:')} {solventName}</span>
             </div>
           </div>
           <p className="text-muted" style={{ fontSize: '0.78rem', marginBottom: 10 }}>
-            左（σ &lt; −0.0084）が水素結合ドナー（H側）、中央が非極性、右（σ &gt; +0.0084）がアクセプタ（O/N側）です。
+            {t(
+              '左（σ < −0.0084）が水素結合ドナー（H側）、中央が非極性、右（σ > +0.0084）がアクセプタ（O/N側）です。',
+              'Left (σ < −0.0084): H-bond donor (H side); center: nonpolar; right (σ > +0.0084): H-bond acceptor (O/N side).'
+            )}
           </p>
 
           <svg viewBox={`0 0 ${sigmaProfileChart.W} ${sigmaProfileChart.H}`} style={{ width: '100%', height: 'auto' }}>
@@ -635,13 +752,13 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
 
             {/* Zone labels */}
             <text x={sigmaProfileChart.padL + 6} y={sigmaProfileChart.padT + 13} fontSize={9.5} fill="#3b82f6" fontWeight="700">
-              HBドナー (H側)
+              {t('HBドナー (H側)', 'HB Donor (H)')}
             </text>
             <text x={sigmaProfileChart.xZero} y={sigmaProfileChart.padT + 13} fontSize={9.5} fill="var(--text-muted)" textAnchor="middle">
-              非極性
+              {t('非極性', 'Nonpolar')}
             </text>
             <text x={sigmaProfileChart.W - sigmaProfileChart.padR - 6} y={sigmaProfileChart.padT + 13} fontSize={9.5} fill="#f43f5e" fontWeight="700" textAnchor="end">
-              HBアクセプタ (O/N側)
+              {t('HBアクセプタ (O/N側)', 'HB Acceptor (O/N)')}
             </text>
 
             {/* X axis labels */}
@@ -660,13 +777,18 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
         {/* Sigma Potential */}
         <div className="card" style={{ padding: '18px 20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
-            <strong style={{ fontSize: '0.94rem' }}>② σ-potential：溶媒の親和性プロファイル μ_S(σ)</strong>
+            <strong style={{ fontSize: '0.94rem' }}>
+              {t('② σ-potential：溶媒の親和性プロファイル μ_S(σ)', '② σ-Potential: Solvent Affinity Profile μ_S(σ)')}
+            </strong>
             <span className="text-muted" style={{ fontSize: '0.74rem' }}>
-              負に深いほどその電荷表面を「好む（安定化する）」
+              {t('負に深いほどその電荷表面を「好む（安定化する）」', 'More negative = stronger affinity (stabilization) for that charge density')}
             </span>
           </div>
           <p className="text-muted" style={{ fontSize: '0.78rem', marginBottom: 10 }}>
-            溶媒（破線：{solvent.name}）の μ(σ) が低い領域に溶質の σ-profile があるとよく溶けます。
+            {t(
+              `溶媒（破線：${solvent.name}）の μ(σ) が低い領域に溶質の σ-profile があるとよく溶けます。`,
+              `Solubility is high when the solute σ-profile overlaps regions where the solvent (${solventName}) has low μ(σ).`
+            )}
           </p>
 
           <svg viewBox={`0 0 ${muChart.W} ${muChart.H}`} style={{ width: '100%', height: 'auto' }}>
@@ -704,13 +826,13 @@ export const CosmoSimulator: React.FC<CosmoSimulatorProps> = ({ level, onRelayTo
               {muChart.minV.toFixed(1)}
             </text>
             <text x={muChart.padL} y={muChart.H - 10} fontSize={9.5} fill="var(--text-muted)">
-              -0.025 (ドナー受容)
+              {t('-0.025 (ドナー受容)', '-0.025 (Donor affinity)')}
             </text>
             <text x={muChart.xZero} y={muChart.H - 10} fontSize={9.5} fill="var(--text-muted)" textAnchor="middle">
               σ (e/Å²)
             </text>
             <text x={muChart.W - muChart.padR} y={muChart.H - 10} fontSize={9.5} fill="var(--text-muted)" textAnchor="end">
-              +0.025 (アクセプタ受容)
+              {t('+0.025 (アクセプタ受容)', '+0.025 (Acceptor affinity)')}
             </text>
           </svg>
         </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, Compass, GitBranch, Layers } from 'lucide-react';
 import { PageId } from '../types';
 import { useAppNavigation } from './NavigationContext';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface BridgeStep {
   target: PageId;
@@ -431,9 +432,429 @@ const BRIDGE_DATA: Partial<Record<PageId, BridgeSpec>> = {
   },
 };
 
+const BRIDGE_DATA_EN: Partial<Record<PageId, BridgeSpec>> = {
+  math: {
+    currentSummary:
+      'Builds the shared mathematical language of simulation across four pillars: calculus (gradients & automatic differentiation), linear algebra (eigenvalues, condition numbers & SVD), probability & statistics (Boltzmann distribution, Bayes & autocorrelation), and Fourier transforms.',
+    wall: 'Mathematical tools alone do not specify the underlying physical model (electronic interactions, force fields, fluid boundary conditions, or material descriptors)—they come alive when coupled to each physical scale.',
+    nextSteps: [
+      {
+        target: 'dft',
+        targetTitle: 'DFT (Density Functional Theory)',
+        badge: 'Eigenvalues · Variational Principle · FFT',
+        bottleneck: 'Want to see how matrix eigenvalue problems and variational principles power electronic structure calculations',
+        whyNext: 'Run the 1D Kohn–Sham eigensolver and SCF convergence curve to see linear algebra and variational calculus applied to quantum chemistry.',
+        keyRef: 'Hohenberg & Kohn (1964) / Kohn & Sham (1965)',
+      },
+      {
+        target: 'md',
+        targetTitle: 'MD Simulation & Force Fields',
+        badge: 'Gradients F = −∇U · Integrators · Autocorrelation',
+        bottleneck: 'Want to test force gradients and statistical uncertainty (block averaging) on live particle trajectories',
+        whyNext: 'Apply calculus and time-series statistics through velocity Verlet integration, thermostatting, and diffusion calculations in 2D particle dynamics.',
+        keyRef: 'Verlet (1967) / Grossfield et al. (2018)',
+      },
+      {
+        target: 'ml',
+        targetTitle: 'Machine Learning (Supervised / Unsupervised)',
+        badge: 'MAP · L1/L2 · PCA/SVD · Bayes',
+        bottleneck: 'Want to see regularization (conditioning) and probabilistic inference in action on regression and classification models',
+        whyNext: 'Solidify linear algebra and Bayesian intuition by comparing 8 decision boundaries, L1/L2 regularization, and Gaussian Processes.',
+        keyRef: 'Deisenroth et al. (2020) / Rasmussen & Williams (2006)',
+      },
+    ],
+  },
+  dft: {
+    currentSummary:
+      'The first-principles foundation of multiscale modeling, computing binding energies, atomic forces, and surface charge densities directly from electron density n(r).',
+    wall: 'With O(N³) scaling, DFT is typically restricted to tens to hundreds of atoms and tens of picoseconds—making direct large-scale MD or multicomponent phase equilibria impractical.',
+    nextSteps: [
+      {
+        target: 'mlip',
+        targetTitle: 'Machine Learning Potentials (MLIP)',
+        badge: '10⁴–10⁶× Speedup',
+        bottleneck: 'DFT’s O(N³) computational cost prevents large-scale, long-time dynamical simulations',
+        whyNext: 'Train on DFT energies and atomic forces to achieve near-quantum accuracy at O(N) cost across tens of thousands of atoms and nanosecond timescales.',
+        keyRef: 'Behler & Parrinello (2007) / Batzner et al. (2022)',
+      },
+      {
+        target: 'cosmo',
+        targetTitle: 'COSMO-RS / COSMO-SAC',
+        badge: 'Fast Phase Equilibria & Solubility',
+        bottleneck: 'Computing free energies and phase diagrams of multicomponent mixtures directly with DFT/MD can take months',
+        whyNext: 'Extract a σ-profile from a single molecular DFT/COSMO calculation and predict activity coefficients across arbitrary temperatures and compositions in milliseconds.',
+        keyRef: 'Klamt (1995) / Lin & Sandler (2002)',
+      },
+      {
+        target: 'neb',
+        targetTitle: 'Reaction Pathway Search (TS / NEB)',
+        badge: 'Advanced · Transition States',
+        bottleneck: 'Standard geometry optimization alone cannot locate reaction barriers (first-order saddle points) or activation energies',
+        whyNext: 'Locate the minimum energy path (MEP) connecting reactants and products and evaluate reaction rate constants k(T) via the Eyring equation.',
+        keyRef: 'Zarkevich & Johnson (2015)',
+      },
+    ],
+  },
+  md: {
+    currentSummary:
+      'Integrates Newton’s equations of motion in time to directly measure dynamical transport properties (diffusion, viscosity, permittivity) and structural evolution.',
+    wall: 'Standard classical force fields cannot break or form chemical bonds, and the Δt ≈ 1 fs timestep limit makes millisecond timescales and rare events difficult to sample.',
+    upstreams: [
+      { target: 'dft', label: 'DFT', role: 'Supplies partial charges, force-field parameters & AIMD forces' },
+      { target: 'mlip', label: 'MLIP', role: 'Supplies quantum-accurate reactive potentials' },
+    ],
+    nextSteps: [
+      {
+        target: 'mlip',
+        targetTitle: 'Machine Learning Potentials (MLIP)',
+        badge: 'Reactive & Quantum Accuracy',
+        bottleneck: 'Classical harmonic force fields cannot capture bond rearrangement or complex electronic polarization',
+        whyNext: 'Swap the classical force field for a DFT-trained MLIP to unlock large-scale reactive MD simulations.',
+        keyRef: 'Unke et al. (2021) / Batzner et al. (2022)',
+      },
+      {
+        target: 'mc',
+        targetTitle: 'Monte Carlo (MC / Gillespie)',
+        badge: 'Rare Events & Adsorption Equilibria',
+        bottleneck: 'Bound to physical trajectories, MD converges slowly across high free-energy barriers and gas-adsorption equilibria',
+        whyNext: 'Use particle insertions/deletions (GCMC), flat-histogram sampling (Wang–Landau), and rejection-free stochastic kinetics (BKL/Gillespie).',
+        keyRef: 'Metropolis (1953) / Gillespie (1976) / Wang-Landau (2001)',
+      },
+      {
+        target: 'cgmd',
+        targetTitle: 'Coarse-Grained MD (CG-MD / DPD)',
+        badge: 'Advanced · Mesoscale',
+        bottleneck: 'All-atom MD is prohibitively expensive for microsecond micelle or membrane self-assembly across millions of atoms',
+        whyNext: 'Group 2–4 heavy atoms per bead to increase Δt by 10–20× and track mesoscale self-assembly directly.',
+        keyRef: 'Souza et al. (2021 Martini 3) / Español & Warren (2017)',
+      },
+      {
+        target: 'fem',
+        targetTitle: 'Finite Element Method (FEM)',
+        badge: 'Bridge to Reactor Scale',
+        bottleneck: 'Microscopic viscosity, thermal conductivity, and permittivity alone cannot reveal flow profiles or temperature hotspots inside a full reactor',
+        whyNext: 'Pass MD-computed transport properties μ(T), κ(T), and ε*(ω,T) into continuum PDEs to design real-scale equipment.',
+        keyRef: 'Keyes et al. (2013)',
+      },
+    ],
+  },
+  mc: {
+    currentSummary:
+      'Uses stochastic sampling to evaluate equilibrium thermodynamics (Metropolis / GCMC / Wang–Landau) and discrete stochastic reaction kinetics (BKL / Gillespie) rigorously.',
+    wall: 'Equilibrium MC Markov-chain steps do not correspond to real physical time—so transport properties like diffusion and viscosity are inaccessible—and exhaustively sampling multicomponent liquid mixtures is costly.',
+    nextSteps: [
+      {
+        target: 'md',
+        targetTitle: 'MD Simulation & Force Fields',
+        badge: 'Real-Time Dynamics',
+        bottleneck: 'Equilibrium MC cannot evaluate time-correlation functions for diffusion, viscosity, or dielectric relaxation',
+        whyNext: 'Follow real-time Newtonian trajectories (Verlet / Nosé / Parrinello–Rahman) to measure dynamical properties directly.',
+        keyRef: 'Verlet (1967) / Nosé (1984)',
+      },
+      {
+        target: 'cosmo',
+        targetTitle: 'COSMO-RS / COSMO-SAC',
+        badge: 'Rapid Fluid Phase Equilibria',
+        bottleneck: 'Running GCMC or Gibbs-ensemble MC across hundreds of candidate solvents is computationally expensive',
+        whyNext: 'Use surface-segment statistical thermodynamics to screen solubility and VLE across 1,000 solvents in minutes.',
+        keyRef: 'Klamt (1995, 2011) / Lin & Sandler (2002)',
+      },
+    ],
+  },
+  cosmo: {
+    currentSummary:
+      'Combines single-molecule quantum-chemical σ-profiles with statistical thermodynamics to predict activity coefficients, solubility, VLE/LLE, and log P for arbitrary mixtures at lightning speed.',
+    wall: 'Focused strictly on equilibrium thermodynamics, it cannot resolve reactor-scale fluid flow, heating non-uniformity, dynamical viscoelasticity, or multi-objective discovery over unknown chemical spaces.',
+    upstreams: [
+      { target: 'dft', label: 'DFT', role: 'Supplies σ-profiles in an ideal conductor (ε = ∞)' },
+    ],
+    nextSteps: [
+      {
+        target: 'fem',
+        targetTitle: 'Finite Element Method (FEM: CFD & Microwave)',
+        badge: 'Process & Reactor Design',
+        bottleneck: 'Equilibrium properties (solubility, mixing enthalpy, partition coefficients) alone cannot design reactor heat transfer, flow, or microwave heating',
+        whyNext: 'Hand off COSMO-selected solvents and phase equilibria to FEM reactor models to optimize thermal uniformity and extraction efficiency.',
+        keyRef: 'Keyes et al. (2013) / Dickinson et al. (2014)',
+      },
+      {
+        target: 'mi',
+        targetTitle: 'Materials Informatics (MI)',
+        badge: 'Advanced · σ-Moments Discovery',
+        bottleneck: 'Complex membrane permeation, soil sorption, or confounded experimental datasets often retain systematic bias in pure physics models',
+        whyNext: 'Feed COSMO-RS σ-moments as physics-based descriptors into ML and Bayesian optimization for accurate small-data prediction and discovery.',
+        keyRef: 'Klamt (2011) / Butler et al. (2018)',
+      },
+      {
+        target: 'md',
+        targetTitle: 'MD Simulation & Force Fields',
+        badge: 'Local Structure & Transport',
+        bottleneck: 'The independent-segment approximation misses steric-hindered local coordination as well as dynamical viscosity and diffusivity',
+        whyNext: 'Run all-atom MD only on the top solvent candidates shortlisted by COSMO to validate solvation shells and transport properties.',
+        keyRef: 'Plimpton (1995)',
+      },
+    ],
+  },
+  mlip: {
+    currentSummary:
+      'Learns DFT energies and atomic forces via symmetry-preserving architectures (e.g., E(3)-equivariant GNNs), uniting quantum accuracy with classical force-field speed.',
+    wall: 'By itself an MLIP is only a static potential energy surface—producing material properties or reaction rates requires driving MD or NEB and refitting extrapolation regimes with DFT.',
+    upstreams: [
+      { target: 'dft', label: 'DFT', role: 'Supplies consistent single-level energy & force labels' },
+      { target: 'ml', label: 'Machine Learning (ML)', role: 'Provides regularization, kernel & deep-learning foundations' },
+    ],
+    nextSteps: [
+      {
+        target: 'md',
+        targetTitle: 'MD Simulation & Force Fields',
+        badge: 'Large-Scale, Long-Time Runs',
+        bottleneck: 'Low test force RMSE alone does not guarantee stable long trajectories or accurate transport coefficients without running MD',
+        whyNext: 'Deploy the trained MLIP in engines like LAMMPS to measure diffusivity, phase transitions, and reactive dynamics on nanosecond timescales.',
+        keyRef: 'Fu et al. (2023) / Batzner et al. (2022)',
+      },
+      {
+        target: 'neb',
+        targetTitle: 'Reaction Pathway Search (TS / NEB)',
+        badge: 'Advanced · Fast TS Screening',
+        bottleneck: 'Direct DFT-NEB becomes prohibitively costly for multi-pathway catalytic reaction networks',
+        whyNext: 'Rapidly screen candidate pathways on the MLIP surface, then refine only the most promising transition states with DFT.',
+        keyRef: 'Unke et al. (2021) / Zarkevich & Johnson (2015)',
+      },
+      {
+        target: 'cgmd',
+        targetTitle: 'Coarse-Grained MD (CG-MD / DPD)',
+        badge: 'Advanced · Longer Scales',
+        bottleneck: 'Even with MLIPs, all-atom representations cannot reach micrometer and millisecond polymer/membrane scales',
+        whyNext: 'Coarsen into bead-level representations (CG-MD or ML coarse-grained potentials) to bridge into the mesoscale.',
+        keyRef: 'Souza et al. (2021)',
+      },
+    ],
+  },
+  fem: {
+    currentSummary:
+      'Discretizes coupled PDEs (CFD, electromagnetics/microwave, thermal stress, electrochemistry) on computational meshes to analyze full-scale devices and reactors.',
+    wall: 'Each 3D strongly coupled multiphysics solve can take tens of minutes to hours, ruling out direct thousand-point design optimization, MCMC uncertainty quantification, or real-time control.',
+    upstreams: [
+      { target: 'md', label: 'MD', role: 'Supplies viscosity μ(T), thermal conductivity κ(T) & permittivity ε*(ω,T)' },
+      { target: 'cosmo', label: 'COSMO-RS/SAC', role: 'Supplies solubility, phase equilibria & mixing enthalpy' },
+      { target: 'dft', label: 'DFT / NEB', role: 'Supplies reaction rate constants k(T)' },
+    ],
+    nextSteps: [
+      {
+        target: 'surrogate',
+        targetTitle: 'Surrogate Models (DACE / PINNs / DeepONet / FNO / MeshGraphNets)',
+        badge: 'Advanced · >1,000× Speedup',
+        bottleneck: 'Repeated high-fidelity FEM runs bottleneck design optimization, inverse problems, and digital twins',
+        whyNext: 'Build Kriging, PINNs, neural operators, or MeshGraphNets from sparse FEM snapshots for millisecond field prediction and inverse design.',
+        keyRef: 'Sacks (1989) / Raissi (2019) / Lu (2021) / Li (2021) / Pfaff (2021)',
+      },
+      {
+        target: 'ml',
+        targetTitle: 'Machine Learning (ML Theory & Methods)',
+        badge: 'Statistical Modeling Foundations',
+        bottleneck: 'Reliable surrogate construction requires sound grounding in overfitting control, cross-validation, and kernel selection',
+        whyNext: 'Strengthen foundations in GPR, Random Forests, regularization, and neural networks to build trustworthy surrogates.',
+        keyRef: 'Breiman (2001) / LeCun et al. (2015)',
+      },
+    ],
+  },
+  ml: {
+    currentSummary:
+      'Provides general-purpose learning algorithms (Random Forests, GBDT, SVM, MLP, Transformers) alongside overfitting control and validation theory.',
+    wall: 'Generic black-box algorithms do not automatically obey domain-specific physics—such as rotational/translational symmetry, energy conservation, PDE laws, or cost-aware autonomous search.',
+    nextSteps: [
+      {
+        target: 'mi',
+        targetTitle: 'Materials Informatics (MI)',
+        badge: 'Advanced · Descriptors & Autonomous Search',
+        bottleneck: 'Raw atomic coordinates and naive random splits cause symmetry violations and severe data leakage',
+        whyNext: 'Combine symmetry-invariant descriptors, scaffold splitting, applicability domains (AD), and Bayesian optimization for practical materials discovery.',
+        keyRef: 'Butler et al. (2018) / Frazier (2018)',
+      },
+      {
+        target: 'mlip',
+        targetTitle: 'Machine Learning Potentials (MLIP)',
+        badge: 'Specialized Atomic Potentials',
+        bottleneck: 'Standard ReLU networks violate smooth differentiability of forces, energy conservation, and E(3) equivariance',
+        whyNext: 'Use symmetry-adapted architectures and joint energy + force training to build DFT-accurate interatomic potentials.',
+        keyRef: 'Behler & Parrinello (2007) / Unke et al. (2021)',
+      },
+      {
+        target: 'surrogate',
+        targetTitle: 'Surrogate Models (PINNs / FNO / MeshGraphNets)',
+        badge: 'Advanced · Physics × Continuum Fields',
+        bottleneck: 'Purely data-driven regressors readily violate mass conservation or Navier–Stokes physics under extrapolation',
+        whyNext: 'Incorporate PDE residuals (PINNs), function-space operators (DeepONet/FNO), and mesh GNNs for physically consistent millisecond field solvers.',
+        keyRef: 'Karniadakis et al. (2021) / Li et al. (2021)',
+      },
+      {
+        target: 'piml',
+        targetTitle: 'Physics-Informed Machine Learning (PIML)',
+        badge: 'Advanced · 3 Biases & Equation Discovery',
+        bottleneck: 'Pure black-box ML fails at extrapolating from sparse/noisy data, conserving Hamiltonian energy, or discovering governing equations',
+        whyNext: 'Unify learning bias (PINNs), inductive bias (HNNs), and sparse regression (SINDy) to embed physics systematically into ML.',
+        keyRef: 'Karniadakis (2021) / Greydanus (2019) / Brunton (2016)',
+      },
+    ],
+  },
+  neb: {
+    currentSummary:
+      'Pinpoints minimum energy paths (MEPs) and first-order saddle points (transition states) to calculate activation barriers E_a and rate constants k(T).',
+    wall: 'Direct DFT-NEB becomes expensive for large multi-step networks or explicit solvation, and predicting reactor yields requires coupling kinetics to continuum transport.',
+    upstreams: [
+      { target: 'dft', label: 'DFT', role: 'Supplies accurate energy gradients along the path' },
+      { target: 'mlip', label: 'MLIP', role: 'Fast pre-screening engine for candidate pathways' },
+    ],
+    nextSteps: [
+      {
+        target: 'mc',
+        targetTitle: 'Monte Carlo (Gillespie / kMC)',
+        badge: 'Reaction-Network Kinetics',
+        bottleneck: 'Individual elementary barriers E_a alone do not capture competing multi-step time evolution and selectivity',
+        whyNext: 'Feed NEB-derived rate constants into kMC / Gillespie solvers to simulate stochastic time evolution on catalyst surfaces or microreactors.',
+        keyRef: 'Bortz et al. (1975) / Gillespie (1976)',
+      },
+      {
+        target: 'fem',
+        targetTitle: 'Finite Element Method (FEM: CFD Reactors)',
+        badge: 'Full-Scale Reactor Integration',
+        bottleneck: 'Elementary reaction energetics alone cannot predict thermal hotspots or velocity distributions inside a reactor',
+        whyNext: 'Embed Arrhenius rate laws k(T) into CFD heat and mass balance equations for reactor scale-up design.',
+        keyRef: 'Keyes et al. (2013)',
+      },
+    ],
+  },
+  cgmd: {
+    currentSummary:
+      'Groups multiple atoms into coarse-grained beads (Martini 3 / DPD) to reach nm–μm and μs mesoscale self-assembly and interfacial phenomena beyond all-atom MD.',
+    wall: 'Eliminating atomistic degrees of freedom removes electronic chemistry and fine-grained hydrogen bonding, while full-equipment design requires bridging up to continuum FEM.',
+    upstreams: [
+      { target: 'md', label: 'All-Atom MD', role: 'Supplies bottom-up parameters & reference structures' },
+      { target: 'cosmo', label: 'COSMO-RS/SAC', role: 'Reference for bead partitioning free energies & polarity' },
+    ],
+    nextSteps: [
+      {
+        target: 'md',
+        targetTitle: 'MD Simulation (Backmapping Validation)',
+        badge: 'Atomistic Refinement',
+        bottleneck: 'Need to verify local atomic contacts and exact solvation inside self-assembled membranes or micelles found at the CG level',
+        whyNext: 'Reconstruct all-atom coordinates (backmapping) from CG snapshots and validate with short all-atom MD or MLIP-MD.',
+        keyRef: 'Souza et al. (2021)',
+      },
+      {
+        target: 'fem',
+        targetTitle: 'Finite Element Method (FEM)',
+        badge: 'Macroscopic Continuum Design',
+        bottleneck: 'Want to propagate mesoscale interfacial tension and rheological viscosity into device-wide fluid simulations',
+        whyNext: 'Pass extracted non-Newtonian constitutive relations and interfacial properties into FEM / CFD solvers.',
+        keyRef: 'Keyes et al. (2013)',
+      },
+    ],
+  },
+  surrogate: {
+    currentSummary:
+      'Uses DACE Kriging, PINNs, DeepONet, FNO, and MeshGraphNets to accelerate high-fidelity FEM/CFD solves to millisecond latencies for inverse design and digital twins.',
+    wall: 'Approximation error grows out-of-distribution (large W₂ distance), so optimal candidates must always be verified with the original high-fidelity FEM solver in a closed active-learning loop.',
+    upstreams: [
+      { target: 'fem', label: 'FEM / COMSOL', role: 'Generates high-fidelity training snapshots' },
+      { target: 'ml', label: 'Machine Learning (ML)', role: 'Foundations in Gaussian Processes, deep learning & regularization' },
+    ],
+    nextSteps: [
+      {
+        target: 'fem',
+        targetTitle: 'Finite Element Method (Final Verification)',
+        badge: 'Active Verification Loop',
+        bottleneck: 'Must rule out false optima caused by surrogate extrapolation errors before committing to a design',
+        whyNext: 'Re-evaluate the proposed optimum with one high-fidelity FEM solve; if error is large, append it to the training set and retrain.',
+        keyRef: 'Sacks et al. (1989) / Raissi et al. (2019)',
+      },
+      {
+        target: 'mi',
+        targetTitle: 'Materials Informatics (MI)',
+        badge: 'Advanced · Multi-Objective Bayesian Opt.',
+        bottleneck: 'Need to explore vast coupled material-composition × process-condition spaces under a tight evaluation budget',
+        whyNext: 'Extend uncertainty σ(x) into autonomous acquisition loops (UCB / EI / EHVI) for joint material-and-process optimization.',
+        keyRef: 'Frazier (2018) / Butler et al. (2018)',
+      },
+    ],
+  },
+  mi: {
+    currentSummary:
+      'Integrates molecular/crystal descriptors, Bayesian optimization, SHAP explainability, and rigorous validation (Scaffold/AD) to accelerate data-driven materials discovery.',
+    wall: 'Purely data-driven models lose reliability outside their applicability domain (AD); first-principles and atomistic simulations remain indispensable for physical validation and rich descriptors.',
+    upstreams: [
+      { target: 'ml', label: 'Machine Learning (ML)', role: 'Algorithms, cross-validation & overfitting control' },
+      { target: 'cosmo', label: 'COSMO-RS/SAC', role: 'Supplies σ-moments & activity-coefficient descriptors' },
+      { target: 'dft', label: 'DFT', role: 'Supplies HOMO/LUMO, formation & adsorption energies' },
+    ],
+    nextSteps: [
+      {
+        target: 'dft',
+        targetTitle: 'DFT (First-Principles Candidate Verification)',
+        badge: 'Physical Mechanism Check',
+        bottleneck: 'Must verify whether MI-proposed structures are thermodynamically stable and exhibit the targeted electronic properties',
+        whyNext: 'Relax top Bayesian-optimization candidates with DFT and feed validated results back into the MI dataset.',
+        keyRef: 'Butler et al. (2018)',
+      },
+      {
+        target: 'mlip',
+        targetTitle: 'Machine Learning Potentials (MLIP)',
+        badge: 'Dynamical Stability Screening',
+        bottleneck: 'Need fast evaluation of finite-temperature structural stability and ionic diffusivity beyond static 0 K energies',
+        whyNext: 'Use universal MLIP foundation models (e.g., MACE-MP-0) for high-throughput relaxation and preliminary MD screening.',
+        keyRef: 'Batatia et al. (2024)',
+      },
+      {
+        target: 'surrogate',
+        targetTitle: 'Surrogate Models (Device Co-Optimization)',
+        badge: 'Advanced · Material × Process Coupling',
+        bottleneck: 'Even an optimal material must be co-optimized with real process and reactor operating conditions',
+        whyNext: 'Couple material descriptors and device FEM via surrogates for end-to-end material-to-device inverse design.',
+        keyRef: 'Karniadakis et al. (2021)',
+      },
+    ],
+  },
+  piml: {
+    currentSummary:
+      'Unifies observational, inductive, and learning biases across PDE residuals (PINN / PI-DeepONet), conservation-preserving architectures (HNN), sparse equation discovery (SINDy), and Bayesian uncertainty (B-PINN).',
+    wall: 'For solving a single well-posed forward PDE to high precision, classical FEM remains faster and more robust; stiff nonlinear systems also require careful mitigation of ill-conditioned loss landscapes (spectral bias).',
+    upstreams: [
+      { target: 'ml', label: 'Machine Learning (ML)', role: 'L1/L2 regularization, automatic differentiation & deep learning' },
+      { target: 'fem', label: 'FEM', role: 'Governing PDEs, boundary conditions & high-fidelity benchmarks' },
+    ],
+    nextSteps: [
+      {
+        target: 'surrogate',
+        targetTitle: 'Surrogate Models (DACE / DeepONet / FNO / MeshGraphNets)',
+        badge: 'Advanced · Real-Device Fast Proxies',
+        bottleneck: 'Standard PINNs require retraining whenever boundary conditions or geometries change',
+        whyNext: 'Scale up to operator learning (PI-DeepONet / FNO) or mesh GNNs for instant millisecond inference across families of designs.',
+        keyRef: 'Wang et al. (2021) / Lu et al. (2021) / Li et al. (2021)',
+      },
+      {
+        target: 'mlip',
+        targetTitle: 'Machine Learning Potentials (MLIP)',
+        badge: 'Atomistic Inductive Bias',
+        bottleneck: 'Molecular and crystal systems require exact E(3) rotational equivariance and conservative forces F = −∇E rather than continuum PDEs',
+        whyNext: 'Apply the same physics-in-the-architecture philosophy as HNNs at the quantum-atomistic scale via equivariant GNN potentials.',
+        keyRef: 'Batzner et al. (2022) / Unke et al. (2021)',
+      },
+      {
+        target: 'fem',
+        targetTitle: 'Finite Element Method (FEM: CFD & Microwave)',
+        badge: 'High-Accuracy Verification & Hybrids',
+        bottleneck: 'PIML-predicted fields and inferred parameters require independent numerical error verification before engineering deployment',
+        whyNext: 'Cross-check against Galerkin FEM mesh convergence, combining FEM for forward solves with PIML for inverse problems and data assimilation.',
+        keyRef: 'Raissi et al. (2019) / Krishnapriyan et al. (2021)',
+      },
+    ],
+  },
+};
+
 export const MultiscaleBridgeNav: React.FC<{ current: PageId }> = ({ current }) => {
   const { navigate } = useAppNavigation();
-  const spec = BRIDGE_DATA[current];
+  const { isEn, t } = useLanguage();
+  const spec = (isEn ? BRIDGE_DATA_EN[current] : undefined) ?? BRIDGE_DATA[current];
   if (!spec) return null;
 
   return (
@@ -448,9 +869,15 @@ export const MultiscaleBridgeNav: React.FC<{ current: PageId }> = ({ current }) 
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
         <h2 style={{ margin: 0, fontSize: '1.08rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <GitBranch size={19} className="text-accent" /> なぜ次の手法が必要になったか？（マルチスケール対比ナビ）
+          <GitBranch size={19} className="text-accent" />{' '}
+          {t(
+            'なぜ次の手法が必要になったか？（マルチスケール対比ナビ）',
+            'Why Move to the Next Method? (Multiscale Bridge Navigator)'
+          )}
         </h2>
-        <span className="badge badge-intermediate">スケール架橋・トレードオフ</span>
+        <span className="badge badge-intermediate">
+          {t('スケール架橋・トレードオフ', 'Cross-Scale Bridges & Trade-offs')}
+        </span>
       </div>
 
       <div
@@ -470,7 +897,7 @@ export const MultiscaleBridgeNav: React.FC<{ current: PageId }> = ({ current }) 
           }}
         >
           <div style={{ fontWeight: 700, marginBottom: 4, color: 'var(--emerald)' }}>
-            この手法の守備範囲
+            {t('この手法の守備範囲', 'Scope & Strengths of This Method')}
           </div>
           <div className="text-secondary">{spec.currentSummary}</div>
         </div>
@@ -484,7 +911,7 @@ export const MultiscaleBridgeNav: React.FC<{ current: PageId }> = ({ current }) 
           }}
         >
           <div style={{ fontWeight: 700, marginBottom: 4, color: 'var(--rose)' }}>
-            突き当たる壁（次の手法が必要な理由）
+            {t('突き当たる壁（次の手法が必要な理由）', 'Key Bottlenecks (Why the Next Method Is Needed)')}
           </div>
           <div className="text-secondary">{spec.wall}</div>
         </div>
@@ -493,7 +920,7 @@ export const MultiscaleBridgeNav: React.FC<{ current: PageId }> = ({ current }) 
       {spec.upstreams && spec.upstreams.length > 0 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: '0.8rem' }}>
           <span className="text-muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 600 }}>
-            <Layers size={14} /> 上流・入力データの供給元：
+            <Layers size={14} /> {t('上流・入力データの供給元：', 'Upstream Data & Parameter Sources:')}
           </span>
           {spec.upstreams.map((u) => (
             <button
@@ -504,7 +931,7 @@ export const MultiscaleBridgeNav: React.FC<{ current: PageId }> = ({ current }) 
               title={u.role}
               style={{ fontSize: '0.76rem' }}
             >
-              {u.label}（{u.role}）
+              {isEn ? `${u.label} (${u.role})` : `${u.label}（${u.role}）`}
             </button>
           ))}
         </div>
@@ -539,11 +966,11 @@ export const MultiscaleBridgeNav: React.FC<{ current: PageId }> = ({ current }) 
               </span>
             </div>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-              <strong>課題：</strong>
+              <strong>{t('課題：', 'Challenge: ')}</strong>
               {step.bottleneck}
             </div>
             <div className="text-secondary" style={{ fontSize: '0.81rem', flex: 1 }}>
-              <strong>解決：</strong>
+              <strong>{t('解決：', 'Solution: ')}</strong>
               {step.whyNext}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
@@ -555,7 +982,7 @@ export const MultiscaleBridgeNav: React.FC<{ current: PageId }> = ({ current }) 
                 className="btn-primary btn-sm"
                 onClick={() => navigate(step.target)}
               >
-                次へ進む <ArrowRight size={13} />
+                {t('次へ進む', 'Explore Next')} <ArrowRight size={13} />
               </button>
             </div>
           </div>

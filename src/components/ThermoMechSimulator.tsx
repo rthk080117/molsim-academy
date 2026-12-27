@@ -7,6 +7,26 @@ import {
   ThermoMechParams,
 } from '../simulators/thermoMechEngine';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
+
+const THERMO_MATERIALS_EN: Record<string, { name: string; note: string }> = {
+  alumina: {
+    name: 'Alumina Ceramic (Al₂O₃)',
+    note: 'High stiffness (E = 370 GPa) and brittle behavior make it a classic material prone to thermal shock fracture from localized heating gradients alone.',
+  },
+  sus304: {
+    name: 'Stainless Steel (SUS304 Reactor Tube)',
+    note: 'Low thermal conductivity k combined with high CTE α readily causes steep temperature gradients and large thermal stresses.',
+  },
+  'si-cu': {
+    name: 'Si Chip × Cu Substrate (Bimaterial)',
+    note: 'CTE mismatch between Si (2.6 ppm/K) and Cu (16.5 ppm/K) drives strong thermal warpage and stress concentration at the bonded interface.',
+  },
+  borosilicate: {
+    name: 'Borosilicate Glass (Pyrex)',
+    note: 'Low thermal expansion α = 3.3 ppm/K and low Young’s modulus E provide much higher thermal shock resistance than ordinary glass.',
+  },
+};
 
 function stressColor(uNorm: number): [number, number, number] {
   const u = Math.max(0, Math.min(1, uNorm));
@@ -32,6 +52,7 @@ interface ThermoMechSimulatorProps {
 }
 
 export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [params, setParams] = useState<ThermoMechParams>({
     materialId: 'alumina',
     heatPowerFactor: 1.4,
@@ -187,7 +208,11 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
       ctx.setLineDash([]);
       ctx.fillStyle = '#f8fafc';
       ctx.font = 'bold 10px Inter, sans-serif';
-      ctx.fillText('Si (低CTE) / Cu (高CTE) 接合界面', padX + 10, baseY + plateH * 0.5 - 4);
+      ctx.fillText(
+        isEn ? 'Si (Low CTE) / Cu (High CTE) Interface' : 'Si (低CTE) / Cu (高CTE) 接合界面',
+        padX + 10,
+        baseY + plateH * 0.5 - 4
+      );
     }
 
     // Draw boundary condition symbols (fixed clamp walls or rollers)
@@ -203,8 +228,8 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
       ctx.stroke();
       ctx.fillStyle = '#e2e8f0';
       ctx.font = 'bold 10px Inter, sans-serif';
-      ctx.fillText('完全固定', 6, baseY + plateH * 0.5 + 3);
-      ctx.fillText('完全固定', padX + plateW + 8, baseY + plateH * 0.5 + 3);
+      ctx.fillText(isEn ? 'Fixed' : '完全固定', 6, baseY + plateH * 0.5 + 3);
+      ctx.fillText(isEn ? 'Fixed' : '完全固定', padX + plateW + 8, baseY + plateH * 0.5 + 3);
     } else if (params.boundary === 'free-roller') {
       ctx.beginPath();
       ctx.moveTo(padX - 2, baseY - 12);
@@ -212,8 +237,8 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
       ctx.stroke();
       ctx.fillStyle = '#34d399';
       ctx.font = 'bold 10px Inter, sans-serif';
-      ctx.fillText('ピン固定', 6, baseY + plateH * 0.5 + 3);
-      ctx.fillText('自由膨張→', padX + plateW + 6, baseY + plateH * 0.5 + 3);
+      ctx.fillText(isEn ? 'Pinned' : 'ピン固定', 6, baseY + plateH * 0.5 + 3);
+      ctx.fillText(isEn ? 'Free →' : '自由膨張→', padX + plateW + 6, baseY + plateH * 0.5 + 3);
     }
 
     // Hotspot indicator arrow on top
@@ -221,32 +246,37 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
     ctx.fillStyle = '#fb7185';
     ctx.font = 'bold 11px Inter, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('↓ 局所加熱ホットスポット ↓', hx, 20);
+    ctx.fillText(isEn ? '↓ Localized Heating Hot Spot ↓' : '↓ 局所加熱ホットスポット ↓', hx, 20);
     ctx.textAlign = 'left';
-  }, [result, viewMode, showMesh, params.deformScale, params.boundary, params.hotspotPosX]);
+  }, [result, viewMode, showMesh, params.deformScale, params.boundary, params.hotspotPosX, isEn]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="card" style={{ padding: '14px 18px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div>
-            <strong style={{ fontSize: '0.92rem' }}>熱応力連成（伝熱 × 構造力学）プリセット</strong>
+            <strong style={{ fontSize: '0.92rem' }}>
+              {t('熱応力連成（伝熱 × 構造力学）プリセット', 'Coupled Thermal Stress (Heat Transfer × Structural Mechanics) Presets')}
+            </strong>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-              温度分布 T(x,y) → 熱ひずみ ε_th = αΔT → 拘束・異材ミスマッチによる変形と von Mises 応力を連成解析
+              {t(
+                '温度分布 T(x,y) → 熱ひずみ ε_th = αΔT → 拘束・異材ミスマッチによる変形と von Mises 応力を連成解析',
+                'Coupled analysis from temperature field T(x, y) → thermal strain ε_th = αΔT → deformation and von Mises stress under constraint or CTE mismatch'
+              )}
             </div>
           </div>
           <div className="preset-row">
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('ceramic-shock')}>
-              <Flame size={13} /> セラミック急加熱（熱衝撃破壊）
+              <Flame size={13} /> {t('セラミック急加熱（熱衝撃破壊）', 'Ceramic Rapid Heating (Thermal Shock)')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('free-relief')}>
-              拘束解除（自由膨張で応力劇減！）
+              {t('拘束解除（自由膨張で応力劇減！）', 'Release Constraint (Free Expansion Relief!)')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('bimaterial-warp')}>
-              <Wrench size={13} /> Si×Cu 異材接合（CTE反り）
+              <Wrench size={13} /> {t('Si×Cu 異材接合（CTE反り）', 'Si × Cu Bimaterial (CTE Warpage)')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('sus-reactor')}>
-              SUS304 反応管ホットスポット
+              {t('SUS304 反応管ホットスポット', 'SUS304 Reactor Hot Spot')}
             </button>
           </div>
         </div>
@@ -256,9 +286,19 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
         <div className="callout callout-rose" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
           <ShieldAlert size={17} style={{ flexShrink: 0 }} />
           <span>
-            <strong>熱応力破壊・降伏警告（安全率 S_F = {result.safetyFactor.toFixed(2)} &lt; 1.0）：</strong>
-            最大 von Mises 応力 <span className="mono">{result.maxVonMisesMPa.toFixed(0)} MPa</span> が材料の降伏/破壊強度{' '}
-            <span className="mono">{result.yieldMPa} MPa</span> を超えています！拘束を「自由膨張」へ逃がすか、温度ムラ ΔT を低減してください。
+            {isEn ? (
+              <>
+                <strong>Thermal Stress Yield / Fracture Warning (Safety Factor S_F = {result.safetyFactor.toFixed(2)} &lt; 1.0):</strong>{' '}
+                Peak von Mises stress <span className="mono">{result.maxVonMisesMPa.toFixed(0)} MPa</span> exceeds the material yield/fracture strength{' '}
+                <span className="mono">{result.yieldMPa} MPa</span>! Switch the constraint to "Free Expansion" or reduce the temperature gradient ΔT.
+              </>
+            ) : (
+              <>
+                <strong>熱応力破壊・降伏警告（安全率 S_F = {result.safetyFactor.toFixed(2)} &lt; 1.0）：</strong>
+                最大 von Mises 応力 <span className="mono">{result.maxVonMisesMPa.toFixed(0)} MPa</span> が材料の降伏/破壊強度{' '}
+                <span className="mono">{result.yieldMPa} MPa</span> を超えています！拘束を「自由膨張」へ逃がすか、温度ムラ ΔT を低減してください。
+              </>
+            )}
           </span>
         </div>
       )}
@@ -268,7 +308,10 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
         <div className="sim-canvas-wrap">
           <div className="sim-canvas-header">
             <strong>
-              2D 熱構造連成 FEM（変形 {params.deformScale}× 拡大・破線＝加熱前形状）
+              {t(
+                `2D 熱構造連成 FEM（変形 ${params.deformScale}× 拡大・破線＝加熱前形状）`,
+                `2D Coupled Thermomechanical FEM (${params.deformScale}× Scale · Dashed = Undeformed)`
+              )}
             </strong>
             <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
               {(['stress', 'temp', 'disp'] as const).map((m) => (
@@ -278,7 +321,7 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
                   style={{ padding: '3px 8px', fontSize: '0.72rem' }}
                   onClick={() => setViewMode(m)}
                 >
-                  {m === 'stress' ? 'von Mises 応力' : m === 'temp' ? '温度 T' : '変位 |u|'}
+                  {m === 'stress' ? t('von Mises 応力', 'von Mises Stress') : m === 'temp' ? t('温度 T', 'Temp T') : t('変位 |u|', 'Disp. |u|')}
                 </button>
               ))}
               <button
@@ -286,7 +329,7 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
                 style={{ padding: '3px 8px', fontSize: '0.72rem' }}
                 onClick={() => setShowMesh((v) => !v)}
               >
-                <Grid size={12} /> メッシュ
+                <Grid size={12} /> {t('メッシュ', 'Mesh')}
               </button>
             </div>
           </div>
@@ -317,7 +360,7 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
         <div className="card sim-controls" style={{ padding: '18px 20px' }}>
           <div className="metric-grid">
             <div className="metric-box">
-              <div className="metric-box-label">最大 von Mises 応力</div>
+              <div className="metric-box-label">{t('最大 von Mises 応力', 'Peak von Mises Stress')}</div>
               <div
                 className="metric-box-val"
                 style={{ color: result.isFailureRisk ? 'var(--rose)' : 'var(--amber)' }}
@@ -326,7 +369,7 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">安全率 S_F (σ_y/σ)</div>
+              <div className="metric-box-label">{t('安全率 S_F (σ_y/σ)', 'Safety Factor S_F (σ_y/σ)')}</div>
               <div
                 className="metric-box-val"
                 style={{ color: result.safetyFactor < 1 ? 'var(--rose)' : result.safetyFactor < 1.5 ? 'var(--amber)' : 'var(--emerald)' }}
@@ -335,7 +378,7 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">最大変位 |u|_max</div>
+              <div className="metric-box-label">{t('最大変位 |u|_max', 'Max Disp. |u|_max')}</div>
               <div className="metric-box-val" style={{ color: 'var(--accent)' }}>
                 {result.maxDispUm.toFixed(1)} μm
               </div>
@@ -343,7 +386,9 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
           </div>
 
           <div className="control-group">
-            <label className="control-label">構造材料（ヤング率 E・線膨張係数 α・強度 σ_y）</label>
+            <label className="control-label">
+              {t('構造材料（ヤング率 E・線膨張係数 α・強度 σ_y）', "Structural Material (Young's Modulus E · CTE α · Strength σ_y)")}
+            </label>
             <select
               className="sim-select"
               value={params.materialId}
@@ -351,21 +396,25 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
             >
               {THERMO_MATERIALS.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.name} (E={m.youngsGPa} GPa, α={m.ctePpmK} ppm/K)
+                  {isEn ? (THERMO_MATERIALS_EN[m.id]?.name ?? m.name) : m.name} (E={m.youngsGPa} GPa, α={m.ctePpmK} ppm/K)
                 </option>
               ))}
             </select>
-            <div className="text-muted" style={{ fontSize: '0.73rem' }}>{activeMat.note}</div>
+            <div className="text-muted" style={{ fontSize: '0.73rem' }}>
+              {isEn ? (THERMO_MATERIALS_EN[activeMat.id]?.note ?? activeMat.note) : activeMat.note}
+            </div>
           </div>
 
           <div className="control-group">
-            <label className="control-label">構造拘束・接合条件（応力発生の最大の鍵！）</label>
+            <label className="control-label">
+              {t('構造拘束・接合条件（応力発生の最大の鍵！）', 'Mechanical Constraint / Bonding (Key Driver of Stress!)')}
+            </label>
             <div className="preset-row">
               {(
                 [
-                  { id: 'clamped-both', label: '両端完全固定' },
-                  { id: 'bimaterial', label: '異材接合 (CTE差)' },
-                  { id: 'free-roller', label: '自由膨張 (片端ローラ)' },
+                  { id: 'clamped-both', label: t('両端完全固定', 'Both Ends Fixed') },
+                  { id: 'bimaterial', label: t('異材接合 (CTE差)', 'Bimaterial (CTE Mismatch)') },
+                  { id: 'free-roller', label: t('自由膨張 (片端ローラ)', 'Free Expansion (Roller)') },
                 ] as { id: ThermoBoundary; label: string }[]
               ).map((b) => (
                 <button
@@ -381,7 +430,12 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
 
           <div className="control-group">
             <div className="control-label">
-              <span>局所加熱強度（最高温度 T_max = {result.maxTempC.toFixed(0)} °C）</span>
+              <span>
+                {t(
+                  `局所加熱強度（最高温度 T_max = ${result.maxTempC.toFixed(0)} °C）`,
+                  `Localized Heating Power (Peak Temp T_max = ${result.maxTempC.toFixed(0)} °C)`
+                )}
+              </span>
               <span className="control-value">{(params.heatPowerFactor * 100).toFixed(0)}%</span>
             </div>
             <input
@@ -400,7 +454,7 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
             <div className="grid-2" style={{ gap: 10 }}>
               <div className="control-group">
                 <div className="control-label">
-                  <span>ホットスポット位置 x</span>
+                  <span>{t('ホットスポット位置 x', 'Hot-Spot Position x')}</span>
                   <span className="control-value">{(params.hotspotPosX * 100).toFixed(0)} mm</span>
                 </div>
                 <input
@@ -416,7 +470,7 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
               </div>
               <div className="control-group">
                 <div className="control-label">
-                  <span>変形表示倍率</span>
+                  <span>{t('変形表示倍率', 'Deformation Scale')}</span>
                   <span className="control-value">{params.deformScale}×</span>
                 </div>
                 <input
@@ -436,7 +490,7 @@ export const ThermoMechSimulator: React.FC<ThermoMechSimulatorProps> = ({ level 
           {level === 'advanced' && (
             <div className="control-group">
               <div className="control-label">
-                <span>冷却熱伝達係数 h_cool（急冷すると ΔT 減少）</span>
+                <span>{t('冷却熱伝達係数 h_cool（急冷すると ΔT 減少）', 'Cooling Heat Transfer Coeff. h_cool (Stronger Cooling Reduces ΔT)')}</span>
                 <span className="control-value">{params.ambientCoolH} W/(m²·K)</span>
               </div>
               <input

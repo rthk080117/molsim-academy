@@ -7,30 +7,104 @@ import {
   evaluateMLRegressionComparison,
 } from '../simulators/mlEngine';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface MLRegressionLabProps {
   level: DifficultyLevel;
 }
 
-const REG_MODELS: { id: MLRegModelType; name: string; tag: string; note: string }[] = [
-  { id: 'linear', name: '線形回帰 (OLS)', tag: '高解釈・直線外挿', note: '単調トレンドの外挿には強いが非線形カーブを捉えきれない（高バイアス）' },
-  { id: 'poly_ridge', name: '多項式 Ridge (L2)', tag: '滑らか大域曲線', note: '内挿は滑らかだが高次多項式は外挿ゾーンで急激に暴走しやすい' },
-  { id: 'knn', name: 'k 近傍回帰 (k-NN)', tag: '局所距離平均', note: '近い訓練点の平均を取るため外挿ゾーンでは端点の値で平坦化する' },
-  { id: 'tree', name: '決定木回帰 (CART)', tag: '階段状・外挿不可', note: '領域を定数ステップで分割。ノイズに敏感で外挿ゾーンは完全な水平線になる' },
-  { id: 'rf', name: 'ランダムフォレスト (RF)', tag: 'バギング平均', note: '多数の木を平均してノイズに極めて強いが、決定木系のため外挿は水平のまま' },
-  { id: 'gbdt', name: '勾配ブースティング (GBDT)', tag: '残差逐次修正', note: '内挿の非線形再現力は最強クラスだが、やはり訓練範囲外への外挿は不可' },
-  { id: 'gpr', name: 'ガウス過程回帰 (GPR)', tag: '±2σ 不確実性付き', note: 'データから離れる外挿ゾーンで不確実性帯（±2σ）が広がり「未知」を正直に警告！' },
-  { id: 'mlp', name: 'ニューラルネット (MLP)', tag: '多層非線形・Adam学習', note: '隠れ層 tanh ユニットの合成で滑らかな非線形曲線を表現（複雑度大で過学習注意）' },
+const REG_MODELS: {
+  id: MLRegModelType;
+  name: string;
+  nameEn: string;
+  tag: string;
+  tagEn: string;
+  note: string;
+  noteEn: string;
+}[] = [
+  {
+    id: 'linear',
+    name: '線形回帰 (OLS)',
+    nameEn: 'Linear Regression (OLS)',
+    tag: '高解釈・直線外挿',
+    tagEn: 'Interpretable · Linear extrap.',
+    note: '単調トレンドの外挿には強いが非線形カーブを捉えきれない（高バイアス）',
+    noteEn: 'Extrapolates monotonic trends reliably, but cannot capture nonlinear curvature (high bias).',
+  },
+  {
+    id: 'poly_ridge',
+    name: '多項式 Ridge (L2)',
+    nameEn: 'Polynomial Ridge (L2)',
+    tag: '滑らか大域曲線',
+    tagEn: 'Smooth global curve',
+    note: '内挿は滑らかだが高次多項式は外挿ゾーンで急激に暴走しやすい',
+    noteEn: 'Smooth in interpolation, but high-degree polynomials can diverge violently in extrapolation zones.',
+  },
+  {
+    id: 'knn',
+    name: 'k 近傍回帰 (k-NN)',
+    nameEn: 'k-NN Regressor',
+    tag: '局所距離平均',
+    tagEn: 'Local neighbor average',
+    note: '近い訓練点の平均を取るため外挿ゾーンでは端点の値で平坦化する',
+    noteEn: 'Averages nearby training points, causing predictions to flatten at boundary values during extrapolation.',
+  },
+  {
+    id: 'tree',
+    name: '決定木回帰 (CART)',
+    nameEn: 'Decision Tree (CART)',
+    tag: '階段状・外挿不可',
+    tagEn: 'Stepwise · Flat extrap.',
+    note: '領域を定数ステップで分割。ノイズに敏感で外挿ゾーンは完全な水平線になる',
+    noteEn: 'Partitions space into constant steps. Sensitive to noise and strictly flat outside the training domain.',
+  },
+  {
+    id: 'rf',
+    name: 'ランダムフォレスト (RF)',
+    nameEn: 'Random Forest (RF)',
+    tag: 'バギング平均',
+    tagEn: 'Bagged average',
+    note: '多数の木を平均してノイズに極めて強いが、決定木系のため外挿は水平のまま',
+    noteEn: 'Averages many trees for strong noise robustness, yet remains flat in extrapolation like all tree ensembles.',
+  },
+  {
+    id: 'gbdt',
+    name: '勾配ブースティング (GBDT)',
+    nameEn: 'Gradient Boosting (GBDT)',
+    tag: '残差逐次修正',
+    tagEn: 'Sequential residual fit',
+    note: '内挿の非線形再現力は最強クラスだが、やはり訓練範囲外への外挿は不可',
+    noteEn: 'Top-tier nonlinear interpolation accuracy, yet still cannot extrapolate beyond the training range.',
+  },
+  {
+    id: 'gpr',
+    name: 'ガウス過程回帰 (GPR)',
+    nameEn: 'Gaussian Process (GPR)',
+    tag: '±2σ 不確実性付き',
+    tagEn: 'With ±2σ uncertainty',
+    note: 'データから離れる外挿ゾーンで不確実性帯（±2σ）が広がり「未知」を正直に警告！',
+    noteEn: 'Expands its ±2σ uncertainty band in data-sparse extrapolation regions, honestly signaling the unknown!',
+  },
+  {
+    id: 'mlp',
+    name: 'ニューラルネット (MLP)',
+    nameEn: 'Neural Network (MLP)',
+    tag: '多層非線形・Adam学習',
+    tagEn: 'Nonlinear · Adam',
+    note: '隠れ層 tanh ユニットの合成で滑らかな非線形曲線を表現（複雑度大で過学習注意）',
+    noteEn: 'Composes hidden tanh units to represent smooth nonlinear curves (watch for overfitting at high complexity).',
+  },
 ];
 
-const REG_DATASETS: { id: MLRegDatasetType; label: string }[] = [
-  { id: 'sine', label: '非線形振動（正弦＋トレンド）' },
-  { id: 'exp_extrap', label: '指数上昇（外挿テスト）' },
-  { id: 'step', label: '相転移・階段ステップ' },
-  { id: 'bimodal', label: '二峰性物性（触媒ボルケーノ）' },
+const REG_DATASETS: { id: MLRegDatasetType; label: string; labelEn: string }[] = [
+  { id: 'sine', label: '非線形振動（正弦＋トレンド）', labelEn: 'Nonlinear Oscillation (Sine + Trend)' },
+  { id: 'exp_extrap', label: '指数上昇（外挿テスト）', labelEn: 'Exponential Growth (Extrapolation)' },
+  { id: 'step', label: '相転移・階段ステップ', labelEn: 'Phase Transition / Step' },
+  { id: 'bimodal', label: '二峰性物性（触媒ボルケーノ）', labelEn: 'Bimodal Property (Catalyst Volcano)' },
 ];
 
 export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [dataset, setDataset] = useState<MLRegDatasetType>('exp_extrap');
   const [primaryModel, setPrimaryModel] = useState<MLRegModelType>('gpr');
   const [secondaryModel, setSecondaryModel] = useState<MLRegModelType | 'none'>('rf');
@@ -102,6 +176,8 @@ export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
 
   const primaryMeta = REG_MODELS.find((m) => m.id === primaryModel)!;
   const secondaryMeta = REG_MODELS.find((m) => m.id === secondaryModel);
+  const primaryName = isEn ? primaryMeta.nameEn : primaryMeta.name;
+  const secondaryName = secondaryMeta ? (isEn ? secondaryMeta.nameEn : secondaryMeta.name) : '';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -110,7 +186,10 @@ export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <strong style={{ fontSize: '0.92rem' }}>
             <LineChart size={15} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-            教師あり回帰：8 アルゴリズム対決（内挿精度・外挿挙動・不確実性 ±2σ）
+            {t(
+              '教師あり回帰：8 アルゴリズム対決（内挿精度・外挿挙動・不確実性 ±2σ）',
+              'Supervised Regression: 8-Algorithm Arena (Interpolation, Extrapolation & ±2σ Uncertainty)'
+            )}
           </strong>
           <div className="preset-row">
             {REG_DATASETS.map((ds) => (
@@ -122,7 +201,7 @@ export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
                   setExtraPts([]);
                 }}
               >
-                {ds.label}
+                {isEn ? ds.labelEn : ds.label}
               </button>
             ))}
           </div>
@@ -135,7 +214,7 @@ export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
               className={`btn-secondary btn-sm ${primaryModel === m.id ? 'active-pill' : ''}`}
               onClick={() => setPrimaryModel(m.id)}
             >
-              {m.name}
+              {isEn ? m.nameEn : m.name}
             </button>
           ))}
         </div>
@@ -146,11 +225,12 @@ export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
             <strong style={{ fontSize: '0.94rem' }}>
-              予測曲線（青＝{primaryMeta.name}
-              {secondaryMeta ? ` ／ 紫破線＝${secondaryMeta.name}` : ''}）
+              {isEn
+                ? `Prediction Curve (Blue = ${primaryName}${secondaryMeta ? ` / Purple dashed = ${secondaryName}` : ''})`
+                : `予測曲線（青＝${primaryName}${secondaryMeta ? ` ／ 紫破線＝${secondaryName}` : ''}）`}
             </strong>
             <span className="badge badge-beginner">
-              内挿 R² = {res.primary.r2Interp.toFixed(3)} / 外挿 RMSE = {res.primary.extrapRmse.toFixed(3)}
+              {t('内挿', 'Interp.')} R² = {res.primary.r2Interp.toFixed(3)} / {t('外挿', 'Extrap.')} RMSE = {res.primary.extrapRmse.toFixed(3)}
             </span>
           </div>
 
@@ -178,7 +258,7 @@ export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
               strokeDasharray="4 3"
             />
             <text x={mx(res.extrapStartX) + 6} y={padT + 13} fontSize={9} fill="#fda4af" fontWeight={700}>
-              外挿ゾーン（未学習域）
+              {t('外挿ゾーン（未学習域）', 'Extrapolation Zone (Unseen)')}
             </text>
 
             {/* GPR ±2σ band */}
@@ -222,27 +302,30 @@ export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
             <text x={8} y={my(0) + 3} fontSize={9} fill="#94a3b8">0.0</text>
             <text x={8} y={H - padB} fontSize={9} fill="#94a3b8">-1.6</text>
             <text x={W / 2} y={H - 8} fontSize={9.5} fill="#94a3b8" textAnchor="middle">
-              入力特徴量 x (0.0 〜 1.0) · グラフ内クリックで任意位置に訓練点（橙）を追加可能
+              {t(
+                '入力特徴量 x (0.0 〜 1.0) · グラフ内クリックで任意位置に訓練点（橙）を追加可能',
+                'Input feature x (0.0 – 1.0) · Click plot to add training points (amber)'
+              )}
             </text>
           </svg>
 
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: '0.75rem' }}>
-            <span style={{ color: '#94a3b8' }}>-- 真の物性関数</span>
-            <span style={{ color: '#38bdf8', fontWeight: 700 }}>― 主モデル ({primaryMeta.name})</span>
+            <span style={{ color: '#94a3b8' }}>{t('-- 真の物性関数', '-- True property function')}</span>
+            <span style={{ color: '#38bdf8', fontWeight: 700 }}>― {t('主モデル', 'Primary')} ({primaryName})</span>
             {secondaryMeta && (
-              <span style={{ color: '#c084fc', fontWeight: 700 }}>-- 比較モデル ({secondaryMeta.name})</span>
+              <span style={{ color: '#c084fc', fontWeight: 700 }}>-- {t('比較モデル', 'Overlay')} ({secondaryName})</span>
             )}
-            <span style={{ color: '#f59e0b', fontWeight: 700 }}>● 訓練点 ({res.train.length}点)</span>
-            <span style={{ color: '#fb7185' }}>■ 赤帯＝外挿検証域</span>
+            <span style={{ color: '#f59e0b', fontWeight: 700 }}>● {t(`訓練点 (${res.train.length}点)`, `Train (${res.train.length} pts)`)}</span>
+            <span style={{ color: '#fb7185' }}>{t('■ 赤帯＝外挿検証域', '■ Red band = Extrapolation test')}</span>
           </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button className="btn-secondary btn-sm" onClick={() => setSeed((s) => s + 7)}>
-              <Shuffle size={14} /> 訓練データを再生成
+              <Shuffle size={14} /> {t('訓練データを再生成', 'Regenerate Training Data')}
             </button>
             {extraPts.length > 0 && (
               <button className="btn-ghost btn-sm" onClick={() => setExtraPts([])}>
-                <RotateCcw size={14} /> 追加点 ({extraPts.length}) をリセット
+                <RotateCcw size={14} /> {t(`追加点 (${extraPts.length}) をリセット`, `Reset Added (${extraPts.length})`)}
               </button>
             )}
           </div>
@@ -252,19 +335,19 @@ export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
         <div className="card sim-controls" style={{ padding: '18px 20px' }}>
           <div className="metric-grid">
             <div className="metric-box">
-              <div className="metric-box-label">訓練 RMSE</div>
+              <div className="metric-box-label">{t('訓練 RMSE', 'Train RMSE')}</div>
               <div className="metric-box-val" style={{ color: 'var(--accent)' }}>
                 {res.primary.trainRmse.toFixed(3)}
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">内挿テスト RMSE</div>
+              <div className="metric-box-label">{t('内挿テスト RMSE', 'Interp. RMSE')}</div>
               <div className="metric-box-val" style={{ color: 'var(--emerald)' }}>
                 {res.primary.interpRmse.toFixed(3)}
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">外挿テスト RMSE</div>
+              <div className="metric-box-label">{t('外挿テスト RMSE', 'Extrap. RMSE')}</div>
               <div className="metric-box-val" style={{ color: 'var(--rose)' }}>
                 {res.primary.extrapRmse.toFixed(3)}
               </div>
@@ -281,16 +364,16 @@ export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
                 fontSize: '0.78rem',
               }}
             >
-              <strong>比較モデル（{secondaryMeta.name}）：</strong>
-              内挿 RMSE = <strong>{res.secondary.interpRmse.toFixed(3)}</strong> (R² ={' '}
-              {res.secondary.r2Interp.toFixed(3)}) ／ 外挿 RMSE ={' '}
+              <strong>{isEn ? `Overlay (${secondaryName}): ` : `比較モデル（${secondaryName}）：`}</strong>
+              {t('内挿', 'Interp.')} RMSE = <strong>{res.secondary.interpRmse.toFixed(3)}</strong> (R² ={' '}
+              {res.secondary.r2Interp.toFixed(3)}) {isEn ? '/ Extrap.' : '／ 外挿'} RMSE ={' '}
               <strong>{res.secondary.extrapRmse.toFixed(3)}</strong>
             </div>
           )}
 
           <div className="control-group">
             <div className="control-label">
-              <span>重ねて比較するモデル（紫破線）</span>
+              <span>{t('重ねて比較するモデル（紫破線）', 'Overlay Comparison Model (Purple Dashed)')}</span>
             </div>
             <select
               value={secondaryModel}
@@ -303,10 +386,10 @@ export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
                 color: 'var(--text-primary)',
               }}
             >
-              <option value="none">比較なし（単体表示）</option>
+              <option value="none">{t('比較なし（単体表示）', 'None (Single Model)')}</option>
               {REG_MODELS.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.name}（{m.tag}）
+                  {isEn ? `${m.nameEn} (${m.tagEn})` : `${m.name}（${m.tag}）`}
                 </option>
               ))}
             </select>
@@ -314,7 +397,7 @@ export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
 
           <div className="control-group">
             <div className="control-label">
-              <span>モデル複雑度（次数 / 木の深さ / MLP ユニット数 / 1/k）</span>
+              <span>{t('モデル複雑度（次数 / 木の深さ / MLP ユニット数 / 1/k）', 'Model Complexity (Degree / Tree Depth / MLP Units / 1/k)')}</span>
               <span className="control-value">Lv.{complexity} / 10</span>
             </div>
             <input
@@ -331,7 +414,7 @@ export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
             <div className="grid-2" style={{ gap: 10 }}>
               <div className="control-group">
                 <div className="control-label">
-                  <span>観測ノイズ σ</span>
+                  <span>{t('観測ノイズ σ', 'Observation Noise σ')}</span>
                   <span className="control-value">{noiseStd.toFixed(2)}</span>
                 </div>
                 <input
@@ -345,8 +428,8 @@ export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
               </div>
               <div className="control-group">
                 <div className="control-label">
-                  <span>訓練データ数</span>
-                  <span className="control-value">{numTrain} 点</span>
+                  <span>{t('訓練データ数', 'Training Samples')}</span>
+                  <span className="control-value">{numTrain} {t('点', 'pts')}</span>
                 </div>
                 <input
                   type="range"
@@ -361,12 +444,20 @@ export const MLRegressionLab: React.FC<MLRegressionLabProps> = ({ level }) => {
           )}
 
           <div className="callout callout-emerald" style={{ margin: 0, fontSize: '0.8rem' }}>
-            <strong>{primaryMeta.name} の特徴：</strong>
+            <strong>{isEn ? `${primaryName} Characteristics:` : `${primaryName} の特徴：`}</strong>
             <br />
-            {primaryMeta.note}
+            {isEn ? primaryMeta.noteEn : primaryMeta.note}
             <br />
             <span className="text-muted">
-              ※「指数上昇（外挿テスト）」で <strong>GPR</strong> と <strong>ランダムフォレスト／GBDT</strong> を重ねると、木モデルが外挿ゾーンで水平になる一方、GPR は ±2σ の不確実性帯を広げて危険を知らせる決定的な違いを一目で体感できます。
+              {isEn ? (
+                <>
+                  * On "Exponential Growth (Extrapolation)", overlay <strong>GPR</strong> with <strong>Random Forest / GBDT</strong> to see the crucial contrast: tree models flatten horizontally outside the training range, while GPR widens its ±2σ band to warn of extrapolation risk.
+                </>
+              ) : (
+                <>
+                  ※「指数上昇（外挿テスト）」で <strong>GPR</strong> と <strong>ランダムフォレスト／GBDT</strong> を重ねると、木モデルが外挿ゾーンで水平になる一方、GPR は ±2σ の不確実性帯を広げて危険を知らせる決定的な違いを一目で体感できます。
+                </>
+              )}
             </span>
           </div>
         </div>

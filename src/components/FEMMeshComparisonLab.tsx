@@ -7,6 +7,7 @@ import {
   FEMMeshScenario,
   runFEMMeshComparison,
 } from '../simulators/femMeshComparisonEngine';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface FEMMeshComparisonLabProps {
   level: DifficultyLevel;
@@ -81,7 +82,71 @@ const MESH_SHAPES: {
   },
 ];
 
-const MeshShapePreviewSVG: React.FC<{ shape: MeshShapeId }> = ({ shape }) => {
+const MESH_SHAPES_EN: Record<
+  MeshShapeId,
+  {
+    label: string;
+    badge: string;
+    elemCountRel: string;
+    minQuality: string;
+    condNumber: string;
+    numDiffusion: string;
+    wallShearErr: string;
+    cadFlexibility: string;
+    summary: string;
+  }
+> = {
+  quad: {
+    label: 'Structured Quadrilateral Mesh (Quad / Hex)',
+    badge: 'Flow-Aligned High Accuracy',
+    elemCountRel: '1.0× (Baseline)',
+    minQuality: '0.98 (Ideal)',
+    condNumber: '1.0× (Best)',
+    numDiffusion: 'Minimal (streamline-aligned)',
+    wallShearErr: '1.4% (Best at equal DOF)',
+    cadFlexibility: 'Low (simple pipes & waveguides)',
+    summary:
+      'Element edges align with flow and wave propagation, minimizing numerical diffusion. Delivers top accuracy with the fewest elements, but automatic generation on complex 3D CAD is labor-intensive.',
+  },
+  tri: {
+    label: 'Unstructured Triangular Mesh (Tri / Tet)',
+    badge: 'Versatile for Complex CAD',
+    elemCountRel: '2.2×–4.0×',
+    minQuality: '0.72 (Good)',
+    condNumber: '1.8×',
+    numDiffusion: 'Moderate (skewed-edge false diffusion)',
+    wallShearErr: '6.8% (Under-resolved walls)',
+    cadFlexibility: 'Very High (fully auto for any 3D CAD)',
+    summary:
+      'Default mesh type that auto-generates rapidly for arbitrary complex reactors and microwave cavities. However, matching quad/hex accuracy requires 2–4× as many elements.',
+  },
+  prism: {
+    label: 'Boundary-Layer Prisms + Interior Triangles (Hybrid)',
+    badge: 'COMSOL CFD Standard',
+    elemCountRel: '1.4×',
+    minQuality: '0.78 (Wall-orthogonal)',
+    condNumber: '1.3×',
+    numDiffusion: 'Minimal (wall) + Moderate (core)',
+    wallShearErr: '0.9% (Achieves y⁺ ≈ 1)',
+    cadFlexibility: 'High (complex CAD + accurate walls)',
+    summary:
+      'Stacks thin quad/prism inflation layers right against walls while automatically filling the interior with triangles/tetrahedra. The industry standard balancing CAD flexibility and wall accuracy.',
+  },
+  skewed_tri: {
+    label: 'Highly Skewed / Sliver Triangles (Skewed)',
+    badge: '⚠ Numerical Degradation',
+    elemCountRel: '2.5×',
+    minQuality: '0.09 (Danger < 0.1)',
+    condNumber: '18×–100× (Degraded)',
+    numDiffusion: 'Severe (spurious spikes)',
+    wallShearErr: '34.5% (Divergence risk)',
+    cadFlexibility: 'Prone to appear in narrow gaps & sharp corners',
+    summary:
+      'When sliver elements with minimum angle < 10° appear, the reference Jacobian degrades and the stiffness matrix condition number κ(K) spikes, causing spurious stress peaks or solver divergence.',
+  },
+};
+
+const MeshShapePreviewSVG: React.FC<{ shape: MeshShapeId; isEn: boolean }> = ({ shape, isEn }) => {
   const W = 250;
   const H = 120;
   if (shape === 'quad') {
@@ -100,7 +165,9 @@ const MeshShapePreviewSVG: React.FC<{ shape: MeshShapeId }> = ({ shape }) => {
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
         <rect x={10} y={12} width={W - 20} height={H - 24} fill="rgba(14,165,233,0.1)" />
         {lines}
-        <text x={W / 2} y={H - 2} fontSize={9} fill="#64748b" textAnchor="middle">整列した直交四角形（数値拡散最小）</text>
+        <text x={W / 2} y={H - 2} fontSize={9} fill="#64748b" textAnchor="middle">
+          {isEn ? 'Aligned orthogonal quads (minimal numerical diffusion)' : '整列した直交四角形（数値拡散最小）'}
+        </text>
       </svg>
     );
   }
@@ -145,7 +212,9 @@ const MeshShapePreviewSVG: React.FC<{ shape: MeshShapeId }> = ({ shape }) => {
     return (
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
         {elems}
-        <text x={W / 2} y={H - 2} fontSize={9} fill="#64748b" textAnchor="middle">非構造三角形（複雑形状に自動適合）</text>
+        <text x={W / 2} y={H - 2} fontSize={9} fill="#64748b" textAnchor="middle">
+          {isEn ? 'Unstructured triangles (auto-fits complex geometry)' : '非構造三角形（複雑形状に自動適合）'}
+        </text>
       </svg>
     );
   }
@@ -176,7 +245,9 @@ const MeshShapePreviewSVG: React.FC<{ shape: MeshShapeId }> = ({ shape }) => {
     return (
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
         {elems}
-        <text x={W / 2} y={H - 2} fontSize={9} fill="#10b981" fontWeight={700} textAnchor="middle">上下壁面：境界層プリズム（緑）＋内部三角形</text>
+        <text x={W / 2} y={H - 2} fontSize={9} fill="#10b981" fontWeight={700} textAnchor="middle">
+          {isEn ? 'Walls: boundary-layer prisms (green) + interior triangles' : '上下壁面：境界層プリズム（緑）＋内部三角形'}
+        </text>
       </svg>
     );
   }
@@ -208,7 +279,9 @@ const MeshShapePreviewSVG: React.FC<{ shape: MeshShapeId }> = ({ shape }) => {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
       {elems}
-      <text x={W / 2} y={H - 2} fontSize={9} fill="#e11d48" fontWeight={700} textAnchor="middle">赤：極端に潰れた高歪度要素（条件数悪化）</text>
+      <text x={W / 2} y={H - 2} fontSize={9} fill="#e11d48" fontWeight={700} textAnchor="middle">
+        {isEn ? 'Red: severely skewed sliver elements (ill-conditioned)' : '赤：極端に潰れた高歪度要素（条件数悪化）'}
+      </text>
     </svg>
   );
 };
@@ -250,7 +323,48 @@ const SCENARIO_INFO: Record<
   },
 };
 
+const SCENARIO_INFO_EN: Record<
+  FEMMeshScenario,
+  {
+    label: string;
+    shortDesc: string;
+    xLabel: string;
+    yLabel: string;
+    gradMetricLabel: string;
+    gradedLabel: string;
+  }
+> = {
+  microwave: {
+    label: '① Microwave Standing Wave in Water (λ/8 Resolution)',
+    shortDesc:
+      "High permittivity (water ε' = 78) shortens wavelength to 1.38 cm. Experience coarse-mesh numerical dispersion (phase lag) and the power of P2 elements.",
+    xLabel: 'Depth in Medium x (0 → 3.5 cm)',
+    yLabel: 'Electric Field Re(E)',
+    gradMetricLabel: 'Heating ∫|E|² Error',
+    gradedLabel: 'Adaptive Graded Mesh',
+  },
+  cfd: {
+    label: '② CFD Wall Boundary Layer (Uniform vs. Boundary-Layer Mesh)',
+    shortDesc:
+      'Advection-dominated (high-Pe) flow forms a steep boundary layer near the wall (x = 1). Compare sawtooth wiggles on a coarse uniform mesh vs. wall-clustered refinement.',
+    xLabel: 'Cross-Channel Coordinate y/H (Right = Wall Boundary Layer)',
+    yLabel: 'Dimensionless Velocity / Conc. u',
+    gradMetricLabel: 'Wall Gradient (Shear / Flux) Error',
+    gradedLabel: 'Wall Boundary-Layer Mesh (Right-Clustered)',
+  },
+  singularity: {
+    label: '③ Singularity & Stress Concentration (Electrode Edge / Notch)',
+    shortDesc:
+      'A sharp gradient singularity sits at the left end (x = 0). Experience the trap where global L₂ error looks small while peak stress/flux is severely underestimated.',
+    xLabel: 'Distance x from Singularity (Electrode Edge / Notch)',
+    yLabel: 'Potential / Displacement u(x)',
+    gradMetricLabel: 'Peak Stress / Flux Error',
+    gradedLabel: 'Local Singularity Refinement (Left-Clustered)',
+  },
+};
+
 export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [scenario, setScenario] = useState<FEMMeshScenario>('cfd');
   const [selectedShape, setSelectedShape] = useState<MeshShapeId>('prism');
   const [numElements, setNumElements] = useState<number>(10);
@@ -276,7 +390,43 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
     [scenario, numElements, order, distribution, permittivity, peclet, supg, gradingStrength]
   );
 
-  const info = SCENARIO_INFO[scenario];
+  const scenarioInfoMap = isEn ? SCENARIO_INFO_EN : SCENARIO_INFO;
+  const info = scenarioInfoMap[scenario];
+
+  const diagnosisText = useMemo(() => {
+    if (!isEn) return result.diagnosis;
+    if (scenario === 'microwave') {
+      const epw = result.elementsPerWavelength ?? 0;
+      if (epw < 6) {
+        return `Resolution per wavelength is only ${epw.toFixed(1)} (recommended ≥ 8), causing numerical dispersion phase lag and heating error (${result.peakGradientErrorPct.toFixed(1)}%). Increase element count or switch to quadratic (P2) elements.`;
+      }
+      if (result.l2ErrorPct < 1.5) {
+        return `Wavelength resolution ${epw.toFixed(1)} (λ_m/${epw.toFixed(0)}) meets the guideline; both standing wave and absorbed power match the exact solution within ${result.l2ErrorPct.toFixed(2)}% error.`;
+      }
+      return `The waveform is captured reasonably well, ${
+        distribution === 'skewed'
+          ? 'but degraded element quality (skewness) increases numerical error.'
+          : 'and upgrading to P2 elements or refining the mesh reduces error by another order of magnitude.'
+      }`;
+    }
+    if (scenario === 'cfd') {
+      const peH = result.maxCellPeclet ?? 0;
+      if (peH > 1 && !supg && distribution === 'uniform') {
+        return `Cell Péclet number Pe_h = ${peH.toFixed(2)} > 1 causes unphysical sawtooth oscillations (wiggles) and ${result.peakGradientErrorPct.toFixed(1)}% wall shear error on a uniform Galerkin mesh! Switch to a boundary-layer mesh or enable SUPG.`;
+      }
+      if (distribution === 'graded') {
+        return `With the exact same element count (N = ${numElements}), clustering elements in the wall boundary layer eliminates wiggles and cuts wall-gradient error to ${result.peakGradientErrorPct.toFixed(2)}%.`;
+      }
+      return `Oscillations are suppressed by SUPG stabilization or sufficient refinement (L₂ error ${result.l2ErrorPct.toFixed(2)}%).`;
+    }
+    if (distribution === 'graded' && result.peakGradientErrorPct < 5) {
+      return `Local refinement near the singularity (x = 0) reduces peak stress/flux error to ${result.peakGradientErrorPct.toFixed(2)}% with few DOFs (DOF = ${result.dof}) — the same principle as Dickinson (2014) r_e/100 refinement.`;
+    }
+    if (result.peakGradientErrorPct > 15) {
+      return `Even though global L₂ error looks small (${result.l2ErrorPct.toFixed(2)}%), the peak singularity gradient (stress concentration / electrode flux) is underestimated by ${result.peakGradientErrorPct.toFixed(1)}%! Try switching to local singularity refinement.`;
+    }
+    return `Higher-order elements or mesh refinement accurately tracks the steep gradient near the singularity (peak gradient error ${result.peakGradientErrorPct.toFixed(2)}%).`;
+  }, [isEn, result, scenario, distribution, supg, numElements]);
 
   // Plot geometry for main solution curve
   const W = 540;
@@ -335,10 +485,15 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <h2 style={{ margin: 0, fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Grid3x3 size={20} className="text-accent" /> FEM メッシュ比較・収束体験ラボ（実時間 Galerkin FEM ソルバー）
+            <Grid3x3 size={20} className="text-accent" />{' '}
+            {t('FEM メッシュ比較・収束体験ラボ（実時間 Galerkin FEM ソルバー）', 'FEM Mesh Comparison & Convergence Lab (Real-Time Galerkin FEM Solver)')}
           </h2>
           <span className="badge badge-beginner">
-            {level === 'beginner' ? '入門モード' : level === 'intermediate' ? '基礎モード' : '発展モード（SUPG・Grading対応）'}
+            {level === 'beginner'
+              ? t('入門モード', 'Beginner Mode')
+              : level === 'intermediate'
+              ? t('基礎モード', 'Intermediate Mode')
+              : t('発展モード（SUPG・Grading対応）', 'Advanced Mode (SUPG & Grading)')}
           </span>
         </div>
 
@@ -356,7 +511,7 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
                 setNumElements(sc === 'microwave' ? 8 : 10);
               }}
             >
-              {SCENARIO_INFO[sc].label}
+              {scenarioInfoMap[sc].label}
             </button>
           ))}
         </div>
@@ -368,7 +523,7 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
         {/* One-click comparison presets */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span className="text-muted" style={{ fontSize: '0.76rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <Sparkles size={13} /> 1 クリック比較プリセット：
+            <Sparkles size={13} /> {t('1 クリック比較プリセット：', '1-Click Comparison Presets:')}
           </span>
           <button
             type="button"
@@ -380,7 +535,7 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
               setSupg(false);
             }}
           >
-            ❌ 粗い一様 P1（破綻/誤差大）
+            {t('❌ 粗い一様 P1（破綻/誤差大）', '❌ Coarse Uniform P1 (Unstable / High Error)')}
           </button>
           <button
             type="button"
@@ -393,7 +548,7 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
               setSupg(false);
             }}
           >
-            ✅ {info.gradedLabel}（同 N=10！）
+            ✅ {info.gradedLabel}{t('（同 N=10！）', ' (Same N = 10!)')}
           </button>
           <button
             type="button"
@@ -405,7 +560,7 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
               setSupg(false);
             }}
           >
-            🚀 2 次要素 P2 高精度
+            {t('🚀 2 次要素 P2 高精度', '🚀 Quadratic P2 High Accuracy')}
           </button>
           <button
             type="button"
@@ -417,7 +572,7 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
               setSupg(false);
             }}
           >
-            ⚠ 低品質・歪み劣化メッシュ
+            {t('⚠ 低品質・歪み劣化メッシュ', '⚠ Low-Quality Skewed Mesh')}
           </button>
         </div>
       </div>
@@ -426,12 +581,14 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
       <div className="lab-grid">
         {/* Controls Column */}
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <h3 style={{ margin: 0, fontSize: '0.96rem' }}>メッシュ ＆ 物理パラメータ</h3>
+          <h3 style={{ margin: 0, fontSize: '0.96rem' }}>{t('メッシュ ＆ 物理パラメータ', 'Mesh & Physics Parameters')}</h3>
 
           <div className="control-group">
             <label className="control-label">
-              <span>要素数 N（分割数）</span>
-              <span className="mono">{numElements} 要素（DOF = {result.dof}）</span>
+              <span>{t('要素数 N（分割数）', 'Number of Elements N')}</span>
+              <span className="mono">
+                {numElements} {t('要素', 'elems')}{t('（', ' (')}DOF = {result.dof}{t('）', ')')}
+              </span>
             </label>
             <input
               type="range"
@@ -445,8 +602,10 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
 
           <div className="control-group">
             <label className="control-label">
-              <span>要素次数（基底関数）</span>
-              <span className="mono">{order === 1 ? 'P1（1次・線形）' : 'P2（2次・放物線）'}</span>
+              <span>{t('要素次数（基底関数）', 'Element Order (Basis Functions)')}</span>
+              <span className="mono">
+                {order === 1 ? t('P1（1次・線形）', 'P1 (Linear)') : t('P2（2次・放物線）', 'P2 (Quadratic)')}
+              </span>
             </label>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
@@ -455,7 +614,7 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
                 style={{ flex: 1 }}
                 onClick={() => setOrder(1)}
               >
-                1 次要素 (P1)
+                {t('1 次要素 (P1)', 'Linear (P1)')}
               </button>
               <button
                 type="button"
@@ -463,21 +622,21 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
                 style={{ flex: 1 }}
                 onClick={() => setOrder(2)}
               >
-                2 次要素 (P2)
+                {t('2 次要素 (P2)', 'Quadratic (P2)')}
               </button>
             </div>
           </div>
 
           <div className="control-group">
             <label className="control-label">
-              <span>メッシュ分布・品質タイプ</span>
+              <span>{t('メッシュ分布・品質タイプ', 'Mesh Distribution & Quality')}</span>
             </label>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {(
                 [
-                  { id: 'uniform', label: '一様メッシュ（等間隔）' },
+                  { id: 'uniform', label: t('一様メッシュ（等間隔）', 'Uniform Mesh (Equal Spacing)') },
                   { id: 'graded', label: info.gradedLabel },
-                  { id: 'skewed', label: '歪み劣化メッシュ（大小交互・低品質）' },
+                  { id: 'skewed', label: t('歪み劣化メッシュ（大小交互・低品質）', 'Skewed Mesh (Alternating Aspect · Poor Quality)') },
                 ] as { id: FEMMeshDist; label: string }[]
               ).map((d) => (
                 <button
@@ -496,16 +655,16 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
           {level !== 'beginner' && scenario === 'microwave' && (
             <div className="control-group">
               <label className="control-label">
-                <span>媒質の比誘電率 ε&apos;（波長短縮）</span>
+                <span>{t("媒質の比誘電率 ε'（波長短縮）", "Medium Permittivity ε' (Wavelength Shortening)")}</span>
                 <span className="mono">
-                  ε&apos; = {permittivity}（λ_m ≈ {(12.24 / Math.sqrt(permittivity)).toFixed(2)} cm）
+                  ε&apos; = {permittivity}{t('（', ' (')}λ_m ≈ {(12.24 / Math.sqrt(permittivity)).toFixed(2)} cm{t('）', ')')}
                 </span>
               </label>
               <div style={{ display: 'flex', gap: 6, marginBottom: 4 }}>
                 {[
-                  { v: 1, label: '空気 (1)' },
-                  { v: 9, label: 'エタノール (9)' },
-                  { v: 78, label: '純水 (78)' },
+                  { v: 1, label: t('空気 (1)', 'Air (1)') },
+                  { v: 9, label: t('エタノール (9)', 'Ethanol (9)') },
+                  { v: 78, label: t('純水 (78)', 'Water (78)') },
                 ].map((m) => (
                   <button
                     key={m.v}
@@ -532,7 +691,7 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
           {level !== 'beginner' && scenario === 'cfd' && (
             <div className="control-group">
               <label className="control-label">
-                <span>ペクレ数 Pe（移流の強さ）</span>
+                <span>{t('ペクレ数 Pe（移流の強さ）', 'Péclet Number Pe (Advection Strength)')}</span>
                 <span className="mono">Pe = {peclet}</span>
               </label>
               <input
@@ -549,7 +708,7 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
           {level === 'advanced' && distribution === 'graded' && (
             <div className="control-group">
               <label className="control-label">
-                <span>局所細分化の集中度（Grading 指数）</span>
+                <span>{t('局所細分化の集中度（Grading 指数）', 'Local Clustering Strength (Grading Exponent)')}</span>
                 <span className="mono">{gradingStrength.toFixed(1)}</span>
               </label>
               <input
@@ -579,7 +738,15 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
             >
               <input type="checkbox" checked={supg} onChange={(e) => setSupg(e.target.checked)} />
               <span>
-                <strong>SUPG 流線風上安定化</strong>を有効化（一様粗メッシュでも振動抑制）
+                {isEn ? (
+                  <>
+                    Enable <strong>SUPG Streamline-Upwind Stabilization</strong> (suppresses wiggles even on coarse uniform mesh)
+                  </>
+                ) : (
+                  <>
+                    <strong>SUPG 流線風上安定化</strong>を有効化（一様粗メッシュでも振動抑制）
+                  </>
+                )}
               </span>
             </label>
           )}
@@ -591,9 +758,9 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, marginBottom: 4 }}>
               {isAccurate ? <CheckCircle2 size={15} /> : <AlertTriangle size={15} />}
-              メッシュ診断（リアルタイム）
+              {t('メッシュ診断（リアルタイム）', 'Real-Time Mesh Diagnosis')}
             </div>
-            {result.diagnosis}
+            {diagnosisText}
           </div>
         </div>
 
@@ -602,7 +769,7 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
           {/* KPI Telemetry Strip */}
           <div className="metrics-grid">
             <div className="metric-box">
-              <div className="metric-label">全体 L₂ 誤差</div>
+              <div className="metric-label">{t('全体 L₂ 誤差', 'Global L₂ Error')}</div>
               <div
                 className="metric-value mono"
                 style={{ color: result.l2ErrorPct < 2 ? 'var(--emerald)' : result.l2ErrorPct < 8 ? 'var(--amber)' : 'var(--rose)' }}
@@ -629,10 +796,10 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
             <div className="metric-box">
               <div className="metric-label">
                 {scenario === 'microwave'
-                  ? '波長あたり解像度'
+                  ? t('波長あたり解像度', 'Resolution / λ_m')
                   : scenario === 'cfd'
-                  ? '最大セル Pe_h'
-                  : '最小要素品質'}
+                  ? t('最大セル Pe_h', 'Max Cell Pe_h')
+                  : t('最小要素品質', 'Min Element Quality')}
               </div>
               <div className="metric-value mono">
                 {scenario === 'microwave'
@@ -643,7 +810,7 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-label">GCI / 3D 換算負荷</div>
+              <div className="metric-label">{t('GCI / 3D 換算負荷', 'GCI / Est. 3D RAM')}</div>
               <div className="metric-value mono" style={{ fontSize: '0.88rem' }}>
                 {result.gciEstimatePct.toFixed(1)}% · {result.est3DMemoryMB} MB
               </div>
@@ -653,10 +820,12 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
           {/* Visual Mesh Strip + Solution Curve */}
           <div className="card" style={{ padding: '14px 16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
-              <strong style={{ fontSize: '0.9rem' }}>① メッシュ分割構造 ＆ 解析解 vs FEM 数値解</strong>
+              <strong style={{ fontSize: '0.9rem' }}>
+                {t('① メッシュ分割構造 ＆ 解析解 vs FEM 数値解', '① Mesh Partition & Exact vs. FEM Solution')}
+              </strong>
               <div style={{ display: 'flex', gap: 12, fontSize: '0.75rem' }}>
-                <span style={{ color: '#94a3b8' }}>--- 厳密解析解</span>
-                <span style={{ color: '#0ea5e9', fontWeight: 700 }}>━ FEM 数値解（● 節点）</span>
+                <span style={{ color: '#94a3b8' }}>{t('--- 厳密解析解', '--- Exact Solution')}</span>
+                <span style={{ color: '#0ea5e9', fontWeight: 700 }}>{t('━ FEM 数値解（● 節点）', '━ FEM Solution (● Nodes)')}</span>
               </div>
             </div>
 
@@ -665,7 +834,7 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
               viewBox={`0 0 ${W} 42`}
               style={{ width: '100%', height: 'auto', display: 'block', marginBottom: 4 }}
               role="img"
-              aria-label="有限要素メッシュの分割パターン"
+              aria-label={t('有限要素メッシュの分割パターン', 'Finite element mesh partition pattern')}
             >
               <rect x={padL} y={6} width={innerW} height={26} rx={4} fill="rgba(14,165,233,0.12)" stroke="#38bdf8" strokeWidth={1.2} />
               {result.elementBounds.map((bx, i) => {
@@ -770,11 +939,13 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
           {/* Log-Log Mesh Convergence Curve */}
           <div className="card" style={{ padding: '14px 16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
-              <strong style={{ fontSize: '0.88rem' }}>② メッシュ独立性収束曲線（対数軸：L₂ 誤差 vs 要素数 N）</strong>
+              <strong style={{ fontSize: '0.88rem' }}>
+                {t('② メッシュ独立性収束曲線（対数軸：L₂ 誤差 vs 要素数 N）', '② Mesh-Independence Convergence Curve (Log-Log: L₂ Error vs. Elements N)')}
+              </strong>
               <div style={{ display: 'flex', gap: 10, fontSize: '0.73rem', flexWrap: 'wrap' }}>
-                <span style={{ color: '#f59e0b', fontWeight: 700 }}>━ P1 一様</span>
-                <span style={{ color: '#8b5cf6', fontWeight: 700 }}>━ P2 一様</span>
-                <span style={{ color: '#10b981', fontWeight: 700 }}>━ 局所細分化</span>
+                <span style={{ color: '#f59e0b', fontWeight: 700 }}>{t('━ P1 一様', '━ P1 Uniform')}</span>
+                <span style={{ color: '#8b5cf6', fontWeight: 700 }}>{t('━ P2 一様', '━ P2 Uniform')}</span>
+                <span style={{ color: '#10b981', fontWeight: 700 }}>{t('━ 局所細分化', '━ Graded Refinement')}</span>
               </div>
             </div>
 
@@ -793,7 +964,7 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
               })}
               {/* 1% engineering threshold label */}
               <text x={CW - cPadR - 4} y={mapCY(1) - 3} fontSize={8.5} fill="#10b981" textAnchor="end" fontWeight={700}>
-                実務合格ライン (1%)
+                {t('実務合格ライン (1%)', 'Engineering Target (1%)')}
               </text>
 
               {[6, 10, 16, 24, 36].map((nv) => (
@@ -824,9 +995,15 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <h3 style={{ margin: 0, fontSize: '1.02rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Grid3x3 size={18} className="text-accent" /> ③ メッシュ形状の直接比較（四角形構造 vs 三角形非構造 vs 境界層プリズム vs 歪み劣化）
+            <Grid3x3 size={18} className="text-accent" />{' '}
+            {t(
+              '③ メッシュ形状の直接比較（四角形構造 vs 三角形非構造 vs 境界層プリズム vs 歪み劣化）',
+              '③ Direct Mesh-Shape Comparison (Structured Quad vs. Unstructured Tri vs. Boundary-Layer Prism vs. Skewed)'
+            )}
           </h3>
-          <span className="badge badge-intermediate">2D / 3D 要素形状と精度・条件数の違い</span>
+          <span className="badge badge-intermediate">
+            {t('2D / 3D 要素形状と精度・条件数の違い', '2D / 3D Element Shapes: Accuracy & Conditioning')}
+          </span>
         </div>
 
         <div
@@ -838,6 +1015,7 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
         >
           {MESH_SHAPES.map((sh) => {
             const active = selectedShape === sh.id;
+            const loc = isEn ? MESH_SHAPES_EN[sh.id] : sh;
             return (
               <button
                 key={sh.id}
@@ -860,17 +1038,17 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
-                  <strong style={{ fontSize: '0.82rem' }}>{sh.label}</strong>
+                  <strong style={{ fontSize: '0.82rem' }}>{loc.label}</strong>
                   <span
                     className={`badge ${sh.id === 'skewed_tri' ? 'badge-rose' : sh.id === 'prism' ? 'badge-beginner' : 'badge-intermediate'}`}
                     style={{ fontSize: '0.66rem' }}
                   >
-                    {sh.badge}
+                    {loc.badge}
                   </span>
                 </div>
-                <MeshShapePreviewSVG shape={sh.id} />
+                <MeshShapePreviewSVG shape={sh.id} isEn={isEn} />
                 <div className="text-secondary" style={{ fontSize: '0.75rem', lineHeight: 1.45 }}>
-                  {sh.summary}
+                  {loc.summary}
                 </div>
               </button>
             );
@@ -881,34 +1059,37 @@ export const FEMMeshComparisonLab: React.FC<FEMMeshComparisonLabProps> = ({ leve
           <table className="styled-table">
             <thead>
               <tr>
-                <th>メッシュ形状</th>
-                <th>同精度の要素数比</th>
-                <th>最小要素品質</th>
-                <th>条件数 κ(K) 比</th>
-                <th>数値拡散</th>
-                <th>壁面せん断誤差目安</th>
-                <th>複雑 CAD 適性</th>
+                <th>{t('メッシュ形状', 'Mesh Shape')}</th>
+                <th>{t('同精度の要素数比', 'Rel. Elem. Count')}</th>
+                <th>{t('最小要素品質', 'Min Quality')}</th>
+                <th>{t('条件数 κ(K) 比', 'Cond. κ(K) Ratio')}</th>
+                <th>{t('数値拡散', 'Numerical Diffusion')}</th>
+                <th>{t('壁面せん断誤差目安', 'Typ. Wall Shear Err')}</th>
+                <th>{t('複雑 CAD 適性', 'Complex CAD Fit')}</th>
               </tr>
             </thead>
             <tbody>
-              {MESH_SHAPES.map((sh) => (
-                <tr
-                  key={sh.id}
-                  style={
-                    selectedShape === sh.id
-                      ? { background: 'rgba(14,165,233,0.1)', fontWeight: 700 }
-                      : undefined
-                  }
-                >
-                  <td>{sh.label}</td>
-                  <td className="mono">{sh.elemCountRel}</td>
-                  <td className="mono">{sh.minQuality}</td>
-                  <td className="mono">{sh.condNumber}</td>
-                  <td>{sh.numDiffusion}</td>
-                  <td className="mono">{sh.wallShearErr}</td>
-                  <td>{sh.cadFlexibility}</td>
-                </tr>
-              ))}
+              {MESH_SHAPES.map((sh) => {
+                const loc = isEn ? MESH_SHAPES_EN[sh.id] : sh;
+                return (
+                  <tr
+                    key={sh.id}
+                    style={
+                      selectedShape === sh.id
+                        ? { background: 'rgba(14,165,233,0.1)', fontWeight: 700 }
+                        : undefined
+                    }
+                  >
+                    <td>{loc.label}</td>
+                    <td className="mono">{loc.elemCountRel}</td>
+                    <td className="mono">{loc.minQuality}</td>
+                    <td className="mono">{loc.condNumber}</td>
+                    <td>{loc.numDiffusion}</td>
+                    <td className="mono">{loc.wallShearErr}</td>
+                    <td>{loc.cadFlexibility}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

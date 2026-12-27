@@ -10,23 +10,28 @@ import {
   runClassifierBattle,
 } from '../simulators/mlModelsEngine';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const MODEL_META: {
   id: ClfModelType;
   label: string;
+  labelEn: string;
   short: string;
+  shortEn: string;
   tag: string;
+  tagEn: string;
   shapeHint: string;
+  shapeHintEn: string;
   color: string;
 }[] = [
-  { id: 'svm', label: 'SVM (RBFカーネル)', short: 'SVM', tag: 'マージン最大化', shapeHint: '滑らか曲線＋余白帯', color: '#38bdf8' },
-  { id: 'gp', label: 'ガウス過程 (GP)', short: 'GP', tag: '不確実性・ベイズ', shapeHint: '外挿で50%へ戻る曲面', color: '#a855f7' },
-  { id: 'knn', label: 'k 近傍法 (k-NN)', short: 'k-NN', tag: '局所多数決', shapeHint: '近傍点の多数決境界', color: '#f59e0b' },
-  { id: 'rf', label: 'ランダムフォレスト', short: 'RF', tag: 'バギング', shapeHint: '階段の平均化境界', color: '#10b981' },
-  { id: 'gbdt', label: '勾配ブースティング (GBDT)', short: 'GBDT', tag: 'ブースティング', shapeHint: '残差修正の精密階段', color: '#14b8a6' },
-  { id: 'mlp', label: 'ニューラルネット (MLP)', short: 'MLP', tag: '誤差逆伝播', shapeHint: '滑らか非線形曲面', color: '#ec4899' },
-  { id: 'tree', label: '単一決定木', short: '決定木', tag: '軸平行分割', shapeHint: '縦・横の直角階段', color: '#fb7185' },
-  { id: 'linear', label: '線形モデル', short: '線形', tag: '直線分離', shapeHint: '定規で引いた1本の直線', color: '#94a3b8' },
+  { id: 'svm', label: 'SVM (RBFカーネル)', labelEn: 'SVM (RBF Kernel)', short: 'SVM', shortEn: 'SVM', tag: 'マージン最大化', tagEn: 'Max-Margin', shapeHint: '滑らか曲線＋余白帯', shapeHintEn: 'Smooth curve + margin band', color: '#38bdf8' },
+  { id: 'gp', label: 'ガウス過程 (GP)', labelEn: 'Gaussian Process (GP)', short: 'GP', shortEn: 'GP', tag: '不確実性・ベイズ', tagEn: 'Uncertainty · Bayes', shapeHint: '外挿で50%へ戻る曲面', shapeHintEn: 'Reverts to 50% on extrap.', color: '#a855f7' },
+  { id: 'knn', label: 'k 近傍法 (k-NN)', labelEn: 'k-Nearest Neighbors (k-NN)', short: 'k-NN', shortEn: 'k-NN', tag: '局所多数決', tagEn: 'Local Majority', shapeHint: '近傍点の多数決境界', shapeHintEn: 'Local neighbor vote', color: '#f59e0b' },
+  { id: 'rf', label: 'ランダムフォレスト', labelEn: 'Random Forest', short: 'RF', shortEn: 'RF', tag: 'バギング', tagEn: 'Bagging', shapeHint: '階段の平均化境界', shapeHintEn: 'Averaged step boundary', color: '#10b981' },
+  { id: 'gbdt', label: '勾配ブースティング (GBDT)', labelEn: 'Gradient Boosting (GBDT)', short: 'GBDT', shortEn: 'GBDT', tag: 'ブースティング', tagEn: 'Boosting', shapeHint: '残差修正の精密階段', shapeHintEn: 'Residual-refined steps', color: '#14b8a6' },
+  { id: 'mlp', label: 'ニューラルネット (MLP)', labelEn: 'Neural Network (MLP)', short: 'MLP', shortEn: 'MLP', tag: '誤差逆伝播', tagEn: 'Backprop', shapeHint: '滑らか非線形曲面', shapeHintEn: 'Smooth nonlinear surface', color: '#ec4899' },
+  { id: 'tree', label: '単一決定木', labelEn: 'Single Decision Tree', short: '決定木', shortEn: 'Tree', tag: '軸平行分割', tagEn: 'Axis-Aligned Splits', shapeHint: '縦・横の直角階段', shapeHintEn: 'Orthogonal step splits', color: '#fb7185' },
+  { id: 'linear', label: '線形モデル', labelEn: 'Linear Model', short: '線形', shortEn: 'Linear', tag: '直線分離', tagEn: 'Linear Separation', shapeHint: '定規で引いた1本の直線', shapeHintEn: 'Single straight line', color: '#94a3b8' },
 ];
 
 type BattleViewMode = 'vs' | 'gallery' | 'single';
@@ -56,11 +61,18 @@ function describeProbeReason(
   result: ClfRunResult,
   train: ClfPoint[],
   probe: ProbePos,
-  knnK: number
+  knnK: number,
+  isEn: boolean
 ): { probPct: number; verdict: string; detail: string } {
   const p = result.predictFn(probe.x1, probe.x2);
   const probPct = Math.round(p * 100);
-  const verdict = p >= 0.5 ? `活性 (赤) ${probPct}%` : `不活性 (青) ${100 - probPct}%`;
+  const verdict = isEn
+    ? p >= 0.5
+      ? `Active (Red) ${probPct}%`
+      : `Inactive (Blue) ${100 - probPct}%`
+    : p >= 0.5
+    ? `活性 (赤) ${probPct}%`
+    : `不活性 (青) ${100 - probPct}%`;
 
   if (model === 'knn') {
     const nn = getKNearest(train, probe.x1, probe.x2, knnK);
@@ -69,7 +81,9 @@ function describeProbeReason(
     return {
       probPct,
       verdict,
-      detail: `最も近い k=${nn.length} 点（白破線）のうち 赤 ${reds} 点 vs 青 ${blues} 点 の多数決で判定。`,
+      detail: isEn
+        ? `Majority vote among the k=${nn.length} nearest points (dashed lines): ${reds} Red vs ${blues} Blue.`
+        : `最も近い k=${nn.length} 点（白破線）のうち 赤 ${reds} 点 vs 青 ${blues} 点 の多数決で判定。`,
     };
   }
   if (model === 'svm') {
@@ -78,9 +92,13 @@ function describeProbeReason(
     return {
       probPct,
       verdict,
-      detail: `決定関数 f(x) = ${f >= 0 ? '+' : ''}${f.toFixed(2)}（${
-        inMargin ? 'マージン帯 |f|≤1 の内側：境界付近で慎重判定' : 'マージン外：余裕を持って分離'
-      }）。`,
+      detail: isEn
+        ? `Decision function f(x) = ${f >= 0 ? '+' : ''}${f.toFixed(2)} (${
+            inMargin ? 'inside margin band |f|≤1: cautious near boundary' : 'outside margin: separated with clearance'
+          }).`
+        : `決定関数 f(x) = ${f >= 0 ? '+' : ''}${f.toFixed(2)}（${
+            inMargin ? 'マージン帯 |f|≤1 の内側：境界付近で慎重判定' : 'マージン外：余裕を持って分離'
+          }）。`,
     };
   }
   if (model === 'gp') {
@@ -89,44 +107,97 @@ function describeProbeReason(
     return {
       probPct,
       verdict,
-      detail: `事後標準偏差 σ(x) = ${std.toFixed(2)}（${
-        highUnc ? 'データ希薄な外挿域のため不確実性が高く P→50% に戻る' : '近傍データに支えられ高確信'
-      }）。`,
+      detail: isEn
+        ? `Posterior std σ(x) = ${std.toFixed(2)} (${
+            highUnc ? 'sparse extrapolation zone: high uncertainty pulls P→50%' : 'supported by nearby data: high confidence'
+          }).`
+        : `事後標準偏差 σ(x) = ${std.toFixed(2)}（${
+            highUnc ? 'データ希薄な外挿域のため不確実性が高く P→50% に戻る' : '近傍データに支えられ高確信'
+          }）。`,
     };
   }
   if (model === 'tree') {
+    const rawRule = result.treeRuleFn ? result.treeRuleFn(probe.x1, probe.x2) : '';
+    const detail = isEn
+      ? rawRule
+        ? rawRule
+            .replace('分岐ルール：', 'Split rule: ')
+            .replace('（葉の活性率 ', ' (leaf activity ')
+            .replace('単一葉ノード（活性率 ', 'Single leaf node (activity ')
+            .replace('%）', '%)')
+        : 'Classified via axis-aligned conditional splits.'
+      : rawRule || '軸平行な条件分岐で分類。';
     return {
       probPct,
       verdict,
-      detail: result.treeRuleFn ? result.treeRuleFn(probe.x1, probe.x2) : '軸平行な条件分岐で分類。',
+      detail,
     };
   }
   if (model === 'linear') {
     return {
       probPct,
       verdict,
-      detail: '1本の直線境界からの符号付き距離（w₁x₁ + w₂x₂ + b）のみで判定（曲がった分布には追従不可）。',
+      detail: isEn
+        ? 'Decided solely by signed distance to one straight line (w₁x₁ + w₂x₂ + b); cannot follow curved distributions.'
+        : '1本の直線境界からの符号付き距離（w₁x₁ + w₂x₂ + b）のみで判定（曲がった分布には追従不可）。',
     };
   }
   if (model === 'rf') {
     return {
       probPct,
       verdict,
-      detail: '多数のランダム決定木（階段境界）の投票平均により、単一決定木の角張りと過学習を緩和。',
+      detail: isEn
+        ? 'Vote average of many randomized decision trees (step boundaries), smoothing jagged splits and reducing overfitting.'
+        : '多数のランダム決定木（階段境界）の投票平均により、単一決定木の角張りと過学習を緩和。',
     };
   }
   if (model === 'gbdt') {
     return {
       probPct,
       verdict,
-      detail: '浅い決定木を逐次足し合わせて前段の誤分類残差を重点修正した確率を出力。',
+      detail: isEn
+        ? 'Outputs probability refined sequentially by adding shallow trees that correct prior misclassification residuals.'
+        : '浅い決定木を逐次足し合わせて前段の誤分類残差を重点修正した確率を出力。',
     };
   }
   return {
     probPct,
     verdict,
-    detail: '隠れ層 tanh ニューロンの重ね合わせにより、滑らかな非線形境界曲面を合成して判定。',
+    detail: isEn
+      ? 'Synthesizes a smooth nonlinear decision surface by superposing hidden-layer tanh neurons.'
+      : '隠れ層 tanh ニューロンの重ね合わせにより、滑らかな非線形境界曲面を合成して判定。',
   };
+}
+
+function getEnglishModelSummary(
+  params: ClfModelParams,
+  trainCount: number,
+  svCount: number
+): string {
+  if (params.model === 'linear') {
+    return 'Fast and highly interpretable via a single straight boundary, but cannot represent nonlinear distributions like concentric circles or moons.';
+  }
+  if (params.model === 'knn') {
+    const kVal = params.knnK ?? 5;
+    return `k-Nearest Neighbors (Cover & Hart, 1967): classifies by majority vote of the k = ${kVal} closest points. k = 1 overfits noise, while larger k yields smoother boundaries.`;
+  }
+  if (params.model === 'gp') {
+    const ell = params.gpLengthScale ?? 0.55;
+    return `Gaussian Process (Rasmussen & Williams, 2006): builds a smooth posterior over functions with RBF length scale ℓ = ${ell.toFixed(2)}. Its hallmark is reverting toward P = 0.5 (high uncertainty) in data-sparse extrapolation regions.`;
+  }
+  if (params.model === 'tree') {
+    return `Builds axis-aligned staircase boundaries (max_depth = ${params.maxDepth}). Excessive depth makes the tree prone to overfitting noise.`;
+  }
+  if (params.model === 'rf') {
+    return `Trains ${params.numTrees} decision trees in parallel on bootstrap samples and averages them (bagging), drastically lowering the variance of a single tree.`;
+  }
+  if (params.model === 'gbdt') {
+    return `Sequentially corrects prior prediction residuals (negative gradients) across ${params.numTrees} boosting rounds, achieving top-tier accuracy on tabular data.`;
+  }
+  if (params.model === 'svm') {
+    return `Maximizes the margin in a high-dimensional RBF feature space. Only ${svCount} "support vectors" (white-ringed points) out of ${trainCount} training samples define the smooth boundary.`;
+  }
+  return `Trains ${params.hiddenUnits} hidden tanh neurons for ${params.epochs} epochs via backpropagation, flexibly composing smooth nonlinear decision surfaces.`;
 }
 
 function drawDecisionCanvas(
@@ -374,6 +445,7 @@ interface MLBattleSimulatorProps {
 }
 
 export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [viewMode, setViewMode] = useState<BattleViewMode>('vs');
   const [datasetType, setDatasetType] = useState<ClfDatasetType>('moons');
   const [noise, setNoise] = useState<number>(0.16);
@@ -466,26 +538,26 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
       <div className="card" style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 11 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <strong style={{ fontSize: '0.92rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Layers size={16} className="text-accent" /> アルゴリズムを切り替えて決定境界の形を比較
+            <Layers size={16} className="text-accent" /> {t('アルゴリズムを切り替えて決定境界の形を比較', 'Switch Algorithms to Compare Decision Boundary Shapes')}
           </strong>
           <div className="preset-row">
             <button
               className={`btn-secondary btn-sm ${viewMode === 'vs' ? 'active-pill' : ''}`}
               onClick={() => setViewMode('vs')}
             >
-              <Swords size={14} /> 2モデル並列 VS 比較
+              <Swords size={14} /> {t('2モデル並列 VS 比較', 'Side-by-Side VS')}
             </button>
             <button
               className={`btn-secondary btn-sm ${viewMode === 'gallery' ? 'active-pill' : ''}`}
               onClick={() => setViewMode('gallery')}
             >
-              <Grid2x2 size={14} /> 全 8 手法ミニ一覧
+              <Grid2x2 size={14} /> {t('全 8 手法ミニ一覧', 'All 8 Gallery')}
             </button>
             <button
               className={`btn-secondary btn-sm ${viewMode === 'single' ? 'active-pill' : ''}`}
               onClick={() => setViewMode('single')}
             >
-              <Search size={14} /> 単体詳しく調整
+              <Search size={14} /> {t('単体詳しく調整', 'Single Tuning')}
             </button>
           </div>
         </div>
@@ -493,7 +565,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
         {/* Dataset selector + Data regeneration */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <div className="preset-row">
-            <span className="text-muted" style={{ fontSize: '0.76rem', fontWeight: 700 }}>データ形状：</span>
+            <span className="text-muted" style={{ fontSize: '0.76rem', fontWeight: 700 }}>{t('データ形状：', 'Dataset:')}</span>
             <button
               className={`btn-secondary btn-sm ${datasetType === 'moons' ? 'active-pill' : ''}`}
               onClick={() => {
@@ -501,7 +573,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                 setExtraPoints([]);
               }}
             >
-              三日月型（複雑非線形）
+              {t('三日月型（複雑非線形）', 'Two Moons (Nonlinear)')}
             </button>
             <button
               className={`btn-secondary btn-sm ${datasetType === 'circles' ? 'active-pill' : ''}`}
@@ -510,7 +582,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                 setExtraPoints([]);
               }}
             >
-              同心円（線形分離不可）
+              {t('同心円（線形分離不可）', 'Concentric Circles (Non-linearly Separable)')}
             </button>
             <button
               className={`btn-secondary btn-sm ${datasetType === 'linear' ? 'active-pill' : ''}`}
@@ -519,13 +591,13 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                 setExtraPoints([]);
               }}
             >
-              線形境界＋ノイズ
+              {t('線形境界＋ノイズ', 'Linear Boundary + Noise')}
             </button>
           </div>
 
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
             <span className="text-muted" style={{ fontSize: '0.75rem' }}>
-              <Crosshair size={13} style={{ verticalAlign: 'middle' }} /> 図上カーソルで判定根拠を連動表示
+              <Crosshair size={13} style={{ verticalAlign: 'middle' }} /> {t('図上カーソルで判定根拠を連動表示', 'Hover plot for synchronized decision probe')}
             </span>
             <button
               className="btn-secondary btn-sm"
@@ -534,7 +606,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                 setExtraPoints([]);
               }}
             >
-              <Shuffle size={13} /> データ再生成
+              <Shuffle size={13} /> {t('データ再生成', 'Regenerate Data')}
             </button>
           </div>
         </div>
@@ -542,18 +614,18 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
         {/* VS Quick Matchup Presets */}
         {viewMode === 'vs' && (
           <div className="preset-row" style={{ paddingTop: 4, borderTop: '1px solid var(--border-color)' }}>
-            <span className="text-muted" style={{ fontSize: '0.75rem', fontWeight: 700 }}>おすすめ対決：</span>
+            <span className="text-muted" style={{ fontSize: '0.75rem', fontWeight: 700 }}>{t('おすすめ対決：', 'Featured Matchups:')}</span>
             <button className="btn-secondary btn-sm" onClick={() => applyVsPreset('svm', 'tree', 'moons')}>
-              SVM (曲線) vs 決定木 (階段)
+              {t('SVM (曲線) vs 決定木 (階段)', 'SVM (Curve) vs Tree (Steps)')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyVsPreset('knn', 'gp', 'circles')}>
-              k-NN (多数決) vs GP (不確実性)
+              {t('k-NN (多数決) vs GP (不確実性)', 'k-NN (Vote) vs GP (Uncertainty)')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyVsPreset('tree', 'rf', 'moons')}>
-              単一決定木 vs RF (バギング効果)
+              {t('単一決定木 vs RF (バギング効果)', 'Single Tree vs RF (Bagging)')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyVsPreset('linear', 'mlp', 'circles')}>
-              線形 (限界) vs MLP (非線形合成)
+              {t('線形 (限界) vs MLP (非線形合成)', 'Linear (Limit) vs MLP (Nonlinear)')}
             </button>
           </div>
         )}
@@ -567,9 +639,9 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                 className={`btn-secondary btn-sm ${params.model === m.id ? 'active-pill' : ''}`}
                 onClick={() => setParams((p) => ({ ...p, model: m.id }))}
               >
-                <span>{m.label}</span>
+                <span>{isEn ? m.labelEn : m.label}</span>
                 <span className="text-muted" style={{ fontSize: '0.68rem' }}>
-                  ({m.shapeHint})
+                  ({isEn ? m.shapeHintEn : m.shapeHint})
                 </span>
               </button>
             ))}
@@ -588,7 +660,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
               ] as const
             ).map(({ side, model, setModel, res }) => {
               const meta = getModelMeta(model);
-              const probeInfo = probe ? describeProbeReason(model, res, trainData, probe, knnK) : null;
+              const probeInfo = probe ? describeProbeReason(model, res, trainData, probe, knnK, isEn) : null;
               return (
                 <div key={side} className="sim-canvas-wrap" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
@@ -600,7 +672,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                     >
                       {MODEL_META.map((m) => (
                         <option key={m.id} value={m.id}>
-                          {m.label}（{m.shapeHint}）
+                          {isEn ? `${m.labelEn} (${m.shapeHintEn})` : `${m.label}（${m.shapeHint}）`}
                         </option>
                       ))}
                     </select>
@@ -620,7 +692,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                           setViewMode('single');
                         }}
                       >
-                        詳しく調整
+                        {t('詳しく調整', 'Tune')}
                       </button>
                     </div>
                   </div>
@@ -653,7 +725,9 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                       <>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
                           <strong style={{ color: meta.color }}>
-                            カーソル ({probe.x1.toFixed(2)}, {probe.x2.toFixed(2)}) の判定：{probeInfo.verdict}
+                            {isEn
+                              ? `Cursor (${probe.x1.toFixed(2)}, ${probe.x2.toFixed(2)}) Prediction: ${probeInfo.verdict}`
+                              : `カーソル (${probe.x1.toFixed(2)}, ${probe.x2.toFixed(2)}) の判定：${probeInfo.verdict}`}
                           </strong>
                           <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Train {res.trainAcc.toFixed(0)}%</span>
                         </div>
@@ -661,7 +735,15 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                       </>
                     ) : (
                       <div style={{ color: '#94a3b8' }}>
-                        図の上にカーソルを合わせると、<strong>{meta.label}</strong> がなぜ赤/青と判定するかを左右同時に比較表示します。
+                        {isEn ? (
+                          <>
+                            Hover over the plot to compare why <strong>{meta.labelEn}</strong> predicts Red vs Blue side-by-side.
+                          </>
+                        ) : (
+                          <>
+                            図の上にカーソルを合わせると、<strong>{meta.label}</strong> がなぜ赤/青と判定するかを左右同時に比較表示します。
+                          </>
+                        )}
                       </div>
                     )}
                   </div>
@@ -672,24 +754,32 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
 
           <div className="card" style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div style={{ fontSize: '0.8rem' }} className="text-secondary">
-              <strong>操作ヒント：</strong> 左の図と右の図で<strong>黄色い照準（カーソル）が連動</strong>します。白い線（境界 P=0.5）の近くや、データの無い四隅へカーソルを動かして、境界の形（曲線 vs 階段）や外挿挙動の違いを比べてみてください。クリックで新しい点も追加できます。
+              {isEn ? (
+                <>
+                  <strong>Tip:</strong> The <strong>yellow crosshair</strong> synchronizes across both plots. Move near the white boundary (P=0.5) or into data-sparse corners to compare boundary geometry (smooth curves vs steps) and extrapolation. Click to add new points.
+                </>
+              ) : (
+                <>
+                  <strong>操作ヒント：</strong> 左の図と右の図で<strong>黄色い照準（カーソル）が連動</strong>します。白い線（境界 P=0.5）の近くや、データの無い四隅へカーソルを動かして、境界の形（曲線 vs 階段）や外挿挙動の違いを比べてみてください。クリックで新しい点も追加できます。
+                </>
+              )}
             </div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               <button
                 className={`btn-secondary btn-sm ${addClass === 1 ? 'active-pill' : ''}`}
                 onClick={() => setAddClass(1)}
               >
-                追加：● 赤
+                {t('追加：● 赤', 'Add: ● Red')}
               </button>
               <button
                 className={`btn-secondary btn-sm ${addClass === 0 ? 'active-pill' : ''}`}
                 onClick={() => setAddClass(0)}
               >
-                追加：● 青
+                {t('追加：● 青', 'Add: ● Blue')}
               </button>
               {extraPoints.length > 0 && (
                 <button className="btn-secondary btn-sm" onClick={() => setExtraPoints([])}>
-                  <RotateCcw size={13} /> クリア
+                  <RotateCcw size={13} /> {t('クリア', 'Clear')}
                 </button>
               )}
             </div>
@@ -701,9 +791,14 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
       {viewMode === 'gallery' && (
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <strong style={{ fontSize: '0.94rem' }}>全 8 アルゴリズムの決定境界 一括ギャラリー比較</strong>
+            <strong style={{ fontSize: '0.94rem' }}>
+              {t('全 8 アルゴリズムの決定境界 一括ギャラリー比較', 'All 8 Classifiers: Decision Boundary Gallery')}
+            </strong>
             <span className="text-muted" style={{ fontSize: '0.78rem' }}>
-              同じデータに対する「境界のクセ（直線・階段・滑らか曲線・不確実性）」を一目で比較。カードをクリックすると詳細モードへ移動します。
+              {t(
+                '同じデータに対する「境界のクセ（直線・階段・滑らか曲線・不確実性）」を一目で比較。カードをクリックすると詳細モードへ移動します。',
+                'Compare each model’s inductive bias (line, steps, smooth curve, uncertainty) on identical data. Click any card to inspect and tune.'
+              )}
             </span>
           </div>
 
@@ -741,7 +836,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
-                  <strong style={{ fontSize: '0.82rem', color: '#f8fafc' }}>{meta.label}</strong>
+                  <strong style={{ fontSize: '0.82rem', color: '#f8fafc' }}>{isEn ? meta.labelEn : meta.label}</strong>
                   <span
                     className={`badge ${res.testAcc >= 85 ? 'badge-beginner' : 'badge-rose'}`}
                     style={{ fontSize: '0.68rem', padding: '1px 6px' }}
@@ -760,7 +855,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                   compact
                 />
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.7rem', color: '#cbd5e1' }}>
-                  <span style={{ color: meta.color, fontWeight: 700 }}>{meta.shapeHint}</span>
+                  <span style={{ color: meta.color, fontWeight: 700 }}>{isEn ? meta.shapeHintEn : meta.shapeHint}</span>
                   <span>Train {res.trainAcc.toFixed(0)}%</span>
                 </div>
               </div>
@@ -775,22 +870,22 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
           {/* Left: Decision Boundary Canvas */}
           <div className="sim-canvas-wrap">
             <div className="sim-canvas-header">
-              <strong>2D 特徴空間の決定境界（白線 = P=0.5）</strong>
+              <strong>{t('2D 特徴空間の決定境界（白線 = P=0.5）', '2D Feature Space Decision Boundary (White = P=0.5)')}</strong>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>タップ追加:</span>
+                <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{t('タップ追加:', 'Click to add:')}</span>
                 <button
                   className={`btn-secondary btn-sm ${addClass === 1 ? 'active-pill' : ''}`}
                   style={{ padding: '3px 9px', fontSize: '0.73rem' }}
                   onClick={() => setAddClass(1)}
                 >
-                  ● 活性 (赤)
+                  {t('● 活性 (赤)', '● Active (Red)')}
                 </button>
                 <button
                   className={`btn-secondary btn-sm ${addClass === 0 ? 'active-pill' : ''}`}
                   style={{ padding: '3px 9px', fontSize: '0.73rem' }}
                   onClick={() => setAddClass(0)}
                 >
-                  ● 不活性 (青)
+                  {t('● 不活性 (青)', '● Inactive (Blue)')}
                 </button>
               </div>
             </div>
@@ -809,7 +904,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
 
             {/* Probe readout */}
             {probe && (() => {
-              const info = describeProbeReason(params.model, singleResult, trainData, probe, knnK);
+              const info = describeProbeReason(params.model, singleResult, trainData, probe, knnK, isEn);
               return (
                 <div
                   style={{
@@ -823,7 +918,9 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                   }}
                 >
                   <strong style={{ color: '#fde047' }}>
-                    判定根拠プローブ ({probe.x1.toFixed(2)}, {probe.x2.toFixed(2)}) → {info.verdict}
+                    {isEn
+                      ? `Decision Probe (${probe.x1.toFixed(2)}, ${probe.x2.toFixed(2)}) → ${info.verdict}`
+                      : `判定根拠プローブ (${probe.x1.toFixed(2)}, ${probe.x2.toFixed(2)}) → ${info.verdict}`}
                   </strong>
                   <div style={{ color: '#cbd5e1', marginTop: 2 }}>{info.detail}</div>
                 </div>
@@ -843,8 +940,13 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
               }}
             >
               <div>
-                ● 丸: Train ({trainData.length}) ／ ■ 四角: Test ({baseData.test.length})
-                {params.model === 'svm' && ' ／ ◎ 白枠: サポートベクター'}
+                {isEn
+                  ? `● Circle: Train (${trainData.length}) / ■ Square: Test (${baseData.test.length})${
+                      params.model === 'svm' ? ' / ◎ White ring: Support Vectors' : ''
+                    }`
+                  : `● 丸: Train (${trainData.length}) ／ ■ 四角: Test (${baseData.test.length})${
+                      params.model === 'svm' ? ' ／ ◎ 白枠: サポートベクター' : ''
+                    }`}
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
                 {extraPoints.length > 0 && (
@@ -853,7 +955,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                     style={{ background: '#1e293b', color: '#e2e8f0', borderColor: '#334155', padding: '4px 9px' }}
                     onClick={() => setExtraPoints([])}
                   >
-                    <RotateCcw size={13} /> 追加点クリア
+                    <RotateCcw size={13} /> {t('追加点クリア', 'Clear Added')}
                   </button>
                 )}
               </div>
@@ -864,13 +966,13 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
           <div className="card sim-controls" style={{ padding: '18px 20px' }}>
             <div className="metric-grid">
               <div className="metric-box">
-                <div className="metric-box-label">Train 精度</div>
+                <div className="metric-box-label">{t('Train 精度', 'Train Acc.')}</div>
                 <div className="metric-box-val" style={{ color: 'var(--amber)' }}>
                   {singleResult.trainAcc.toFixed(1)}%
                 </div>
               </div>
               <div className="metric-box">
-                <div className="metric-box-label">Test 精度</div>
+                <div className="metric-box-label">{t('Test 精度', 'Test Acc.')}</div>
                 <div
                   className="metric-box-val"
                   style={{ color: singleResult.testAcc >= 85 ? 'var(--emerald)' : 'var(--rose)' }}
@@ -880,7 +982,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
               </div>
               <div className="metric-box">
                 <div className="metric-box-label">
-                  {params.model === 'svm' ? 'SV 個数' : '追加点数'}
+                  {params.model === 'svm' ? t('SV 個数', 'Support Vectors') : t('追加点数', 'Added Pts')}
                 </div>
                 <div className="metric-box-val" style={{ color: 'var(--accent)' }}>
                   {params.model === 'svm' ? singleResult.supportVectorIndices.length : extraPoints.length}
@@ -889,7 +991,10 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
             </div>
 
             <div className="callout" style={{ margin: 0, fontSize: '0.82rem' }}>
-              <strong>挙動の特徴：</strong> {singleResult.modelSummary}
+              <strong>{t('挙動の特徴：', 'Model Behavior: ')}</strong>
+              {isEn
+                ? getEnglishModelSummary(params, trainData.length, singleResult.supportVectorIndices.length)
+                : singleResult.modelSummary}
             </div>
 
             {/* Model-specific controls */}
@@ -897,7 +1002,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
               <>
                 <div className="control-group">
                   <div className="control-label">
-                    <span>ペナルティ C（大きいほど誤分類を厳しく罰する）</span>
+                    <span>{t('ペナルティ C（大きいほど誤分類を厳しく罰する）', 'Penalty C (higher penalizes misclassification harder)')}</span>
                     <span className="control-value">C = {params.svmC.toFixed(1)}</span>
                   </div>
                   <input
@@ -911,7 +1016,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                 </div>
                 <div className="control-group">
                   <div className="control-label">
-                    <span>RBF カーネル幅 γ（大きいほど局所的・過学習傾向）</span>
+                    <span>{t('RBF カーネル幅 γ（大きいほど局所的・過学習傾向）', 'RBF Kernel Width γ (higher = more local / overfit)')}</span>
                     <span className="control-value">γ = {params.svmGamma.toFixed(1)}</span>
                   </div>
                   <input
@@ -929,7 +1034,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
             {params.model === 'knn' && (
               <div className="control-group">
                 <div className="control-label">
-                  <span>近傍点数 k（小＝過学習・大＝滑らか）</span>
+                  <span>{t('近傍点数 k（小＝過学習・大＝滑らか）', 'Neighbors k (small = overfit, large = smooth)')}</span>
                   <span className="control-value">k = {params.knnK ?? 5}</span>
                 </div>
                 <input
@@ -949,7 +1054,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
               <>
                 <div className="control-group">
                   <div className="control-label">
-                    <span>GP 相関長 ℓ（RBF カーネルの滑らかさ）</span>
+                    <span>{t('GP 相関長 ℓ（RBF カーネルの滑らかさ）', 'GP Length Scale ℓ (RBF smoothness)')}</span>
                     <span className="control-value">ℓ = {(params.gpLengthScale ?? 0.55).toFixed(2)}</span>
                   </div>
                   <input
@@ -966,7 +1071,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                 {level !== 'beginner' && (
                   <div className="control-group">
                     <div className="control-label">
-                      <span>観測ノイズ分散 σ_n²（過学習抑制）</span>
+                      <span>{t('観測ノイズ分散 σ_n²（過学習抑制）', 'Observation Noise Variance σ_n² (regularization)')}</span>
                       <span className="control-value">σ_n² = {(params.gpNoise ?? 0.12).toFixed(2)}</span>
                     </div>
                     <input
@@ -988,7 +1093,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
               (params.model === 'tree' || params.model === 'rf' || params.model === 'gbdt') && (
                 <div className="control-group">
                   <div className="control-label">
-                    <span>決定木の最大深さ max_depth</span>
+                    <span>{t('決定木の最大深さ max_depth', 'Max Tree Depth (max_depth)')}</span>
                     <span className="control-value">{params.maxDepth}</span>
                   </div>
                   <input
@@ -1009,10 +1114,10 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                 <div className="control-label">
                   <span>
                     {params.model === 'rf'
-                      ? 'バギングの木の本数 n_estimators'
-                      : 'ブースティング反復回数 n_rounds'}
+                      ? t('バギングの木の本数 n_estimators', 'Bagging Trees (n_estimators)')
+                      : t('ブースティング反復回数 n_rounds', 'Boosting Rounds (n_rounds)')}
                   </span>
-                  <span className="control-value">{params.numTrees} 本</span>
+                  <span className="control-value">{params.numTrees} {t('本', 'trees')}</span>
                 </div>
                 <input
                   type="range"
@@ -1030,7 +1135,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
             {level !== 'beginner' && params.model === 'gbdt' && (
               <div className="control-group">
                 <div className="control-label">
-                  <span>学習率 η（各木の寄与ステップ幅）</span>
+                  <span>{t('学習率 η（各木の寄与ステップ幅）', 'Learning Rate η (per-tree shrinkage)')}</span>
                   <span className="control-value">{params.learningRate.toFixed(2)}</span>
                 </div>
                 <input
@@ -1049,8 +1154,8 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
             {level !== 'beginner' && params.model === 'mlp' && (
               <div className="control-group">
                 <div className="control-label">
-                  <span>隠れ層ニューロン数 H（表現力）</span>
-                  <span className="control-value">{params.hiddenUnits} ユニット</span>
+                  <span>{t('隠れ層ニューロン数 H（表現力）', 'Hidden Layer Neurons H (capacity)')}</span>
+                  <span className="control-value">{params.hiddenUnits} {t('ユニット', 'units')}</span>
                 </div>
                 <input
                   type="range"
@@ -1075,11 +1180,11 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                 }}
               >
                 <span className="badge badge-advanced" style={{ marginBottom: 8 }}>
-                  発展設定：葉の枝刈り正則化
+                  {t('発展設定：葉の枝刈り正則化', 'Advanced: Leaf Pruning Regularization')}
                 </span>
                 <div className="control-group">
                   <div className="control-label">
-                    <span>最小葉サンプル数 min_samples_leaf</span>
+                    <span>{t('最小葉サンプル数 min_samples_leaf', 'Min Leaf Samples (min_samples_leaf)')}</span>
                     <span className="control-value">{params.minSamplesLeaf ?? 3}</span>
                   </div>
                   <input
@@ -1109,11 +1214,11 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                 }}
               >
                 <span className="badge badge-advanced" style={{ width: 'fit-content' }}>
-                  発展設定：誤差逆伝播エポック・L2重み減衰
+                  {t('発展設定：誤差逆伝播エポック・L2重み減衰', 'Advanced: Backprop Epochs & L2 Weight Decay')}
                 </span>
                 <div className="control-group">
                   <div className="control-label">
-                    <span>学習エポック数</span>
+                    <span>{t('学習エポック数', 'Training Epochs')}</span>
                     <span className="control-value">{params.epochs} epochs</span>
                   </div>
                   <input
@@ -1129,7 +1234,7 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
                 </div>
                 <div className="control-group">
                   <div className="control-label">
-                    <span>MLP 重み減衰 (L2 Weight Decay)</span>
+                    <span>{t('MLP 重み減衰 (L2 Weight Decay)', 'MLP L2 Weight Decay')}</span>
                     <span className="control-value">{(params.mlpL2 ?? 0.0015).toFixed(4)}</span>
                   </div>
                   <input
@@ -1148,13 +1253,16 @@ export const MLBattleSimulator: React.FC<MLBattleSimulatorProps> = ({ level }) =
 
             {level === 'beginner' && (
               <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-                ※上のレベルを「基礎」「発展」に切り替えると、SVM の C・γ、木の本数・深さ・枝刈り、GBDT 学習率、MLP 隠れ層数・L2正則化が解放されます。
+                {t(
+                  '※上のレベルを「基礎」「発展」に切り替えると、SVM の C・γ、木の本数・深さ・枝刈り、GBDT 学習率、MLP 隠れ層数・L2正則化が解放されます。',
+                  '* Switch the level above to "Foundations" or "Advanced" to unlock SVM C/γ, tree count/depth/pruning, GBDT learning rate, and MLP hidden units/L2 decay.'
+                )}
               </div>
             )}
 
             <div className="control-group">
               <div className="control-label">
-                <span>データノイズ σ</span>
+                <span>{t('データノイズ σ', 'Data Noise σ')}</span>
                 <span className="control-value">{noise.toFixed(2)}</span>
               </div>
               <input

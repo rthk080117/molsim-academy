@@ -7,6 +7,7 @@ import {
   solveCFDSingle,
 } from '../simulators/cfdSingleEngine';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 function velocityColor(uNorm: number): [number, number, number] {
   const u = Math.max(0, Math.min(1, uNorm));
@@ -32,6 +33,7 @@ interface CFDSingleSimulatorProps {
 }
 
 export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [params, setParams] = useState<CFDSingleParams>({
     geometry: 'cylinder',
     inletVelocityCmS: 8.0,
@@ -64,12 +66,12 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
     const dofCount = Math.round(elemCount * 3.4);
     const yPlusStatus =
       yPlus <= 5
-        ? { label: '低Re 粘性底層解像 (y⁺ ≤ 5)', color: '#34d399' }
+        ? { label: isEn ? 'Low-Re Viscous Sublayer Resolved (y⁺ ≤ 5)' : '低Re 粘性底層解像 (y⁺ ≤ 5)', color: '#34d399' }
         : yPlus <= 30
-        ? { label: 'バッファ層 (壁関数誤差注意)', color: '#fbbf24' }
-        : { label: '対数則・壁関数適用域 (y⁺ > 30)', color: '#38bdf8' };
+        ? { label: isEn ? 'Buffer Layer (Wall-Function Error Risk)' : 'バッファ層 (壁関数誤差注意)', color: '#fbbf24' }
+        : { label: isEn ? 'Log-Law Wall-Function Region (y⁺ > 30)' : '対数則・壁関数適用域 (y⁺ > 30)', color: '#38bdf8' };
     return { yPlus, elemCount, dofCount, yPlusStatus };
-  }, [result.wallShearPa, params.densityKgM3, params.viscosityMpaS, params.channelHeightCm, meshDensity]);
+  }, [result.wallShearPa, params.densityKgM3, params.viscosityMpaS, params.channelHeightCm, meshDensity, isEn]);
 
   const applyPreset = (kind: 'stokes' | 'cylinder-laminar' | 'step-recirc' | 'turbulent-rans') => {
     if (kind === 'stokes') {
@@ -265,28 +267,41 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
       ? 'badge-amber'
       : 'badge-beginner';
 
+  const regimeLabelText = !isEn
+    ? result.regimeLabel
+    : result.reynoldsNumber > 4000
+    ? 'Turbulent Regime (Inertia-Dominated · Eddy Mixing)'
+    : result.reynoldsNumber > 2100
+    ? 'Transitional Regime (Laminar → Turbulent)'
+    : result.reynoldsNumber < 20
+    ? 'Stokes Flow (Very Low Re · Purely Viscous)'
+    : 'Laminar Flow (Viscosity-Dominated · Smooth)';
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="card" style={{ padding: '14px 18px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div>
-            <strong style={{ fontSize: '0.92rem' }}>CFD 単体実験プリセット（流れのレジームを比較）</strong>
+            <strong style={{ fontSize: '0.92rem' }}>{t('CFD 単体実験プリセット（流れのレジームを比較）', 'Single-Physics CFD Presets (Compare Flow Regimes)')}</strong>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-              粘度・流速・流路形状によるレイノルズ数 Re・圧力損失 ΔP・後流剥離渦・放物線 vs 乱流平坦プロファイルを体験
+              {t(
+                '粘度・流速・流路形状によるレイノルズ数 Re・圧力損失 ΔP・後流剥離渦・放物線 vs 乱流平坦プロファイルを体験',
+                'Explore Reynolds number Re, pressure drop ΔP, wake separation vortices, and parabolic vs. turbulent flat profiles across viscosity, velocity, and geometry'
+              )}
             </div>
           </div>
           <div className="preset-row">
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('stokes')}>
-              <Droplets size={13} /> 高粘度グリセリン (低Re)
+              <Droplets size={13} /> {t('高粘度グリセリン (低Re)', 'High-Viscosity Glycerin (Low Re)')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('cylinder-laminar')}>
-              <Wind size={13} /> 円柱回り・後流剥離
+              <Wind size={13} /> {t('円柱回り・後流剥離', 'Cylinder Wake Separation')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('step-recirc')}>
-              バックステップ再循環渦
+              {t('バックステップ再循環渦', 'Backward-Facing Step Recirculation')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('turbulent-rans')}>
-              <Gauge size={13} /> 高Re 乱流 (RANS平坦分布)
+              <Gauge size={13} /> {t('高Re 乱流 (RANS平坦分布)', 'High-Re Turbulent (RANS Flat Profile)')}
             </button>
           </div>
         </div>
@@ -296,16 +311,16 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
         {/* Left: 2D CFD Velocity Field Canvas */}
         <div className="sim-canvas-wrap">
           <div className="sim-canvas-header">
-            <strong>2D CFD 流速分布 |u(x, y)|・速度ベクトル・出口プロファイル</strong>
+            <strong>{t('2D CFD 流速分布 |u(x, y)|・速度ベクトル・出口プロファイル', '2D CFD Speed Field |u(x, y)| · Velocity Vectors · Outlet Profile')}</strong>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
               <button
                 className={`btn-secondary btn-sm ${showMesh ? 'active-pill' : ''}`}
                 style={{ padding: '3px 9px', fontSize: '0.73rem' }}
                 onClick={() => setShowMesh((v) => !v)}
               >
-                <Grid size={12} /> 境界層メッシュ {showMesh ? 'ON' : 'OFF'}
+                <Grid size={12} /> {t('境界層メッシュ', 'Boundary-Layer Mesh')} {showMesh ? 'ON' : 'OFF'}
               </button>
-              <span className={`badge ${regimeBadge}`}>{result.regimeLabel}</span>
+              <span className={`badge ${regimeBadge}`}>{regimeLabelText}</span>
             </div>
           </div>
 
@@ -322,12 +337,12 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
               gap: 6,
             }}
           >
-            <span>→ 流入 U₀ = {params.inletVelocityCmS.toFixed(1)} cm/s (一様流入)</span>
-            <span>右端青線: 発達した出口速度分布 (最大 {result.maxVelocityCmS.toFixed(1)} cm/s)</span>
+            <span>{t(`→ 流入 U₀ = ${params.inletVelocityCmS.toFixed(1)} cm/s (一様流入)`, `→ Inlet U₀ = ${params.inletVelocityCmS.toFixed(1)} cm/s (Uniform Inlet)`)}</span>
+            <span>{t(`右端青線: 発達した出口速度分布 (最大 ${result.maxVelocityCmS.toFixed(1)} cm/s)`, `Right Blue Curve: Developed Outlet Profile (Max ${result.maxVelocityCmS.toFixed(1)} cm/s)`)}</span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: '0.72rem', color: '#94a3b8' }}>
-            <span>0 cm/s (壁・剥離域)</span>
+            <span>{t('0 cm/s (壁・剥離域)', '0 cm/s (Wall / Wake)')}</span>
             <div
               style={{
                 flex: 1,
@@ -336,7 +351,7 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
                 background: 'linear-gradient(90deg, #0c194b, #1669d7, #2acd9c, #f0e637, #fa4b2d)',
               }}
             />
-            <span>{result.maxVelocityCmS.toFixed(1)} cm/s (高速流)</span>
+            <span>{result.maxVelocityCmS.toFixed(1)} {t('cm/s (高速流)', 'cm/s (High Speed)')}</span>
           </div>
 
           {/* COMSOL CFD Mesh & y+ Diagnostic Bar */}
@@ -357,7 +372,7 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-              <strong>物理制御メッシュ:</strong>
+              <strong>{t('物理制御メッシュ:', 'Physics-Controlled Mesh:')}</strong>
               {(['coarse', 'normal', 'fine'] as const).map((m) => (
                 <button
                   key={m}
@@ -365,12 +380,12 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
                   style={{ padding: '2px 8px', fontSize: '0.7rem' }}
                   onClick={() => setMeshDensity(m)}
                 >
-                  {m === 'coarse' ? '粗い' : m === 'normal' ? '標準' : '細かい'}
+                  {m === 'coarse' ? t('粗い', 'Coarse') : m === 'normal' ? t('標準', 'Normal') : t('細かい', 'Fine')}
                 </button>
               ))}
             </div>
             <div className="mono" style={{ fontSize: '0.71rem', color: '#94a3b8' }}>
-              要素: {meshStats.elemCount.toLocaleString()} · DOF: {meshStats.dofCount.toLocaleString()} · 壁面第1層{' '}
+              {t('要素:', 'Elements:')} {meshStats.elemCount.toLocaleString()} · DOF: {meshStats.dofCount.toLocaleString()} · {t('壁面第1層', '1st Wall Layer')}{' '}
               <strong style={{ color: meshStats.yPlusStatus.color }}>
                 y⁺ = {meshStats.yPlus < 10 ? meshStats.yPlus.toFixed(2) : meshStats.yPlus.toFixed(1)} ({meshStats.yPlusStatus.label})
               </strong>
@@ -382,7 +397,7 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
         <div className="card sim-controls" style={{ padding: '18px 20px' }}>
           <div className="metric-grid">
             <div className="metric-box">
-              <div className="metric-box-label">レイノルズ数 Re</div>
+              <div className="metric-box-label">{t('レイノルズ数 Re', 'Reynolds Number Re')}</div>
               <div className="metric-box-val" style={{ color: 'var(--accent)' }}>
                 {result.reynoldsNumber < 10
                   ? result.reynoldsNumber.toFixed(1)
@@ -390,7 +405,7 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">圧力損失 ΔP</div>
+              <div className="metric-box-label">{t('圧力損失 ΔP', 'Pressure Drop ΔP')}</div>
               <div className="metric-box-val" style={{ color: 'var(--amber)' }}>
                 {result.pressureDropPa >= 100
                   ? `${result.pressureDropPa.toFixed(0)} Pa`
@@ -398,7 +413,7 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">壁せん断応力 τ_w</div>
+              <div className="metric-box-label">{t('壁せん断応力 τ_w', 'Wall Shear Stress τ_w')}</div>
               <div className="metric-box-val" style={{ color: 'var(--emerald)' }}>
                 {result.wallShearPa.toFixed(3)} Pa
               </div>
@@ -406,21 +421,21 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
           </div>
 
           <div className="control-group">
-            <label className="control-label">流路ジオメトリ（障害物・段差）</label>
+            <label className="control-label">{t('流路ジオメトリ（障害物・段差）', 'Channel Geometry (Obstacle / Step)')}</label>
             <select
               className="sim-select"
               value={params.geometry}
               onChange={(e) => setParams((p) => ({ ...p, geometry: e.target.value as CFDGeometry }))}
             >
-              <option value="channel">平行平板ポアズイユ流（発達流）</option>
-              <option value="cylinder">円柱障害物まわりの流れ（後流剥離）</option>
-              <option value="step">バックステップ急拡大流（再循環渦）</option>
+              <option value="channel">{t('平行平板ポアズイユ流（発達流）', 'Parallel-Plate Poiseuille Flow (Developed)')}</option>
+              <option value="cylinder">{t('円柱障害物まわりの流れ（後流剥離）', 'Flow Past a Circular Cylinder (Wake Separation)')}</option>
+              <option value="step">{t('バックステップ急拡大流（再循環渦）', 'Backward-Facing Step Expansion (Recirculation Vortex)')}</option>
             </select>
           </div>
 
           <div className="control-group">
             <div className="control-label">
-              <span>入口平均流速 U₀</span>
+              <span>{t('入口平均流速 U₀', 'Inlet Mean Velocity U₀')}</span>
               <span className="control-value">{params.inletVelocityCmS.toFixed(1)} cm/s</span>
             </div>
             <input
@@ -439,7 +454,7 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
             <>
               <div className="control-group">
                 <div className="control-label">
-                  <span>流体粘度 μ（MD / 実験物性：水≈0.89, 油/グリセリン大）</span>
+                  <span>{t('流体粘度 μ（MD / 実験物性：水≈0.89, 油/グリセリン大）', 'Fluid Viscosity μ (MD/Exp: Water ≈ 0.89, Oil/Glycerin High)')}</span>
                   <span className="control-value">{params.viscosityMpaS.toFixed(2)} mPa·s</span>
                 </div>
                 <input
@@ -456,7 +471,7 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>流路高さ H（狭いと ΔP ∝ H⁻² で圧力損失急増！）</span>
+                  <span>{t('流路高さ H（狭いと ΔP ∝ H⁻² で圧力損失急増！）', 'Channel Height H (Narrower H Spikes ΔP ∝ H⁻²!)')}</span>
                   <span className="control-value">{params.channelHeightCm.toFixed(1)} cm</span>
                 </div>
                 <input
@@ -486,25 +501,25 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
               }}
             >
               <span className="badge badge-advanced" style={{ width: 'fit-content' }}>
-                発展設定：乱流モデル・壁面スリップ境界・流体密度
+                {t('発展設定：乱流モデル・壁面スリップ境界・流体密度', 'Advanced: Turbulence Model · Wall Slip BC · Fluid Density')}
               </span>
 
               <div className="control-group">
-                <label className="control-label">流れモデル（層流 vs RANS 乱流渦粘性）</label>
+                <label className="control-label">{t('流れモデル（層流 vs RANS 乱流渦粘性）', 'Flow Model (Laminar vs. RANS Eddy Viscosity)')}</label>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
                     className={`btn-secondary btn-sm ${params.turbulenceMode === 'laminar' ? 'active-pill' : ''}`}
                     style={{ flex: 1, justifyContent: 'center' }}
                     onClick={() => setParams((p) => ({ ...p, turbulenceMode: 'laminar' as CFDTurbulenceMode }))}
                   >
-                    層流 (放物線分布)
+                    {t('層流 (放物線分布)', 'Laminar (Parabolic)')}
                   </button>
                   <button
                     className={`btn-secondary btn-sm ${params.turbulenceMode === 'rans' ? 'active-pill' : ''}`}
                     style={{ flex: 1, justifyContent: 'center' }}
                     onClick={() => setParams((p) => ({ ...p, turbulenceMode: 'rans' as CFDTurbulenceMode }))}
                   >
-                    RANS 乱流 (1/7乗則)
+                    {t('RANS 乱流 (1/7乗則)', 'RANS Turbulent (1/7th Power)')}
                   </button>
                 </div>
               </div>
@@ -512,7 +527,7 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
               <div className="grid-2" style={{ gap: 10 }}>
                 <div className="control-group">
                   <div className="control-label">
-                    <span>壁面スリップ比</span>
+                    <span>{t('壁面スリップ比', 'Wall Slip Ratio')}</span>
                     <span className="control-value">{(params.wallSlipRatio * 100).toFixed(0)}%</span>
                   </div>
                   <input
@@ -528,7 +543,7 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
                 </div>
                 <div className="control-group">
                   <div className="control-label">
-                    <span>密度 ρ</span>
+                    <span>{t('密度 ρ', 'Density ρ')}</span>
                     <span className="control-value">{params.densityKgM3} kg/m³</span>
                   </div>
                   <input
@@ -548,7 +563,10 @@ export const CFDSingleSimulator: React.FC<CFDSingleSimulatorProps> = ({ level })
 
           {level === 'beginner' && (
             <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-              ※上のレベルを「基礎」「発展」に切り替えると、流体粘度 μ・流路高さ H・RANS 乱流モデル・壁面スリップ境界・密度 ρ が解放されます。
+              {t(
+                '※上のレベルを「基礎」「発展」に切り替えると、流体粘度 μ・流路高さ H・RANS 乱流モデル・壁面スリップ境界・密度 ρ が解放されます。',
+                'Note: Switch the level above to Intermediate or Advanced to unlock fluid viscosity μ, channel height H, RANS turbulence, wall slip BC, and density ρ.'
+              )}
             </div>
           )}
         </div>

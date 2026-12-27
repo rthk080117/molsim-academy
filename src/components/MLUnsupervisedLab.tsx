@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Compass, Layers, Sparkles, Shuffle } from 'lucide-react';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 type UnsupMethod = 'kmeans' | 'dbscan' | 'pca';
 type UnsupDataset = 'blobs' | 'moons' | 'anisotropic';
@@ -236,6 +237,7 @@ function runPCA(pts: Pt2D[]) {
 const CLUSTER_COLORS = ['#0ea5e9', '#f43f5e', '#10b981', '#f59e0b', '#a855f7', '#06b6d4'];
 
 export const MLUnsupervisedLab: React.FC<{ level: DifficultyLevel }> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [method, setMethod] = useState<UnsupMethod>('dbscan');
   const [dataset, setDataset] = useState<UnsupDataset>('moons');
   const [seed, setSeed] = useState<number>(42);
@@ -260,9 +262,11 @@ export const MLUnsupervisedLab: React.FC<{ level: DifficultyLevel }> = ({ level 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <h3 style={{ margin: 0, fontSize: '1.02rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Compass size={19} className="text-accent" /> 教師なし学習 体験ラボ（k-means / DBSCAN / PCA）
+            <Compass size={19} className="text-accent" /> {t('教師なし学習 体験ラボ（k-means / DBSCAN / PCA）', 'Unsupervised Learning Lab (k-means / DBSCAN / PCA)')}
           </h3>
-          <span className="badge badge-advanced">正解ラベルなしで構造・クラスタ・主軸を発見</span>
+          <span className="badge badge-advanced">
+            {t('正解ラベルなしで構造・クラスタ・主軸を発見', 'Discover Structure, Clusters & Principal Axes Without Labels')}
+          </span>
         </div>
 
         <div className="preset-row">
@@ -274,7 +278,7 @@ export const MLUnsupervisedLab: React.FC<{ level: DifficultyLevel }> = ({ level 
               setDataset('blobs');
             }}
           >
-            k-means（重心分割）
+            {t('k-means（重心分割）', 'k-means (Centroid Partitioning)')}
           </button>
           <button
             type="button"
@@ -284,7 +288,7 @@ export const MLUnsupervisedLab: React.FC<{ level: DifficultyLevel }> = ({ level 
               setDataset('moons');
             }}
           >
-            DBSCAN（密度＋外れ値検出）
+            {t('DBSCAN（密度＋外れ値検出）', 'DBSCAN (Density + Outliers)')}
           </button>
           <button
             type="button"
@@ -294,19 +298,19 @@ export const MLUnsupervisedLab: React.FC<{ level: DifficultyLevel }> = ({ level 
               setDataset('anisotropic');
             }}
           >
-            PCA（主成分分析・次元削減）
+            {t('PCA（主成分分析・次元削減）', 'PCA (Dimensionality Reduction)')}
           </button>
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <span className="text-muted" style={{ fontSize: '0.76rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <Layers size={13} /> データ分布：
+            <Layers size={13} /> {t('データ分布：', 'Distribution:')}
           </span>
           {(
             [
-              { id: 'blobs', label: '3 球状クラスタ＋外れ値' },
-              { id: 'moons', label: '三日月（非球形）＋外れ値' },
-              { id: 'anisotropic', label: '相関斜め分布（PCA 向き）' },
+              { id: 'blobs', label: t('3 球状クラスタ＋外れ値', '3 Spherical Clusters + Outliers') },
+              { id: 'moons', label: t('三日月（非球形）＋外れ値', 'Two Moons (Non-convex) + Outliers') },
+              { id: 'anisotropic', label: t('相関斜め分布（PCA 向き）', 'Correlated Anisotropic (Ideal for PCA)') },
             ] as { id: UnsupDataset; label: string }[]
           ).map((d) => (
             <button
@@ -325,13 +329,13 @@ export const MLUnsupervisedLab: React.FC<{ level: DifficultyLevel }> = ({ level 
       <div className="lab-grid">
         {/* Controls */}
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <strong style={{ fontSize: '0.92rem' }}>ハイパーパラメータ ＆ 評価指標</strong>
+          <strong style={{ fontSize: '0.92rem' }}>{t('ハイパーパラメータ ＆ 評価指標', 'Hyperparameters & Metrics')}</strong>
 
           {method === 'kmeans' && (
             <>
               <div className="control-group">
                 <label className="control-label">
-                  <span>クラスタ数 k（事前指定が必要）</span>
+                  <span>{t('クラスタ数 k（事前指定が必要）', 'Number of Clusters k (must be preset)')}</span>
                   <span className="mono">k = {kClusters}</span>
                 </label>
                 <input
@@ -345,16 +349,24 @@ export const MLUnsupervisedLab: React.FC<{ level: DifficultyLevel }> = ({ level 
               </div>
               <div className="metrics-grid">
                 <div className="metric-box">
-                  <div className="metric-label">クラスタ内 SSE</div>
+                  <div className="metric-label">{t('クラスタ内 SSE', 'Within-Cluster SSE')}</div>
                   <div className="metric-value mono">{kmeansRes.sse.toFixed(2)}</div>
                 </div>
                 <div className="metric-box">
-                  <div className="metric-label">データ点数</div>
+                  <div className="metric-label">{t('データ点数', 'Samples')}</div>
                   <div className="metric-value mono">{pts.length}</div>
                 </div>
               </div>
               <div className="callout callout-amber" style={{ margin: 0, fontSize: '0.8rem' }}>
-                <strong>観察ポイント：</strong> 球状クラスタは鮮やかに分離できますが、データ分布を「三日月」へ切り替えると k-means は直線ボロノイ境界しか引けず失敗します！一方 <strong>DBSCAN</strong> なら非球形も外れ値も自動分離できます。
+                {isEn ? (
+                  <>
+                    <strong>Observation:</strong> k-means cleanly separates spherical blobs, but switch to "Two Moons" and it fails because it can only draw straight Voronoi boundaries! By contrast, <strong>DBSCAN</strong> separates non-convex shapes and isolates outliers automatically.
+                  </>
+                ) : (
+                  <>
+                    <strong>観察ポイント：</strong> 球状クラスタは鮮やかに分離できますが、データ分布を「三日月」へ切り替えると k-means は直線ボロノイ境界しか引けず失敗します！一方 <strong>DBSCAN</strong> なら非球形も外れ値も自動分離できます。
+                  </>
+                )}
               </div>
             </>
           )}
@@ -363,7 +375,7 @@ export const MLUnsupervisedLab: React.FC<{ level: DifficultyLevel }> = ({ level 
             <>
               <div className="control-group">
                 <label className="control-label">
-                  <span>近傍半径 ε（点の連結距離）</span>
+                  <span>{t('近傍半径 ε（点の連結距離）', 'Neighborhood Radius ε (connectivity)')}</span>
                   <span className="mono">ε = {dbEps.toFixed(2)}</span>
                 </label>
                 <input
@@ -378,7 +390,7 @@ export const MLUnsupervisedLab: React.FC<{ level: DifficultyLevel }> = ({ level 
               {level !== 'beginner' && (
                 <div className="control-group">
                   <label className="control-label">
-                    <span>最小コア点数 minPts</span>
+                    <span>{t('最小コア点数 minPts', 'Min Core Points (minPts)')}</span>
                     <span className="mono">minPts = {dbMinPts}</span>
                   </label>
                   <input
@@ -393,20 +405,28 @@ export const MLUnsupervisedLab: React.FC<{ level: DifficultyLevel }> = ({ level 
               )}
               <div className="metrics-grid">
                 <div className="metric-box">
-                  <div className="metric-label">自動発見クラスタ数</div>
+                  <div className="metric-label">{t('自動発見クラスタ数', 'Discovered Clusters')}</div>
                   <div className="metric-value mono" style={{ color: 'var(--emerald)' }}>
                     {dbscanRes.numClusters}
                   </div>
                 </div>
                 <div className="metric-box">
-                  <div className="metric-label">検出ノイズ（×印）</div>
+                  <div className="metric-label">{t('検出ノイズ（×印）', 'Detected Outliers (×)')}</div>
                   <div className="metric-value mono" style={{ color: 'var(--rose)' }}>
-                    {dbscanRes.noiseCount} 点
+                    {dbscanRes.noiseCount} {t('点', 'pts')}
                   </div>
                 </div>
               </div>
               <div className="callout callout-emerald" style={{ margin: 0, fontSize: '0.8rem' }}>
-                <strong>DBSCAN（Ester et al., 1996）の強み：</strong> クラスタ数 k を事前に指定する必要がなく、三日月のような非凸形状を正確に追いかけ、孤立した異常データ（×印）をノイズとして自動除去します。
+                {isEn ? (
+                  <>
+                    <strong>Strength of DBSCAN (Ester et al., 1996):</strong> Requires no preset cluster count k, traces non-convex shapes like moons accurately, and flags isolated anomalies (×) as noise automatically.
+                  </>
+                ) : (
+                  <>
+                    <strong>DBSCAN（Ester et al., 1996）の強み：</strong> クラスタ数 k を事前に指定する必要がなく、三日月のような非凸形状を正確に追いかけ、孤立した異常データ（×印）をノイズとして自動除去します。
+                  </>
+                )}
               </div>
             </>
           )}
@@ -415,13 +435,13 @@ export const MLUnsupervisedLab: React.FC<{ level: DifficultyLevel }> = ({ level 
             <>
               <div className="metrics-grid">
                 <div className="metric-box">
-                  <div className="metric-label">第 1 主成分 PC1 寄与率</div>
+                  <div className="metric-label">{t('第 1 主成分 PC1 寄与率', 'PC1 Variance Ratio')}</div>
                   <div className="metric-value mono" style={{ color: 'var(--accent)' }}>
                     {pcaRes.pc1Ratio.toFixed(1)}%
                   </div>
                 </div>
                 <div className="metric-box">
-                  <div className="metric-label">第 2 主成分 PC2 寄与率</div>
+                  <div className="metric-label">{t('第 2 主成分 PC2 寄与率', 'PC2 Variance Ratio')}</div>
                   <div className="metric-value mono" style={{ color: 'var(--violet)' }}>
                     {pcaRes.pc2Ratio.toFixed(1)}%
                   </div>
@@ -441,10 +461,18 @@ export const MLUnsupervisedLab: React.FC<{ level: DifficultyLevel }> = ({ level 
                 }}
               >
                 <input type="checkbox" checked={showPcaProj} onChange={(e) => setShowPcaProj(e.target.checked)} />
-                <span>第 1 主成分軸（PC1）への直交射影（1 次元圧縮の誤差線）を表示</span>
+                <span>{t('第 1 主成分軸（PC1）への直交射影（1 次元圧縮の誤差線）を表示', 'Show orthogonal projections onto PC1 (1D compression error lines)')}</span>
               </label>
               <div className="callout" style={{ margin: 0, fontSize: '0.8rem' }}>
-                <strong>PCA（Jolliffe &amp; Cadima, 2016）：</strong> データの分散が最大になる直交方向（PC1：青矢印）を共分散行列の固有値分解で見つけます。「相関斜め分布」では 1 軸（PC1）だけで全情報の {pcaRes.pc1Ratio.toFixed(0)}% を保持して 2D → 1D 圧縮できます！
+                {isEn ? (
+                  <>
+                    <strong>PCA (Jolliffe &amp; Cadima, 2016):</strong> Finds orthogonal directions of maximum variance (PC1: blue axis) via eigendecomposition of the covariance matrix. On the correlated distribution, a single axis (PC1) retains {pcaRes.pc1Ratio.toFixed(0)}% of the total variance for 2D → 1D compression!
+                  </>
+                ) : (
+                  <>
+                    <strong>PCA（Jolliffe &amp; Cadima, 2016）：</strong> データの分散が最大になる直交方向（PC1：青矢印）を共分散行列の固有値分解で見つけます。「相関斜め分布」では 1 軸（PC1）だけで全情報の {pcaRes.pc1Ratio.toFixed(0)}% を保持して 2D → 1D 圧縮できます！
+                  </>
+                )}
               </div>
             </>
           )}
@@ -454,7 +482,7 @@ export const MLUnsupervisedLab: React.FC<{ level: DifficultyLevel }> = ({ level 
             className="btn-secondary btn-sm"
             onClick={() => setSeed((s) => s + 13)}
           >
-            <Shuffle size={14} /> データを再生成
+            <Shuffle size={14} /> {t('データを再生成', 'Regenerate Data')}
           </button>
         </div>
 
@@ -464,13 +492,13 @@ export const MLUnsupervisedLab: React.FC<{ level: DifficultyLevel }> = ({ level 
             <strong style={{ fontSize: '0.92rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <Sparkles size={15} className="text-accent" />
               {method === 'kmeans'
-                ? 'k-means クラスタ割当 ＆ 重心（★）'
+                ? t('k-means クラスタ割当 ＆ 重心（★）', 'k-means Cluster Assignments & Centroids (★)')
                 : method === 'dbscan'
-                ? 'DBSCAN 密度クラスタ ＆ 外れ値（×）'
-                : 'PCA 主成分軸（PC1 / PC2）＆ 1D 射影'}
+                ? t('DBSCAN 密度クラスタ ＆ 外れ値（×）', 'DBSCAN Density Clusters & Outliers (×)')
+                : t('PCA 主成分軸（PC1 / PC2）＆ 1D 射影', 'PCA Principal Axes (PC1 / PC2) & 1D Projection')}
             </strong>
             <span className="text-muted" style={{ fontSize: '0.74rem' }}>
-              特徴空間 (x₁, x₂)
+              {t('特徴空間 (x₁, x₂)', 'Feature Space (x₁, x₂)')}
             </span>
           </div>
 

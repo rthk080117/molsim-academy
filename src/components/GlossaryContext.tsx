@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import { GLOSSARY_TERMS } from '../data/glossaryData';
+import { useLanguage } from '../i18n/LanguageContext';
+import { GLOSSARY_EN } from '../i18n/glossaryEn';
 
 interface GlossaryContextValue {
   jumpToTerm: (termId: string) => void;
@@ -34,17 +36,22 @@ interface TermLinkProps {
  */
 export const TermLink: React.FC<TermLinkProps> = ({ id, children }) => {
   const jumpToTerm = useGlossaryJump();
+  const { isEn } = useLanguage();
   const entry = TERM_MAP.get(id);
 
   if (!entry) {
     return <>{children}</>;
   }
 
+  const tooltip = isEn
+    ? `View in Glossary: ${entry.en} — ${GLOSSARY_EN[id]?.shortDef ?? entry.shortDef}`
+    : `用語集で解説を見る: ${entry.term} — ${entry.shortDef}`;
+
   return (
     <button
       type="button"
       className="glossary-link"
-      title={`用語集で解説を見る: ${entry.term} — ${entry.shortDef}`}
+      title={tooltip}
       onClick={(e) => {
         e.stopPropagation();
         jumpToTerm(id);
@@ -172,28 +179,165 @@ const AUTO_LINK_RULES: { pattern: string; id: string }[] = [
   { pattern: 'GNN', id: 'molecular-descriptor' },
 ];
 
+// English keyword-to-termId rules (longest / most specific phrases first).
+const AUTO_LINK_RULES_EN: { pattern: string; id: string }[] = [
+  { pattern: 'Machine Learning Interatomic Potentials', id: 'mlip' },
+  { pattern: 'Machine Learning Interatomic Potential', id: 'mlip' },
+  { pattern: 'Physics-Informed Neural Networks', id: 'pinns' },
+  { pattern: 'Physics-Informed Neural Network', id: 'pinns' },
+  { pattern: 'Gradient Boosted Decision Trees', id: 'gbdt' },
+  { pattern: 'Grand Canonical Monte Carlo', id: 'gcmc' },
+  { pattern: 'Dissipative Particle Dynamics', id: 'dpd' },
+  { pattern: 'Computational Fluid Dynamics', id: 'cfd' },
+  { pattern: 'Periodic Boundary Conditions', id: 'pbc' },
+  { pattern: 'periodic boundary conditions', id: 'pbc' },
+  { pattern: 'Radial Distribution Function', id: 'rdf' },
+  { pattern: 'radial distribution function', id: 'rdf' },
+  { pattern: 'Gaussian Process Regression', id: 'gpr' },
+  { pattern: 'Density Functional Theory', id: 'dft' },
+  { pattern: 'Fourier Neural Operators', id: 'fno' },
+  { pattern: 'Fourier Neural Operator', id: 'fno' },
+  { pattern: 'Mean Squared Displacement', id: 'msd' },
+  { pattern: 'Exchange-Correlation Functional', id: 'xc' },
+  { pattern: 'exchange-correlation functional', id: 'xc' },
+  { pattern: 'Support Vector Machines', id: 'svm' },
+  { pattern: 'Support Vector Machine', id: 'svm' },
+  { pattern: 'Lennard-Jones potential', id: 'lj' },
+  { pattern: 'Lennard-Jones', id: 'lj' },
+  { pattern: 'Climbing-Image NEB', id: 'neb' },
+  { pattern: 'Nudged Elastic Band', id: 'neb' },
+  { pattern: 'Self-Consistent Field', id: 'scf' },
+  { pattern: 'Bayesian Optimization', id: 'bayesian-opt' },
+  { pattern: 'Bayesian optimization', id: 'bayesian-opt' },
+  { pattern: 'Query-by-Committee', id: 'active-learning' },
+  { pattern: 'Molecular Dynamics', id: 'md' },
+  { pattern: 'molecular dynamics', id: 'md' },
+  { pattern: 'Coarse-Grained MD', id: 'cgmd' },
+  { pattern: 'Charge Equilibration', id: 'qeq' },
+  { pattern: 'Finite Element Method', id: 'fem' },
+  { pattern: 'Velocity Verlet', id: 'verlet' },
+  { pattern: 'Active Learning', id: 'active-learning' },
+  { pattern: 'active learning', id: 'active-learning' },
+  { pattern: 'Transition State', id: 'neb' },
+  { pattern: 'transition state', id: 'neb' },
+  { pattern: 'Activity Coefficient', id: 'activity-coeff' },
+  { pattern: 'activity coefficient', id: 'activity-coeff' },
+  { pattern: 'Ensemble Learning', id: 'ensemble-ml' },
+  { pattern: 'Random Forests', id: 'ensemble-ml' },
+  { pattern: 'Random Forest', id: 'ensemble-ml' },
+  { pattern: 'Neural Networks', id: 'neural-network' },
+  { pattern: 'Neural Network', id: 'neural-network' },
+  { pattern: 'neural networks', id: 'neural-network' },
+  { pattern: 'neural network', id: 'neural-network' },
+  { pattern: 'Backpropagation', id: 'neural-network' },
+  { pattern: 'backpropagation', id: 'neural-network' },
+  { pattern: 'Molecular Descriptors', id: 'molecular-descriptor' },
+  { pattern: 'molecular descriptors', id: 'molecular-descriptor' },
+  { pattern: 'Surrogate Models', id: 'surrogate' },
+  { pattern: 'Surrogate Model', id: 'surrogate' },
+  { pattern: 'surrogate models', id: 'surrogate' },
+  { pattern: 'surrogate model', id: 'surrogate' },
+  { pattern: 'Reynolds Number', id: 'reynolds' },
+  { pattern: 'Reynolds number', id: 'reynolds' },
+  { pattern: 'Penetration Depth', id: 'microwave-heating' },
+  { pattern: 'penetration depth', id: 'microwave-heating' },
+  { pattern: 'Dielectric Loss', id: 'microwave-heating' },
+  { pattern: 'dielectric loss', id: 'microwave-heating' },
+  { pattern: 'Thermal Stress', id: 'thermal-stress' },
+  { pattern: 'thermal stress', id: 'thermal-stress' },
+  { pattern: 'von Mises', id: 'thermal-stress' },
+  { pattern: 'E(3)-equivariant', id: 'equivariance' },
+  { pattern: 'E(3) equivariance', id: 'equivariance' },
+  { pattern: 'E(3) Equivariance', id: 'equivariance' },
+  { pattern: 'Ridge regression', id: 'overfitting' },
+  { pattern: 'L2 regularization', id: 'overfitting' },
+  { pattern: 'Overfitting', id: 'overfitting' },
+  { pattern: 'overfitting', id: 'overfitting' },
+  { pattern: 'Classical Force Fields', id: 'forcefield' },
+  { pattern: 'classical force fields', id: 'forcefield' },
+  { pattern: 'classical force field', id: 'forcefield' },
+  { pattern: 'Ising model', id: 'ising' },
+  { pattern: 'Ising Model', id: 'ising' },
+  { pattern: 'Monte Carlo', id: 'mc' },
+  { pattern: 'Metropolis', id: 'mc' },
+  { pattern: 'Navier-Stokes', id: 'cfd' },
+  { pattern: 'Kohn-Sham', id: 'dft' },
+  { pattern: 'Hohenberg-Kohn', id: 'dft' },
+  { pattern: 'Jacob\'s Ladder', id: 'xc' },
+  { pattern: 'Newton-Raphson', id: 'fem-solver' },
+  { pattern: 'evanescent', id: 'waveguide' },
+  { pattern: 'Waveguide', id: 'waveguide' },
+  { pattern: 'waveguide', id: 'waveguide' },
+  { pattern: 'S-parameters', id: 'waveguide' },
+  { pattern: '4G-HDNNP', id: 'qeq' },
+  { pattern: 'Martini 3', id: 'cgmd' },
+  { pattern: 'COSMO-SAC', id: 'cosmo' },
+  { pattern: 'COSMO-RS', id: 'cosmo' },
+  { pattern: 'σ-potential', id: 'sigma-potential' },
+  { pattern: 'σ-profile', id: 'sigma-profile' },
+  { pattern: 'LightGBM', id: 'gbdt' },
+  { pattern: 'XGBoost', id: 'gbdt' },
+  { pattern: 'NequIP', id: 'equivariance' },
+  { pattern: 'PARDISO', id: 'fem-solver' },
+  { pattern: 'MUMPS', id: 'fem-solver' },
+  { pattern: 'GMRES', id: 'fem-solver' },
+  { pattern: 'CI-NEB', id: 'neb' },
+  { pattern: 'CG-MD', id: 'cgmd' },
+  { pattern: 'GCMC', id: 'gcmc' },
+  { pattern: 'MLIP', id: 'mlip' },
+  { pattern: 'PINNs', id: 'pinns' },
+  { pattern: 'SHAP', id: 'shap' },
+  { pattern: 'GBDT', id: 'gbdt' },
+  { pattern: 'RANS', id: 'reynolds' },
+  { pattern: 'MPNN', id: 'molecular-descriptor' },
+  { pattern: 'COSMO', id: 'cosmo' },
+  { pattern: 'DPD', id: 'dpd' },
+  { pattern: 'NEB', id: 'neb' },
+  { pattern: 'FNO', id: 'fno' },
+  { pattern: 'QEq', id: 'qeq' },
+  { pattern: 'SCF', id: 'scf' },
+  { pattern: 'PBC', id: 'pbc' },
+  { pattern: 'MSD', id: 'msd' },
+  { pattern: 'RDF', id: 'rdf' },
+  { pattern: 'DFT', id: 'dft' },
+  { pattern: 'CFD', id: 'cfd' },
+  { pattern: 'FEM', id: 'fem' },
+  { pattern: 'SVM', id: 'svm' },
+  { pattern: 'GPR', id: 'gpr' },
+  { pattern: 'GNN', id: 'molecular-descriptor' },
+];
+
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-const ASCII_WORD_RE = /^[A-Za-z0-9_]+$/;
 const ASCII_CHAR_RE = /[A-Za-z0-9_]/;
 
 // Universal regex without ES2018 lookbehind so all iOS Safari versions (including <16.4) parse safely.
 // ASCII token boundaries are checked explicitly in JS via isTokenBoundaryValid().
-const COMBINED_AUTO_REGEX = new RegExp(
+const COMBINED_AUTO_REGEX_JA = new RegExp(
   AUTO_LINK_RULES.map((r) => escapeRegExp(r.pattern)).join('|'),
+  'g'
+);
+const COMBINED_AUTO_REGEX_EN = new RegExp(
+  AUTO_LINK_RULES_EN.map((r) => escapeRegExp(r.pattern)).join('|'),
   'g'
 );
 
 function isTokenBoundaryValid(text: string, start: number, end: number, matchedText: string): boolean {
-  if (!ASCII_WORD_RE.test(matchedText)) return true;
-  if (start > 0 && ASCII_CHAR_RE.test(text[start - 1])) return false;
-  if (end < text.length && ASCII_CHAR_RE.test(text[end])) return false;
+  const first = matchedText[0];
+  const last = matchedText[matchedText.length - 1];
+  if (ASCII_CHAR_RE.test(first) && start > 0 && ASCII_CHAR_RE.test(text[start - 1])) {
+    return false;
+  }
+  if (ASCII_CHAR_RE.test(last) && end < text.length && ASCII_CHAR_RE.test(text[end])) {
+    return false;
+  }
   return true;
 }
 
-const PATTERN_TO_ID = new Map(AUTO_LINK_RULES.map((r) => [r.pattern, r.id]));
+const PATTERN_TO_ID_JA = new Map(AUTO_LINK_RULES.map((r) => [r.pattern, r.id]));
+const PATTERN_TO_ID_EN = new Map(AUTO_LINK_RULES_EN.map((r) => [r.pattern, r.id]));
 
 interface AutoGlossaryTextProps {
   text: string;
@@ -210,18 +354,22 @@ export const AutoGlossaryText: React.FC<AutoGlossaryTextProps> = ({
   excludeId,
   maxLinksPerTerm = 1,
 }) => {
+  const { isEn } = useLanguage();
   if (!text) return null;
+
+  const regex = isEn ? COMBINED_AUTO_REGEX_EN : COMBINED_AUTO_REGEX_JA;
+  const patternMap = isEn ? PATTERN_TO_ID_EN : PATTERN_TO_ID_JA;
 
   const nodes: React.ReactNode[] = [];
   const counts = new Map<string, number>();
   let lastIndex = 0;
 
-  COMBINED_AUTO_REGEX.lastIndex = 0;
+  regex.lastIndex = 0;
   let match: RegExpExecArray | null;
 
-  while ((match = COMBINED_AUTO_REGEX.exec(text)) !== null) {
+  while ((match = regex.exec(text)) !== null) {
     const matchedText = match[0];
-    const termId = PATTERN_TO_ID.get(matchedText);
+    const termId = patternMap.get(matchedText);
     const start = match.index;
     const end = start + matchedText.length;
 
@@ -281,18 +429,22 @@ const BLOCK_RESET_TAGS = new Set(['p', 'li', 'tr', 'section', 'article', 'blockq
 function transformTextWithSet(
   text: string,
   seen: Set<string>,
+  isEn: boolean,
   excludeId?: string
 ): React.ReactNode {
   if (!text) return text;
+  const regex = isEn ? COMBINED_AUTO_REGEX_EN : COMBINED_AUTO_REGEX_JA;
+  const patternMap = isEn ? PATTERN_TO_ID_EN : PATTERN_TO_ID_JA;
+
   const nodes: React.ReactNode[] = [];
   let lastIndex = 0;
 
-  COMBINED_AUTO_REGEX.lastIndex = 0;
+  regex.lastIndex = 0;
   let match: RegExpExecArray | null;
 
-  while ((match = COMBINED_AUTO_REGEX.exec(text)) !== null) {
+  while ((match = regex.exec(text)) !== null) {
     const matchedText = match[0];
-    const termId = PATTERN_TO_ID.get(matchedText);
+    const termId = patternMap.get(matchedText);
     const start = match.index;
     const end = start + matchedText.length;
 
@@ -325,14 +477,15 @@ function transformTextWithSet(
 function walkAndLink(
   node: React.ReactNode,
   seen: Set<string>,
+  isEn: boolean,
   excludeId?: string
 ): React.ReactNode {
   if (typeof node === 'string') {
-    return transformTextWithSet(node, seen, excludeId);
+    return transformTextWithSet(node, seen, isEn, excludeId);
   }
   if (Array.isArray(node)) {
     return node.map((child, idx) => (
-      <React.Fragment key={idx}>{walkAndLink(child, seen, excludeId)}</React.Fragment>
+      <React.Fragment key={idx}>{walkAndLink(child, seen, isEn, excludeId)}</React.Fragment>
     ));
   }
   if (!React.isValidElement(node)) {
@@ -345,7 +498,7 @@ function walkAndLink(
     return React.cloneElement(
       node,
       undefined,
-      React.Children.map(props.children, (child) => walkAndLink(child, seen, excludeId))
+      React.Children.map(props.children, (child) => walkAndLink(child, seen, isEn, excludeId))
     );
   }
 
@@ -376,7 +529,7 @@ function walkAndLink(
 
   const childSeen = BLOCK_RESET_TAGS.has(node.type) ? new Set<string>() : seen;
   const nextChildren = React.Children.map(props.children, (child) =>
-    walkAndLink(child, childSeen, excludeId)
+    walkAndLink(child, childSeen, isEn, excludeId)
   );
   return React.cloneElement(node, undefined, nextChildren);
 }
@@ -390,6 +543,7 @@ export const GlossaryScope: React.FC<{
   children: React.ReactNode;
   excludeId?: string;
 }> = ({ children, excludeId }) => {
-  return <>{walkAndLink(children, new Set<string>(), excludeId)}</>;
+  const { isEn } = useLanguage();
+  return <>{walkAndLink(children, new Set<string>(), isEn, excludeId)}</>;
 };
 

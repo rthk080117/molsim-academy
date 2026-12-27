@@ -17,6 +17,7 @@ import {
   GrPoint,
 } from '../simulators/mdEngine';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const INITIAL_PARAMS: MDParams = {
   numParticles: 49,
@@ -59,6 +60,7 @@ interface MDSimulatorProps {
 }
 
 export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [params, setParams] = useState<MDParams>(INITIAL_PARAMS);
   const [running, setRunning] = useState(true);
   const [showBonds, setShowBonds] = useState(true);
@@ -403,9 +405,14 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
           }}
         >
           <div>
-            <strong style={{ fontSize: '0.92rem' }}>実験プリセット（クリックして状態を比較）</strong>
+            <strong style={{ fontSize: '0.92rem' }}>
+              {t('実験プリセット（クリックして状態を比較）', 'Experiment Presets (Click to Compare Phases)')}
+            </strong>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-              キャンバス内をクリックするとその位置に熱衝撃（運動エネルギー）を与えられます
+              {t(
+                'キャンバス内をクリックするとその位置に熱衝撃（運動エネルギー）を与えられます',
+                'Click anywhere on the canvas to inject a local thermal pulse (kinetic energy)'
+              )}
             </div>
           </div>
           <div className="preset-row">
@@ -413,19 +420,19 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
               className={`btn-secondary btn-sm ${activePreset === 'solid' ? 'active-pill' : ''}`}
               onClick={() => applyPreset('solid')}
             >
-              <Snowflake size={14} /> 固体（結晶振動）
+              <Snowflake size={14} /> {t('固体（結晶振動）', 'Solid (Lattice Vibration)')}
             </button>
             <button
               className={`btn-secondary btn-sm ${activePreset === 'liquid' ? 'active-pill' : ''}`}
               onClick={() => applyPreset('liquid')}
             >
-              <Flame size={14} /> 液体（流動・近距離秩序）
+              <Flame size={14} /> {t('液体（流動・近距離秩序）', 'Liquid (Short-Range Order)')}
             </button>
             <button
               className={`btn-secondary btn-sm ${activePreset === 'gas' ? 'active-pill' : ''}`}
               onClick={() => applyPreset('gas')}
             >
-              <Wind size={14} /> 気体（希薄・高速）
+              <Wind size={14} /> {t('気体（希薄・高速）', 'Gas (Dilute / Fast)')}
             </button>
             <button
               className={`btn-secondary btn-sm ${activePreset === 'blowup' ? 'active-pill' : ''}`}
@@ -436,7 +443,7 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
               }
               onClick={() => applyPreset('blowup')}
             >
-              <AlertTriangle size={14} /> Δt過大（数値発散を体験）
+              <AlertTriangle size={14} /> {t('Δt過大（数値発散を体験）', 'Large Δt (Trigger Blow-Up)')}
             </button>
           </div>
         </div>
@@ -456,14 +463,16 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
           }}
         >
           <div>
-            <strong>数値発散（Simulation Blow-up）が発生しました！</strong>
+            <strong>{t('数値発散（Simulation Blow-up）が発生しました！', 'Simulation Blow-Up Detected!')}</strong>
             <div style={{ fontSize: '0.86rem', marginTop: 2 }}>
-              時間刻み Δt が大きすぎると、1ステップで粒子同士が斥力領域（r⁻¹² の急峻な壁）に深くめり込み、
-              巨大な力が生じて全エネルギーが爆発します。これが実務MDで Δt を 1–2 fs 程度に制限する理由です。
+              {t(
+                '時間刻み Δt が大きすぎると、1ステップで粒子同士が斥力領域（r⁻¹² の急峻な壁）に深くめり込み、巨大な力が生じて全エネルギーが爆発します。これが実務MDで Δt を 1–2 fs 程度に制限する理由です。',
+                'When the time step Δt is too large, particles overlap deeply into the steep r⁻¹² repulsive core in a single step, creating enormous forces and causing total energy to explode. This is why production MD typically limits Δt to 1–2 fs.'
+              )}
             </div>
           </div>
           <button className="btn-primary btn-sm" onClick={() => applyPreset('liquid')}>
-            <RotateCcw size={14} /> 安全な設定で再開
+            <RotateCcw size={14} /> {t('安全な設定で再開', 'Restart with Safe Settings')}
           </button>
         </div>
       )}
@@ -486,7 +495,7 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
                     : '#f59e0b',
                 }}
               />
-              <strong>2D Lennard-Jones 粒子系（周期境界条件）</strong>
+              <strong>{t('2D Lennard-Jones 粒子系（周期境界条件）', '2D Lennard-Jones Particle System (PBC)')}</strong>
             </div>
             <div className="mono" style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
               Step: {telemetry.step} · t* = {telemetry.time.toFixed(2)} · ρ* = {density}
@@ -500,7 +509,7 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
             className="sim-canvas"
             style={{ cursor: 'crosshair' }}
             onClick={handleCanvasClick}
-            title="クリックすると局所的にエネルギーを与えます"
+            title={t('クリックすると局所的にエネルギーを与えます', 'Click to inject a local kinetic-energy pulse')}
           />
 
           <div
@@ -516,14 +525,14 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
             <div style={{ display: 'flex', gap: 8 }}>
               <button className="btn-primary btn-sm" onClick={() => setRunning((r) => !r)}>
                 {running ? <Pause size={14} /> : <Play size={14} />}
-                {running ? '一時停止' : '再開'}
+                {running ? t('一時停止', 'Pause') : t('再開', 'Resume')}
               </button>
               <button
                 className="btn-secondary btn-sm"
                 style={{ background: '#1e293b', color: '#e2e8f0', borderColor: '#334155' }}
                 onClick={handleReset}
               >
-                <RotateCcw size={14} /> リセット
+                <RotateCcw size={14} /> {t('リセット', 'Reset')}
               </button>
             </div>
             <div style={{ display: 'flex', gap: 10, fontSize: '0.76rem', color: '#cbd5e1' }}>
@@ -533,7 +542,7 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
                   checked={showBonds}
                   onChange={(e) => setShowBonds(e.target.checked)}
                 />
-                近接力ライン
+                {t('近接力ライン', 'Neighbor Links')}
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}>
                 <input
@@ -541,7 +550,7 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
                   checked={showVectors}
                   onChange={(e) => setShowVectors(e.target.checked)}
                 />
-                速度ベクトル
+                {t('速度ベクトル', 'Velocity Vectors')}
               </label>
             </div>
           </div>
@@ -557,7 +566,7 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
               color: '#94a3b8',
             }}
           >
-            <span>粒子速度: 低速</span>
+            <span>{t('粒子速度: 低速', 'Particle Speed: Slow')}</span>
             <div
               style={{
                 flex: 1,
@@ -566,7 +575,7 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
                 background: 'linear-gradient(90deg, #38bdf8, #10b981, #f59e0b, #f43f5e)',
               }}
             />
-            <span>高速（高エネルギー）</span>
+            <span>{t('高速（高エネルギー）', 'Fast (High Energy)')}</span>
           </div>
         </div>
 
@@ -574,19 +583,19 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
         <div className="card sim-controls" style={{ padding: '18px 20px' }}>
           <div className="metric-grid">
             <div className="metric-box">
-              <div className="metric-box-label">瞬間温度 T*</div>
+              <div className="metric-box-label">{t('瞬間温度 T*', 'Instant. Temp T*')}</div>
               <div className="metric-box-val" style={{ color: 'var(--amber)' }}>
                 {telemetry.temperature.toFixed(2)}
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">全エネルギー E/N</div>
+              <div className="metric-box-label">{t('全エネルギー E/N', 'Total Energy E/N')}</div>
               <div className="metric-box-val" style={{ color: 'var(--emerald)' }}>
                 {telemetry.total.toFixed(2)}
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">自己拡散係数 D*</div>
+              <div className="metric-box-label">{t('自己拡散係数 D*', 'Self-Diffusion D*')}</div>
               <div className="metric-box-val" style={{ color: 'var(--violet)' }}>
                 {telemetry.diffusionCoeff.toFixed(3)}
               </div>
@@ -595,7 +604,7 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
 
           <div className="control-group">
             <div className="control-label">
-              <span>設定温度 T*（熱浴目標）</span>
+              <span>{t('設定温度 T*（熱浴目標）', 'Target Temperature T* (Thermostat)')}</span>
               <span className="control-value">{params.targetTemp.toFixed(2)}</span>
             </div>
             <input
@@ -612,7 +621,7 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
             <>
               <div className="control-group">
                 <div className="control-label">
-                  <span>時間刻み Δt（大きいと発散リスク）</span>
+                  <span>{t('時間刻み Δt（大きいと発散リスク）', 'Time Step Δt (Large Values Risk Blow-Up)')}</span>
                   <span
                     className="control-value"
                     style={{ color: params.dt > 0.02 ? 'var(--rose)' : undefined }}
@@ -632,7 +641,7 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>引力井戸の深さ ε（分子間引力の強さ）</span>
+                  <span>{t('引力井戸の深さ ε（分子間引力の強さ）', 'Well Depth ε (Intermolecular Attraction)')}</span>
                   <span className="control-value">{params.epsilon.toFixed(2)}</span>
                 </div>
                 <input
@@ -647,7 +656,7 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>セルサイズ L（小さいほど高密度・再初期化）</span>
+                  <span>{t('セルサイズ L（小さいほど高密度・再初期化）', 'Box Size L (Smaller = Higher Density; Resets)')}</span>
                   <span className="control-value">
                     L = {params.boxSize.toFixed(1)} (ρ*={density})
                   </span>
@@ -677,12 +686,14 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="badge badge-advanced">発展設定：数値積分・カットオフ制御</span>
+                <span className="badge badge-advanced">
+                  {t('発展設定：数値積分・カットオフ制御', 'Advanced: Integrator & Cutoff Controls')}
+                </span>
               </div>
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>カットオフ半径 r_c</span>
+                  <span>{t('カットオフ半径 r_c', 'Cutoff Radius r_c')}</span>
                   <span className="control-value">{params.rCut.toFixed(2)} σ</span>
                 </div>
                 <input
@@ -697,7 +708,7 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>熱浴緩和時間 τ（小:強結合 / 大:弱結合）</span>
+                  <span>{t('熱浴緩和時間 τ（小:強結合 / 大:弱結合）', 'Thermostat Relaxation τ (Small: Strong / Large: Weak)')}</span>
                   <span className="control-value">{params.thermostatTau.toFixed(2)}</span>
                 </div>
                 <input
@@ -712,8 +723,8 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>粒子数 N（有限サイズ効果・再初期化）</span>
-                  <span className="control-value">{params.numParticles} 個</span>
+                  <span>{t('粒子数 N（有限サイズ効果・再初期化）', 'Particle Count N (Finite-Size Effects; Resets)')}</span>
+                  <span className="control-value">{isEn ? params.numParticles : `${params.numParticles} 個`}</span>
                 </div>
                 <input
                   type="range"
@@ -726,12 +737,12 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
-                <span>ポテンシャルシフト（r_c 境界の連続化）</span>
+                <span>{t('ポテンシャルシフト（r_c 境界の連続化）', 'Potential Shift (Continuous at r_c)')}</span>
                 <button
                   className={`btn-secondary btn-sm ${params.shiftPotential ? 'active-pill' : ''}`}
                   onClick={() => updateParam('shiftPotential', !params.shiftPotential)}
                 >
-                  {params.shiftPotential ? 'シフト ON' : 'シフト OFF (不連続)'}
+                  {params.shiftPotential ? t('シフト ON', 'Shift ON') : t('シフト OFF (不連続)', 'Shift OFF (Discontinuous)')}
                 </button>
               </div>
             </div>
@@ -739,7 +750,10 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
 
           {level === 'beginner' && (
             <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-              ※上のレベルを「基礎」「発展」に切り替えると、時間刻み Δt・ε・カットオフ r_c・粒子数・ポテンシャルシフト等の詳細設定が解放されます。
+              {t(
+                '※上のレベルを「基礎」「発展」に切り替えると、時間刻み Δt・ε・カットオフ r_c・粒子数・ポテンシャルシフト等の詳細設定が解放されます。',
+                '* Switch the level above to "Intermediate" or "Advanced" to unlock time step Δt, ε, cutoff r_c, particle count, and potential shifting.'
+              )}
             </div>
           )}
 
@@ -756,12 +770,12 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
           >
             <div>
               <div style={{ fontSize: '0.84rem', fontWeight: 700 }}>
-                熱浴（アンサンブル切替）
+                {t('熱浴（アンサンブル切替）', 'Thermostat (Ensemble Toggle)')}
               </div>
               <div className="text-muted" style={{ fontSize: '0.74rem' }}>
                 {params.thermostatOn
-                  ? 'ON: NVT（温度制御あり）'
-                  : 'OFF: NVE（孤立系・全エネルギー保存を確認）'}
+                  ? t('ON: NVT（温度制御あり）', 'ON: NVT (Temperature controlled)')
+                  : t('OFF: NVE（孤立系・全エネルギー保存を確認）', 'OFF: NVE (Isolated — verify total energy conservation)')}
               </div>
             </div>
             <button
@@ -774,10 +788,18 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
 
           <div className="callout callout-emerald" style={{ margin: 0, fontSize: '0.82rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
-              <Eye size={14} /> <strong>観察のヒント</strong>
+              <Eye size={14} /> <strong>{t('観察のヒント', 'Observation Tip')}</strong>
             </div>
-            熱浴を <strong>NVE (OFF)</strong> にして全エネルギー（緑線）が一定に保たれるのを確認したあと、
-            Δt を 0.03 以上に上げてみると、積分誤差によるエネルギー暴走が直感的に分かります。
+            {isEn ? (
+              <>
+                Switch the thermostat to <strong>NVE (OFF)</strong> to verify that total energy (green line) stays flat, then raise Δt above 0.03 to watch integration error trigger energy blow-up.
+              </>
+            ) : (
+              <>
+                熱浴を <strong>NVE (OFF)</strong> にして全エネルギー（緑線）が一定に保たれるのを確認したあと、
+                Δt を 0.03 以上に上げてみると、積分誤差によるエネルギー暴走が直感的に分かります。
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -786,7 +808,7 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
       <div className="grid-3">
         <div className="card" style={{ padding: '16px 18px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 4 }}>
-            <strong style={{ fontSize: '0.86rem' }}>エネルギー推移（1粒子あたり）</strong>
+            <strong style={{ fontSize: '0.86rem' }}>{t('エネルギー推移（1粒子あたり）', 'Energy History (per Particle)')}</strong>
             <div style={{ display: 'flex', gap: 8, fontSize: '0.7rem' }}>
               <span style={{ color: '#10b981', fontWeight: 700 }}>― E</span>
               <span style={{ color: '#0ea5e9', fontWeight: 700 }}>― K</span>
@@ -807,14 +829,14 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
               <path d={eChart.totPath} fill="none" stroke="#10b981" strokeWidth={2.2} />
             </svg>
           ) : (
-            <div className="text-muted" style={{ fontSize: '0.82rem' }}>データ収集中...</div>
+            <div className="text-muted" style={{ fontSize: '0.82rem' }}>{t('データ収集中...', 'Collecting data...')}</div>
           )}
         </div>
 
         <div className="card" style={{ padding: '16px 18px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 4 }}>
-            <strong style={{ fontSize: '0.86rem' }}>動径分布関数 g(r)</strong>
-            <span className="text-muted" style={{ fontSize: '0.7rem' }}>点線=1 (理想気体)</span>
+            <strong style={{ fontSize: '0.86rem' }}>{t('動径分布関数 g(r)', 'Radial Distribution g(r)')}</strong>
+            <span className="text-muted" style={{ fontSize: '0.7rem' }}>{t('点線=1 (理想気体)', 'Dashed = 1 (Ideal Gas)')}</span>
           </div>
           {grChart ? (
             <svg viewBox={`0 0 ${grChart.W} ${grChart.H}`} style={{ width: '100%', height: 'auto' }}>
@@ -840,7 +862,7 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
                 fill="var(--text-muted)"
                 textAnchor="middle"
               >
-                距離 r / σ (第1ピーク≈1.12)
+                {t('距離 r / σ (第1ピーク≈1.12)', 'Distance r / σ (1st peak ≈ 1.12)')}
               </text>
               <text
                 x={grChart.W - grChart.padR}
@@ -856,13 +878,13 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
               </text>
             </svg>
           ) : (
-            <div className="text-muted" style={{ fontSize: '0.82rem' }}>データ収集中...</div>
+            <div className="text-muted" style={{ fontSize: '0.82rem' }}>{t('データ収集中...', 'Collecting data...')}</div>
           )}
         </div>
 
         <div className="card" style={{ padding: '16px 18px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 4 }}>
-            <strong style={{ fontSize: '0.86rem' }}>平均二乗変位 MSD(t)</strong>
+            <strong style={{ fontSize: '0.86rem' }}>{t('平均二乗変位 MSD(t)', 'Mean Squared Displacement MSD(t)')}</strong>
             <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--violet)', fontWeight: 700 }}>
               D* = {telemetry.diffusionCoeff.toFixed(3)}
             </span>
@@ -885,11 +907,11 @@ export const MDSimulator: React.FC<MDSimulatorProps> = ({ level }) => {
                 fill="var(--text-muted)"
                 textAnchor="middle"
               >
-                傾き = 4D*（固体:平坦 / 液体:線形増加）
+                {t('傾き = 4D*（固体:平坦 / 液体:線形増加）', 'Slope = 4D* (Solid: flat / Liquid: linear growth)')}
               </text>
             </svg>
           ) : (
-            <div className="text-muted" style={{ fontSize: '0.82rem' }}>データ収集中...</div>
+            <div className="text-muted" style={{ fontSize: '0.82rem' }}>{t('データ収集中...', 'Collecting data...')}</div>
           )}
         </div>
       </div>

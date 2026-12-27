@@ -27,6 +27,38 @@ import {
   UmbrellaParams,
 } from '../simulators/nebEngine';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
+
+const PES_EN: Record<PESType, { shortName: string; description: string }> = {
+  'muller-brown': {
+    shortName: 'Müller-Brown Surface',
+    description:
+      'The classic 2D computational chemistry benchmark. Linear interpolation climbs over a steep peak, whereas NEB curves along the valley to locate the saddle point (TS).',
+  },
+  catalytic: {
+    shortName: 'Exothermic Catalytic PES',
+    description:
+      'An exothermic reaction featuring a lower-energy catalytic pathway around the central uncatalyzed barrier. Explore the interplay between activation barrier E_a and reaction energy ΔE.',
+  },
+  'sn2-double': {
+    shortName: 'Symmetric SN2 Double Well',
+    description:
+      'A symmetric double well with equal reactant and product energies. Enabling CI-NEB + variable springs concentrates images near the saddle and converges strictly to the ridge peak.',
+  },
+};
+
+function formatSciTimeEn(sec: number): string {
+  if (!Number.isFinite(sec) || sec > 1e15) return '> 10⁷ yr (negligible at RT)';
+  if (sec < 1e-9) return `${(sec * 1e12).toFixed(1)} ps`;
+  if (sec < 1e-6) return `${(sec * 1e9).toFixed(1)} ns`;
+  if (sec < 1e-3) return `${(sec * 1e6).toFixed(1)} μs`;
+  if (sec < 1) return `${(sec * 1e3).toFixed(1)} ms`;
+  if (sec < 60) return `${sec.toFixed(2)} s`;
+  if (sec < 3600) return `${(sec / 60).toFixed(1)} min`;
+  if (sec < 86400) return `${(sec / 3600).toFixed(1)} hr`;
+  if (sec < 86400 * 365) return `${(sec / 86400).toFixed(1)} d`;
+  return `${(sec / (86400 * 365)).toExponential(1)} yr`;
+}
 
 function pesColor(uNorm: number): [number, number, number] {
   const u = Math.max(0, Math.min(1, uNorm));
@@ -92,6 +124,7 @@ const WINDOW_COLORS = [
 ];
 
 export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [labMode, setLabMode] = useState<LabMode>('cineb');
 
   // ==================== LAB 1: 2D CI-NEB + Variable Spring + Eyring TST ====================
@@ -208,14 +241,24 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
       if (isEnd) {
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 11px Inter, sans-serif';
-        ctx.fillText(idx === 0 ? '反応物 (R)' : '生成物 (P)', px + 10, py + 4);
+        ctx.fillText(
+          idx === 0
+            ? isEn
+              ? 'Reactant (R)'
+              : '反応物 (R)'
+            : isEn
+            ? 'Product (P)'
+            : '生成物 (P)',
+          px + 10,
+          py + 4
+        );
       } else if (isTS) {
         ctx.fillStyle = '#fef08a';
         ctx.font = 'bold 11px Inter, sans-serif';
-        ctx.fillText('★ TS (鞍点)', px + 11, py - 6);
+        ctx.fillText(isEn ? '★ TS (Saddle)' : '★ TS (鞍点)', px + 11, py - 6);
       }
     });
-  }, [pesBgImage, nebState, pes, labMode]);
+  }, [pesBgImage, nebState, pes, labMode, isEn]);
 
   const selectPES = (pesType: PESType) => {
     setRunning(false);
@@ -300,6 +343,14 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
   const mapFesX = (s: number) => 38 + ((s + 1.5) / 3.0) * 408;
   const mapFesY = (f: number, fTop = 36) => 152 - (Math.max(-4, Math.min(fTop, f)) / fTop) * 134;
 
+  const umbrellaStatusText = !isEn
+    ? umbrellaResult.statusNote
+    : umbrellaResult.minOverlap < 0.12
+    ? '⚠ Severe overlap deficit! Gaps between adjacent windows prevent determining offsets C_k, causing major PMF distortion (increase window count N or tune κ).'
+    : umbrellaResult.minOverlap < 0.25
+    ? '△ Slightly insufficient overlap (distributions slip off the barrier peak or are too narrow). Increase window count or adjust restraint κ.'
+    : '✓ Adjacent window overlap is sufficient; WHAM/MBAR accurately reconstructs the PMF all the way across the barrier peak.';
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* Lab Switcher Bar */}
@@ -313,7 +364,11 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                 setLabMode('cineb');
               }}
             >
-              <Mountain size={14} /> ラボ ①：2D CI-NEB・可変ばね（Henkelman 2000）＆ Eyring TST
+              <Mountain size={14} />{' '}
+              {t(
+                'ラボ ①：2D CI-NEB・可変ばね（Henkelman 2000）＆ Eyring TST',
+                'Lab ①: 2D CI-NEB, Variable Springs (Henkelman 2000) & Eyring TST'
+              )}
             </button>
             <button
               className={`btn-secondary btn-sm ${labMode === 'fes' ? 'active-pill' : ''}`}
@@ -325,13 +380,23 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                 }
               }}
             >
-              <Activity size={14} /> ラボ ②：有限温度 FES（MetaD / WT-MetaD・CV 罠・アンブレラ）
+              <Activity size={14} />{' '}
+              {t(
+                'ラボ ②：有限温度 FES（MetaD / WT-MetaD・CV 罠・アンブレラ）',
+                'Lab ②: Finite-T FES (MetaD / WT-MetaD, Bad-CV Trap & Umbrella)'
+              )}
             </button>
           </div>
           <span className="text-muted" style={{ fontSize: '0.75rem' }}>
             {labMode === 'cineb'
-              ? '0 K 静的ポテンシャル面上の厳密鞍点探索と絶対反応速度論'
-              : '有限温度（300 K）の自由エネルギー面サンプリングと失敗モード体験'}
+              ? t(
+                  '0 K 静的ポテンシャル面上の厳密鞍点探索と絶対反応速度論',
+                  'Exact saddle-point search on a 0 K static PES and transition state theory'
+                )
+              : t(
+                  '有限温度（300 K）の自由エネルギー面サンプリングと失敗モード体験',
+                  'Finite-temperature (300 K) free-energy surface sampling and failure modes'
+                )}
           </span>
         </div>
       </div>
@@ -342,17 +407,22 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
           <div className="card" style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               <div>
-                <strong style={{ fontSize: '0.92rem' }}>ポテンシャルエネルギー曲面（PES）プリセット</strong>
-                <div className="text-muted" style={{ fontSize: '0.78rem' }}>{pes.description}</div>
+                <strong style={{ fontSize: '0.92rem' }}>
+                  {t('ポテンシャルエネルギー曲面（PES）プリセット', 'Potential Energy Surface (PES) Presets')}
+                </strong>
+                <div className="text-muted" style={{ fontSize: '0.78rem' }}>
+                  {isEn ? PES_EN[params.pesType].description : pes.description}
+                </div>
               </div>
               <div className="preset-row">
-                {(['muller-brown', 'catalytic', 'sn2-double'] as PESType[]).map((t) => (
+                {(['muller-brown', 'catalytic', 'sn2-double'] as PESType[]).map((pesId) => (
                   <button
-                    key={t}
-                    className={`btn-secondary btn-sm ${params.pesType === t ? 'active-pill' : ''}`}
-                    onClick={() => selectPES(t)}
+                    key={pesId}
+                    className={`btn-secondary btn-sm ${params.pesType === pesId ? 'active-pill' : ''}`}
+                    onClick={() => selectPES(pesId)}
                   >
-                    <Mountain size={13} /> {PES_DEFINITIONS[t].name.split('（')[0]}
+                    <Mountain size={13} />{' '}
+                    {isEn ? PES_EN[pesId].shortName : PES_DEFINITIONS[pesId].name.split('（')[0]}
                   </button>
                 ))}
               </div>
@@ -362,7 +432,12 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
           <div className="sim-layout">
             <div className="sim-canvas-wrap">
               <div className="sim-canvas-header">
-                <strong>2D ポテンシャル面 V(x, y) &amp; NEB / CI-NEB 弾性バンド経路</strong>
+                <strong>
+                  {t(
+                    '2D ポテンシャル面 V(x, y) & NEB / CI-NEB 弾性バンド経路',
+                    '2D Potential Surface V(x, y) & NEB / CI-NEB Elastic Band Path'
+                  )}
+                </strong>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <button
                     className="btn-primary btn-sm"
@@ -370,7 +445,9 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                     onClick={() => setRunning((r) => !r)}
                   >
                     {running ? <Pause size={13} /> : <Play size={13} />}
-                    {running ? '最適化を一時停止' : 'NEB 経路最適化を開始'}
+                    {running
+                      ? t('最適化を一時停止', 'Pause Optimization')
+                      : t('NEB 経路最適化を開始', 'Start NEB Optimization')}
                   </button>
                   <button
                     className="btn-secondary btn-sm"
@@ -380,14 +457,14 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                       setNebState((prev) => stepNEB(prev, params, 5));
                     }}
                   >
-                    <StepForward size={13} /> +5 ステップ
+                    <StepForward size={13} /> {t('+5 ステップ', '+5 Steps')}
                   </button>
                   <button
                     className="btn-secondary btn-sm"
                     style={{ background: '#1e293b', color: '#e2e8f0', borderColor: '#334155', padding: '4px 9px', fontSize: '0.74rem' }}
                     onClick={() => resetPath()}
                   >
-                    <RotateCcw size={13} /> 直線パス初期化
+                    <RotateCcw size={13} /> {t('直線パス初期化', 'Reset Linear Path')}
                   </button>
                 </div>
               </div>
@@ -396,12 +473,20 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
 
               <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, fontSize: '0.72rem', color: '#cbd5e1', marginTop: 8 }}>
                 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                  <span style={{ color: '#34d399', fontWeight: 700 }}>● 反応物 R / 生成物 P</span>
-                  <span style={{ color: '#38bdf8', fontWeight: 700 }}>● 中間イメージ</span>
-                  <span style={{ color: '#fb7185', fontWeight: 700 }}>★ 遷移状態 TS (最高エネルギー)</span>
+                  <span style={{ color: '#34d399', fontWeight: 700 }}>
+                    {t('● 反応物 R / 生成物 P', '● Reactant R / Product P')}
+                  </span>
+                  <span style={{ color: '#38bdf8', fontWeight: 700 }}>
+                    {t('● 中間イメージ', '● Intermediate Images')}
+                  </span>
+                  <span style={{ color: '#fb7185', fontWeight: 700 }}>
+                    {t('★ 遷移状態 TS (最高エネルギー)', '★ Transition State TS (Highest Energy)')}
+                  </span>
                 </div>
                 <span className="mono" style={{ color: '#94a3b8' }}>
-                  Iter: {nebState.iteration} · max|F| = {nebState.maxForce > 500 ? '初期' : nebState.maxForce.toFixed(2)} · 鞍点間隔比 {nebState.tsSpacingRatio.toFixed(2)}×
+                  Iter: {nebState.iteration} · max|F| ={' '}
+                  {nebState.maxForce > 500 ? t('初期', 'Init') : nebState.maxForce.toFixed(2)} ·{' '}
+                  {t('鞍点間隔比', 'TS Spacing Ratio')} {nebState.tsSpacingRatio.toFixed(2)}×
                 </span>
               </div>
 
@@ -415,7 +500,7 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.74rem', color: '#e2e8f0', marginBottom: 4, flexWrap: 'wrap', gap: 6 }}>
-                  <strong>1D 反応座標エネルギープロファイル E(s)</strong>
+                  <strong>{t('1D 反応座標エネルギープロファイル E(s)', '1D Reaction Coordinate Energy Profile E(s)')}</strong>
                   <span className="mono" style={{ color: '#fbbf24' }}>
                     E_a = {nebState.barrierEaKjMol.toFixed(1)} kJ/mol ({nebState.barrierEaEv.toFixed(2)} eV) · ΔG‡ = {nebState.deltaGdaggerKcalMol.toFixed(1)} kcal/mol
                   </span>
@@ -468,7 +553,9 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                   />
                   <text x="4" y="20" fill="#94a3b8" fontSize="8">{eMax.toFixed(0)}</text>
                   <text x="4" y="112" fill="#94a3b8" fontSize="8">{eMin.toFixed(0)}</text>
-                  <text x="195" y="125" fill="#94a3b8" fontSize="9">反応座標 s (0 → 1)</text>
+                  <text x="195" y="125" fill="#94a3b8" fontSize="9">
+                    {t('反応座標 s (0 → 1)', 'Reaction Coordinate s (0 → 1)')}
+                  </text>
                 </svg>
               </div>
             </div>
@@ -476,7 +563,7 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
             <div className="card sim-controls" style={{ padding: '18px 20px' }}>
               <div className="metric-grid">
                 <div className="metric-box">
-                  <div className="metric-box-label">活性化自由エネ ΔG‡</div>
+                  <div className="metric-box-label">{t('活性化自由エネ ΔG‡', 'Activation ΔG‡')}</div>
                   <div className="metric-box-val" style={{ color: 'var(--rose)', fontSize: '0.88rem' }}>
                     {nebState.deltaGdaggerKjMol.toFixed(1)} kJ/mol
                   </div>
@@ -485,7 +572,9 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                   </div>
                 </div>
                 <div className="metric-box">
-                  <div className="metric-box-label">Eyring 速度 k({params.temperatureK}K)</div>
+                  <div className="metric-box-label">
+                    {t(`Eyring 速度 k(${params.temperatureK}K)`, `Eyring Rate k(${params.temperatureK}K)`)}
+                  </div>
                   <div className="metric-box-val" style={{ color: 'var(--accent)', fontSize: '0.86rem' }}>
                     {nebState.eyringRateS1 > 1e4 || nebState.eyringRateS1 < 1e-2
                       ? nebState.eyringRateS1.toExponential(1)
@@ -494,9 +583,9 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                   </div>
                 </div>
                 <div className="metric-box">
-                  <div className="metric-box-label">半減期 t₁/₂</div>
+                  <div className="metric-box-label">{t('半減期 t₁/₂', 'Half-Life t₁/₂')}</div>
                   <div className="metric-box-val" style={{ color: 'var(--emerald)', fontSize: '0.84rem' }}>
-                    {formatSciTime(nebState.halfLifeS)}
+                    {isEn ? formatSciTimeEn(nebState.halfLifeS) : formatSciTime(nebState.halfLifeS)}
                   </div>
                 </div>
               </div>
@@ -507,35 +596,50 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
               >
                 <strong>
                   {nebState.isTrueSaddle
-                    ? '✓ 1次鞍点（真の遷移状態 TS）を確認！'
-                    : 'ヘッセ行列の固有値チェック（最適化を実行して鞍点へ収束）'}
+                    ? t('✓ 1次鞍点（真の遷移状態 TS）を確認！', '✓ First-Order Saddle Point (True TS) Verified!')
+                    : t(
+                        'ヘッセ行列の固有値チェック（最適化を実行して鞍点へ収束）',
+                        'Hessian Eigenvalue Check (Run Optimization to Converge to Saddle)'
+                      )}
                 </strong>
                 <div className="mono" style={{ fontSize: '0.73rem', marginTop: 4 }}>
-                  λ₁ = {nebState.hessianEig1.toFixed(1)} {nebState.hessianEig1 < 0 ? '(< 0：虚振動 1 個！)' : '(> 0)'} · λ₂ = {nebState.hessianEig2.toFixed(1)}
+                  λ₁ = {nebState.hessianEig1.toFixed(1)}{' '}
+                  {nebState.hessianEig1 < 0
+                    ? t('(< 0：虚振動 1 個！)', '(< 0: 1 imaginary mode!)')
+                    : '(> 0)'}{' '}
+                  · λ₂ = {nebState.hessianEig2.toFixed(1)}
                 </div>
                 <div style={{ fontSize: '0.72rem', marginTop: 4, opacity: 0.9 }}>
                   {nebState.deltaGdaggerKcalMol >= 23
-                    ? 'Eyring (1935) 目安（≥23 kcal/mol）：室温で安定に単離・保持できる高い障壁域'
-                    : 'Eyring (1935) 目安（<23 kcal/mol）：室温付近でも有限時間で進行しやすい反応域'}
+                    ? t(
+                        'Eyring (1935) 目安（≥23 kcal/mol）：室温で安定に単離・保持できる高い障壁域',
+                        'Eyring (1935) guideline (≥23 kcal/mol): High barrier—species is kinetically stable/isolable at room temperature'
+                      )
+                    : t(
+                        'Eyring (1935) 目安（<23 kcal/mol）：室温付近でも有限時間で進行しやすい反応域',
+                        'Eyring (1935) guideline (<23 kcal/mol): Barrier accessible in finite time near room temperature'
+                      )}
                 </div>
               </div>
 
               <div className="control-group">
-                <label className="control-label">アルゴリズム（Henkelman et al., 2000 Eqs. 5–6）</label>
+                <label className="control-label">
+                  {t('アルゴリズム（Henkelman et al., 2000 Eqs. 5–6）', 'Algorithm (Henkelman et al., 2000 Eqs. 5–6)')}
+                </label>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <button
                     className={`btn-secondary btn-sm ${!params.climbingImage ? 'active-pill' : ''}`}
                     style={{ flex: 1, justifyContent: 'center' }}
                     onClick={() => setParams((p) => ({ ...p, climbingImage: false }))}
                   >
-                    標準 NEB
+                    {t('標準 NEB', 'Standard NEB')}
                   </button>
                   <button
                     className={`btn-secondary btn-sm ${params.climbingImage ? 'active-pill' : ''}`}
                     style={{ flex: 1, justifyContent: 'center' }}
                     onClick={() => setParams((p) => ({ ...p, climbingImage: true }))}
                   >
-                    <Sparkles size={13} /> CI-NEB（鞍点登坂）
+                    <Sparkles size={13} /> {t('CI-NEB（鞍点登坂）', 'CI-NEB (Climbing Image)')}
                   </button>
                 </div>
                 <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
@@ -544,21 +648,21 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                     style={{ flex: 1, justifyContent: 'center', fontSize: '0.74rem' }}
                     onClick={() => setParams((p) => ({ ...p, variableSpring: false }))}
                   >
-                    等間隔ばね（固定 k）
+                    {t('等間隔ばね（固定 k）', 'Uniform Springs (Fixed k)')}
                   </button>
                   <button
                     className={`btn-secondary btn-sm ${params.variableSpring ? 'active-pill' : ''}`}
                     style={{ flex: 1, justifyContent: 'center', fontSize: '0.74rem' }}
                     onClick={() => setParams((p) => ({ ...p, variableSpring: true }))}
                   >
-                    可変ばね Eq.6（鞍点集中）
+                    {t('可変ばね Eq.6（鞍点集中）', 'Variable Springs Eq.6 (TS Focus)')}
                   </button>
                 </div>
               </div>
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>反応温度 T（Eyring TST 速度定数）</span>
+                  <span>{t('反応温度 T（Eyring TST 速度定数）', 'Reaction Temperature T (Eyring TST Rate)')}</span>
                   <span className="control-value">{params.temperatureK} K</span>
                 </div>
                 <input
@@ -578,7 +682,7 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                   <div className="grid-2" style={{ gap: 10 }}>
                     <div className="control-group">
                       <div className="control-label">
-                        <span>活性化エントロピー ΔS‡</span>
+                        <span>{t('活性化エントロピー ΔS‡', 'Activation Entropy ΔS‡')}</span>
                         <span className="control-value">{params.deltaS >= 0 ? '+' : ''}{params.deltaS} J/mol·K</span>
                       </div>
                       <input
@@ -594,7 +698,7 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                     </div>
                     <div className="control-group">
                       <div className="control-label">
-                        <span>透過係数 κ（再交差補正）</span>
+                        <span>{t('透過係数 κ（再交差補正）', 'Transmission κ (Recrossing)')}</span>
                         <span className="control-value">{params.kappa.toFixed(2)}</span>
                       </div>
                       <input
@@ -612,8 +716,8 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                   <div className="grid-2" style={{ gap: 10 }}>
                     <div className="control-group">
                       <div className="control-label">
-                        <span>イメージ数 N</span>
-                        <span className="control-value">{params.nImages} 点</span>
+                        <span>{t('イメージ数 N', 'Number of Images N')}</span>
+                        <span className="control-value">{t(`${params.nImages} 点`, `${params.nImages} pts`)}</span>
                       </div>
                       <input
                         type="range"
@@ -626,7 +730,7 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                     </div>
                     <div className="control-group">
                       <div className="control-label">
-                        <span>ばね定数 k_max</span>
+                        <span>{t('ばね定数 k_max', 'Spring Constant k_max')}</span>
                         <span className="control-value">{params.springK}</span>
                       </div>
                       <input
@@ -657,11 +761,11 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                   }}
                 >
                   <span className="badge badge-advanced" style={{ width: 'fit-content' }}>
-                    発展設定：緩和ステップ幅（Improved Tangent）
+                    {t('発展設定：緩和ステップ幅（Improved Tangent）', 'Advanced: Relaxation Step Size (Improved Tangent)')}
                   </span>
                   <div className="control-group">
                     <div className="control-label">
-                      <span>緩和ステップ幅 α</span>
+                      <span>{t('緩和ステップ幅 α', 'Relaxation Step Size α')}</span>
                       <span className="control-value">{params.stepSize.toFixed(4)}</span>
                     </div>
                     <input
@@ -676,14 +780,20 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                     />
                   </div>
                   <div className="text-muted" style={{ fontSize: '0.73rem' }}>
-                    可変ばね Eq. 6 は高エネルギー鞍点付近ほど強いばね k_max を割り当ててイメージを集中（鞍点間隔比 &lt; 1）させ、接線 τ̂ の精度を高めます（Henkelman et al., 2000）。
+                    {t(
+                      '可変ばね Eq. 6 は高エネルギー鞍点付近ほど強いばね k_max を割り当ててイメージを集中（鞍点間隔比 < 1）させ、接線 τ̂ の精度を高めます（Henkelman et al., 2000）。',
+                      'Variable springs (Eq. 6) assign stiffer k_max near high-energy saddles to cluster images (TS spacing ratio < 1), improving tangent τ̂ accuracy (Henkelman et al., 2000).'
+                    )}
                   </div>
                 </div>
               )}
 
               {level === 'beginner' && (
                 <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-                  ※上のレベルを「基礎」「発展」に切り替えると、活性化エントロピー ΔS‡・透過係数 κ・イメージ数 N・ばね定数 k が解放されます。
+                  {t(
+                    '※上のレベルを「基礎」「発展」に切り替えると、活性化エントロピー ΔS‡・透過係数 κ・イメージ数 N・ばね定数 k が解放されます。',
+                    'Note: Switch to "Intermediate" or "Advanced" above to unlock activation entropy ΔS‡, transmission coefficient κ, image count N, and spring constant k.'
+                  )}
                 </div>
               )}
             </div>
@@ -697,9 +807,14 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
           <div className="card" style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               <div>
-                <strong style={{ fontSize: '0.92rem' }}>有限温度 自由エネルギー面（FES）サンプリング手法の選択</strong>
+                <strong style={{ fontSize: '0.92rem' }}>
+                  {t('有限温度 自由エネルギー面（FES）サンプリング手法の選択', 'Finite-Temperature Free Energy Surface (FES) Sampling Methods')}
+                </strong>
                 <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-                  Laio &amp; Parrinello (2002)・Bussi &amp; Laio (2020) のメタダイナミクスと、Torrie &amp; Valleau (1977) のアンブレラサンプリングを比較体験
+                  {t(
+                    'Laio & Parrinello (2002)・Bussi & Laio (2020) のメタダイナミクスと、Torrie & Valleau (1977) のアンブレラサンプリングを比較体験',
+                    'Compare Metadynamics (Laio & Parrinello 2002; Bussi & Laio 2020) with Umbrella Sampling (Torrie & Valleau 1977)'
+                  )}
                 </div>
               </div>
               <div className="preset-row">
@@ -707,7 +822,8 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                   className={`btn-secondary btn-sm ${fesSubMode === 'metad' ? 'active-pill' : ''}`}
                   onClick={() => setFesSubMode('metad')}
                 >
-                  <Activity size={13} /> メタダイナミクス（WT-MetaD / 通常 / CV 罠）
+                  <Activity size={13} />{' '}
+                  {t('メタダイナミクス（WT-MetaD / 通常 / CV 罠）', 'Metadynamics (WT-MetaD / Plain / Bad-CV Trap)')}
                 </button>
                 <button
                   className={`btn-secondary btn-sm ${fesSubMode === 'umbrella' ? 'active-pill' : ''}`}
@@ -716,7 +832,8 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                     setFesSubMode('umbrella');
                   }}
                 >
-                  <Umbrella size={13} /> アンブレラサンプリング（ウィンドウ重なり診断）
+                  <Umbrella size={13} />{' '}
+                  {t('アンブレラサンプリング（ウィンドウ重なり診断）', 'Umbrella Sampling (Window Overlap Diagnostic)')}
                 </button>
               </div>
             </div>
@@ -728,10 +845,10 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                 <div className="sim-canvas-header">
                   <strong>
                     {metaParams.mode === 'wt-metad'
-                      ? 'Well-Tempered MetaD（Bussi & Laio 2020 Eq. 8）'
+                      ? t('Well-Tempered MetaD（Bussi & Laio 2020 Eq. 8）', 'Well-Tempered MetaD (Bussi & Laio 2020 Eq. 8)')
                       : metaParams.mode === 'plain-metad'
-                        ? '通常 MetaD（Laio & Parrinello 2002：オーバーフィリング観察）'
-                        : '悪い CV の罠（Bussi & Laio 2020 Fig. 2b/h：隠れた直交障壁）'}
+                        ? t('通常 MetaD（Laio & Parrinello 2002：オーバーフィリング観察）', 'Plain MetaD (Laio & Parrinello 2002: Overfilling Oscillation)')
+                        : t('悪い CV の罠（Bussi & Laio 2020 Fig. 2b/h：隠れた直交障壁）', 'Bad-CV Trap (Bussi & Laio 2020 Fig. 2b/h: Hidden Orthogonal Barrier)')}
                   </strong>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     <button
@@ -740,7 +857,7 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                       onClick={() => setMetaRunning((r) => !r)}
                     >
                       {metaRunning ? <Pause size={13} /> : <Play size={13} />}
-                      {metaRunning ? '一時停止' : 'ガウス投下を再生'}
+                      {metaRunning ? t('一時停止', 'Pause') : t('ガウス投下を再生', 'Play Deposition')}
                     </button>
                     <button
                       className="btn-secondary btn-sm"
@@ -750,14 +867,14 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                         setMetaState((prev) => stepMetaD(prev, metaParams, 35));
                       }}
                     >
-                      <StepForward size={13} /> +35 丘
+                      <StepForward size={13} /> {t('+35 丘', '+35 Hills')}
                     </button>
                     <button
                       className="btn-secondary btn-sm"
                       style={{ background: '#1e293b', color: '#e2e8f0', borderColor: '#334155', padding: '4px 9px', fontSize: '0.74rem' }}
                       onClick={() => resetMeta()}
                     >
-                      <RotateCcw size={13} /> リセット
+                      <RotateCcw size={13} /> {t('リセット', 'Reset')}
                     </button>
                   </div>
                 </div>
@@ -773,14 +890,16 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.73rem', color: '#cbd5e1', marginBottom: 4, flexWrap: 'wrap', gap: 6 }}>
                     <span>
-                      <span style={{ color: '#38bdf8', fontWeight: 700 }}>--- 真の F(s)</span>{' '}
+                      <span style={{ color: '#38bdf8', fontWeight: 700 }}>{t('--- 真の F(s)', '--- True F(s)')}</span>{' '}
                       <span style={{ color: metaParams.mode === 'bad-cv' ? '#fb7185' : '#fbbf24', fontWeight: 700, marginLeft: 8 }}>
-                        ━━ 復元 F_est(s)
+                        {t('━━ 復元 F_est(s)', '━━ Reconstructed F_est(s)')}
                       </span>{' '}
-                      <span style={{ color: '#34d399', fontWeight: 700, marginLeft: 8 }}>● 現在粒子 s(t)</span>
+                      <span style={{ color: '#34d399', fontWeight: 700, marginLeft: 8 }}>
+                        {t('● 現在粒子 s(t)', '● Walker s(t)')}
+                      </span>
                     </span>
                     <span className="mono" style={{ color: '#94a3b8' }}>
-                      ガウス数: {metaState.gaussians} · w(t) = {metaState.lastHeight.toFixed(2)} kJ/mol
+                      {t('ガウス数:', 'Gaussians:')} {metaState.gaussians} · w(t) = {metaState.lastHeight.toFixed(2)} kJ/mol
                     </span>
                   </div>
                   <svg viewBox="0 0 460 172" style={{ width: '100%', height: 172, display: 'block' }}>
@@ -830,9 +949,13 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                         <circle cx={wx} cy={wy} r="5.5" fill="#10b981" stroke="#fff" strokeWidth="1.6" />
                       );
                     })()}
-                    <text x="72" y="166" fill="#94a3b8" fontSize="8.5">反応物 R (s ≈ −1.0)</text>
+                    <text x="72" y="166" fill="#94a3b8" fontSize="8.5">
+                      {t('反応物 R (s ≈ −1.0)', 'Reactant R (s ≈ −1.0)')}
+                    </text>
                     <text x="218" y="166" fill="#fb7185" fontSize="8.5">TS (s ≈ 0)</text>
-                    <text x="342" y="166" fill="#94a3b8" fontSize="8.5">生成物 P (s ≈ +1.0)</text>
+                    <text x="342" y="166" fill="#94a3b8" fontSize="8.5">
+                      {t('生成物 P (s ≈ +1.0)', 'Product P (s ≈ +1.0)')}
+                    </text>
                   </svg>
                 </div>
 
@@ -847,9 +970,14 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.73rem', color: '#e2e8f0', marginBottom: 4 }}>
-                    <strong>集団変数 CV 時系列 s(t)（Bussi &amp; Laio 2020 Fig. 2：往復再交差チェック）</strong>
+                    <strong>
+                      {t(
+                        '集団変数 CV 時系列 s(t)（Bussi & Laio 2020 Fig. 2：往復再交差チェック）',
+                        'Collective Variable Trace s(t) (Bussi & Laio 2020 Fig. 2: Recrossing Check)'
+                      )}
+                    </strong>
                     <span className="mono" style={{ color: metaState.recrossings >= 3 ? '#34d399' : '#fb7185' }}>
-                      R ↔ P 往復回数: {metaState.recrossings} 回
+                      {t(`R ↔ P 往復回数: ${metaState.recrossings} 回`, `R ↔ P Recrossings: ${metaState.recrossings}`)}
                     </span>
                   </div>
                   <svg viewBox="0 0 440 84" style={{ width: '100%', height: 84, display: 'block' }}>
@@ -877,7 +1005,7 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
               <div className="card sim-controls" style={{ padding: '18px 20px' }}>
                 <div className="metric-grid">
                   <div className="metric-box">
-                    <div className="metric-box-label">FES 復元 RMSE</div>
+                    <div className="metric-box-label">{t('FES 復元 RMSE', 'FES Recon. RMSE')}</div>
                     <div
                       className="metric-box-val"
                       style={{ color: metaState.fesRmse < 3.0 ? 'var(--emerald)' : 'var(--rose)' }}
@@ -886,42 +1014,56 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                     </div>
                   </div>
                   <div className="metric-box">
-                    <div className="metric-box-label">現在ガウス高さ w(t)</div>
+                    <div className="metric-box-label">{t('現在ガウス高さ w(t)', 'Current Hill w(t)')}</div>
                     <div className="metric-box-val" style={{ color: 'var(--accent)', fontSize: '0.88rem' }}>
                       {metaState.lastHeight.toFixed(2)}
                     </div>
                   </div>
                   <div className="metric-box">
-                    <div className="metric-box-label">R ↔ P 往復回数</div>
+                    <div className="metric-box-label">{t('R ↔ P 往復回数', 'R ↔ P Recrossings')}</div>
                     <div className="metric-box-val" style={{ color: 'var(--amber)' }}>
-                      {metaState.recrossings} 回
+                      {t(`${metaState.recrossings} 回`, `${metaState.recrossings}`)}
                     </div>
                   </div>
                 </div>
 
                 <div className="control-group">
-                  <label className="control-label">比較シナリオ（ワンクリック切替）</label>
+                  <label className="control-label">
+                    {t('比較シナリオ（ワンクリック切替）', 'Comparison Scenarios (One-Click)')}
+                  </label>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <button
                       className={`btn-secondary btn-sm ${metaParams.mode === 'wt-metad' ? 'active-pill' : ''}`}
                       style={{ justifyContent: 'flex-start' }}
                       onClick={() => switchMetaMode('wt-metad')}
                     >
-                      <Sparkles size={13} /> ① Well-Tempered MetaD（γ で滑らか収束・推奨）
+                      <Sparkles size={13} />{' '}
+                      {t(
+                        '① Well-Tempered MetaD（γ で滑らか収束・推奨）',
+                        '① Well-Tempered MetaD (Smooth Convergence via γ, Recommended)'
+                      )}
                     </button>
                     <button
                       className={`btn-secondary btn-sm ${metaParams.mode === 'plain-metad' ? 'active-pill' : ''}`}
                       style={{ justifyContent: 'flex-start' }}
                       onClick={() => switchMetaMode('plain-metad')}
                     >
-                      <Activity size={13} /> ② 通常 MetaD（高さ一定 → オーバーフィリング振動）
+                      <Activity size={13} />{' '}
+                      {t(
+                        '② 通常 MetaD（高さ一定 → オーバーフィリング振動）',
+                        '② Plain MetaD (Constant Height → Overfilling Oscillations)'
+                      )}
                     </button>
                     <button
                       className={`btn-secondary btn-sm ${metaParams.mode === 'bad-cv' ? 'active-pill' : ''}`}
                       style={{ justifyContent: 'flex-start' }}
                       onClick={() => switchMetaMode('bad-cv')}
                     >
-                      <AlertTriangle size={13} /> ③ 悪い CV の罠（隠れた直交障壁・偽収束）
+                      <AlertTriangle size={13} />{' '}
+                      {t(
+                        '③ 悪い CV の罠（隠れた直交障壁・偽収束）',
+                        '③ Bad-CV Trap (Hidden Orthogonal Barrier & False Convergence)'
+                      )}
                     </button>
                   </div>
                 </div>
@@ -936,30 +1078,45 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                   }`}
                   style={{ margin: 0, fontSize: '0.78rem' }}
                 >
-                  {metaParams.mode === 'wt-metad' && (
-                    <>
-                      <strong>WT-MetaD（Bussi &amp; Laio 2020 Eq. 8）：</strong> バイアスが溜まるほどガウス高さ w(t) が指数減衰し、
-                      F(s) = −[γ/(γ−1)]V(s) が真の曲線へ滑らかに収束します。R ↔ P 往復が複数回起きていれば収束信頼性が高まります。
-                    </>
-                  )}
-                  {metaParams.mode === 'plain-metad' && (
-                    <>
-                      <strong>通常 MetaD（Laio &amp; Parrinello 2002）：</strong> ガウス高さ w₀ が減衰しないため、谷が埋まった後も
-                      F_est(s) が真値の周りで振動・オーバーフィリングします（定量評価には充填後の時間平均 Eq. 9 が必要）。
-                    </>
-                  )}
-                  {metaParams.mode === 'bad-cv' && (
-                    <>
-                      <strong>⚠ 悪い CV の罠（Bussi &amp; Laio 2020 Fig. 2b/h）：</strong> CV が R と P は分けても直交方向の遅い障壁（例：NaCl 解離での溶媒配位）を見落とすと、
-                      ガウス高さ w(t) が小さくなっても実際には往復遷移が起きず、<strong>歪んだ偽の FES</strong> に止まります！
-                    </>
-                  )}
+                  {metaParams.mode === 'wt-metad' &&
+                    (isEn ? (
+                      <>
+                        <strong>WT-MetaD (Bussi &amp; Laio 2020 Eq. 8):</strong> As bias accumulates, Gaussian height w(t) decays exponentially and F(s) = −[γ/(γ−1)]V(s) converges smoothly to the true FES. Multiple R ↔ P recrossings confirm reliable convergence.
+                      </>
+                    ) : (
+                      <>
+                        <strong>WT-MetaD（Bussi &amp; Laio 2020 Eq. 8）：</strong> バイアスが溜まるほどガウス高さ w(t) が指数減衰し、
+                        F(s) = −[γ/(γ−1)]V(s) が真の曲線へ滑らかに収束します。R ↔ P 往復が複数回起きていれば収束信頼性が高まります。
+                      </>
+                    ))}
+                  {metaParams.mode === 'plain-metad' &&
+                    (isEn ? (
+                      <>
+                        <strong>Plain MetaD (Laio &amp; Parrinello 2002):</strong> Because Gaussian height w₀ does not decay, F_est(s) oscillates and overfills around the true curve even after basins are filled (time-averaging after filling, Eq. 9, is required for quantitative estimates).
+                      </>
+                    ) : (
+                      <>
+                        <strong>通常 MetaD（Laio &amp; Parrinello 2002）：</strong> ガウス高さ w₀ が減衰しないため、谷が埋まった後も
+                        F_est(s) が真値の周りで振動・オーバーフィリングします（定量評価には充填後の時間平均 Eq. 9 が必要）。
+                      </>
+                    ))}
+                  {metaParams.mode === 'bad-cv' &&
+                    (isEn ? (
+                      <>
+                        <strong>⚠ Bad-CV Trap (Bussi &amp; Laio 2020 Fig. 2b/h):</strong> Even when a CV separates R and P, missing a slow orthogonal barrier (e.g., solvent coordination in NaCl dissociation) causes w(t) to shrink without real recrossings, locking onto a <strong>distorted, false FES</strong>!
+                      </>
+                    ) : (
+                      <>
+                        <strong>⚠ 悪い CV の罠（Bussi &amp; Laio 2020 Fig. 2b/h）：</strong> CV が R と P は分けても直交方向の遅い障壁（例：NaCl 解離での溶媒配位）を見落とすと、
+                        ガウス高さ w(t) が小さくなっても実際には往復遷移が起きず、<strong>歪んだ偽の FES</strong> に止まります！
+                      </>
+                    ))}
                 </div>
 
                 {metaParams.mode !== 'plain-metad' && (
                   <div className="control-group">
                     <div className="control-label">
-                      <span>バイアス因子 γ = (T + ΔT)/T</span>
+                      <span>{t('バイアス因子 γ = (T + ΔT)/T', 'Bias Factor γ = (T + ΔT)/T')}</span>
                       <span className="control-value">γ = {metaParams.biasFactor}</span>
                     </div>
                     <input
@@ -979,7 +1136,7 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                   <div className="grid-2" style={{ gap: 10 }}>
                     <div className="control-group">
                       <div className="control-label">
-                        <span>初期ガウス高さ w₀</span>
+                        <span>{t('初期ガウス高さ w₀', 'Initial Hill Height w₀')}</span>
                         <span className="control-value">{metaParams.w0.toFixed(1)} kJ/mol</span>
                       </div>
                       <input
@@ -995,7 +1152,7 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                     </div>
                     <div className="control-group">
                       <div className="control-label">
-                        <span>ガウス幅 σ</span>
+                        <span>{t('ガウス幅 σ', 'Gaussian Width σ')}</span>
                         <span className="control-value">{metaParams.sigma.toFixed(2)}</span>
                       </div>
                       <input
@@ -1019,7 +1176,12 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
             <div className="sim-layout">
               <div className="sim-canvas-wrap">
                 <div className="sim-canvas-header">
-                  <strong>アンブレラサンプリング（Torrie &amp; Valleau 1977）PMF 復元 ＆ ウィンドウ重なり診断</strong>
+                  <strong>
+                    {t(
+                      'アンブレラサンプリング（Torrie & Valleau 1977）PMF 復元 ＆ ウィンドウ重なり診断',
+                      'Umbrella Sampling (Torrie & Valleau 1977): PMF Reconstruction & Overlap Diagnostic'
+                    )}
+                  </strong>
                 </div>
 
                 {/* Top SVG: True FES vs Reweighted PMF */}
@@ -1033,8 +1195,12 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.73rem', color: '#cbd5e1', marginBottom: 4 }}>
                     <span>
-                      <span style={{ color: '#38bdf8', fontWeight: 700 }}>--- 真の自由エネルギー F(s)</span>{' '}
-                      <span style={{ color: '#fbbf24', fontWeight: 700, marginLeft: 10 }}>━━ リウェイティング復元 PMF</span>
+                      <span style={{ color: '#38bdf8', fontWeight: 700 }}>
+                        {t('--- 真の自由エネルギー F(s)', '--- True Free Energy F(s)')}
+                      </span>{' '}
+                      <span style={{ color: '#fbbf24', fontWeight: 700, marginLeft: 10 }}>
+                        {t('━━ リウェイティング復元 PMF', '━━ Reweighted PMF')}
+                      </span>
                     </span>
                     <span className="mono" style={{ color: umbrellaResult.pmfRmse < 1.5 ? '#34d399' : '#fb7185' }}>
                       RMSE = {umbrellaResult.pmfRmse.toFixed(2)} kJ/mol
@@ -1062,7 +1228,9 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                     />
                     <text x="8" y="20" fill="#94a3b8" fontSize="8">35</text>
                     <text x="12" y="140" fill="#94a3b8" fontSize="8">0</text>
-                    <text x="195" y="153" fill="#94a3b8" fontSize="8.5">反応座標 s（kJ/mol）</text>
+                    <text x="195" y="153" fill="#94a3b8" fontSize="8.5">
+                      {t('反応座標 s（kJ/mol）', 'Reaction Coordinate s (kJ/mol)')}
+                    </text>
                   </svg>
                 </div>
 
@@ -1077,9 +1245,14 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.73rem', color: '#e2e8f0', marginBottom: 4 }}>
-                    <strong>各アンブレラウィンドウのバイアス確率分布 P_k^b(s)（隣接重なり Overlap 可視化）</strong>
+                    <strong>
+                      {t(
+                        '各アンブレラウィンドウのバイアス確率分布 P_k^b(s)（隣接重なり Overlap 可視化）',
+                        'Biased Window Histograms P_k^b(s) (Adjacent Overlap Visualization)'
+                      )}
+                    </strong>
                     <span className="mono" style={{ color: umbrellaResult.minOverlap >= 0.25 ? '#34d399' : '#fb7185' }}>
-                      最小隣接重なり = {(umbrellaResult.minOverlap * 100).toFixed(1)}%
+                      {t('最小隣接重なり', 'Min Overlap')} = {(umbrellaResult.minOverlap * 100).toFixed(1)}%
                     </span>
                   </div>
                   <svg viewBox="0 0 460 112" style={{ width: '100%', height: 112, display: 'block' }}>
@@ -1106,8 +1279,11 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                         />
                       );
                     })}
-                    <text x="150" y="108" fill="#94a3b8" fontSize="8.5">
-                      隣接する山同士が十分重ならないとオフセット C_k に系統誤差が発生
+                    <text x="242" y="108" fill="#94a3b8" fontSize="8.5" textAnchor="middle">
+                      {t(
+                        '隣接する山同士が十分重ならないとオフセット C_k に系統誤差が発生',
+                        'Insufficient overlap between adjacent peaks induces systematic error in offsets C_k'
+                      )}
                     </text>
                   </svg>
                 </div>
@@ -1116,13 +1292,13 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
               <div className="card sim-controls" style={{ padding: '18px 20px' }}>
                 <div className="metric-grid">
                   <div className="metric-box">
-                    <div className="metric-box-label">ウィンドウ数</div>
+                    <div className="metric-box-label">{t('ウィンドウ数', 'Windows')}</div>
                     <div className="metric-box-val" style={{ color: 'var(--accent)' }}>
-                      {umbrellaParams.nWindows} 個
+                      {t(`${umbrellaParams.nWindows} 個`, `${umbrellaParams.nWindows}`)}
                     </div>
                   </div>
                   <div className="metric-box">
-                    <div className="metric-box-label">最小隣接重なり</div>
+                    <div className="metric-box-label">{t('最小隣接重なり', 'Min Overlap')}</div>
                     <div
                       className="metric-box-val"
                       style={{ color: umbrellaResult.minOverlap >= 0.25 ? 'var(--emerald)' : 'var(--rose)' }}
@@ -1131,7 +1307,7 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                     </div>
                   </div>
                   <div className="metric-box">
-                    <div className="metric-box-label">PMF 復元誤差</div>
+                    <div className="metric-box-label">{t('PMF 復元誤差', 'PMF RMSE')}</div>
                     <div className="metric-box-val" style={{ color: 'var(--amber)', fontSize: '0.88rem' }}>
                       {umbrellaResult.pmfRmse.toFixed(2)} kJ
                     </div>
@@ -1139,28 +1315,39 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                 </div>
 
                 <div className="control-group">
-                  <label className="control-label">典型的成功／失敗プリセット</label>
+                  <label className="control-label">
+                    {t('典型的成功／失敗プリセット', 'Success / Failure Presets')}
+                  </label>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <button
                       className="btn-secondary btn-sm"
                       style={{ justifyContent: 'flex-start' }}
                       onClick={() => setUmbrellaParams({ nWindows: 9, kappa: 65, kT: 2.5 })}
                     >
-                      ✓ 理想設定（N=9, κ=65：全域で十分な重なり）
+                      {t(
+                        '✓ 理想設定（N=9, κ=65：全域で十分な重なり）',
+                        '✓ Ideal Setup (N=9, κ=65: Strong Overlap Everywhere)'
+                      )}
                     </button>
                     <button
                       className="btn-secondary btn-sm"
                       style={{ justifyContent: 'flex-start' }}
                       onClick={() => setUmbrellaParams({ nWindows: 4, kappa: 150, kT: 2.5 })}
                     >
-                      ⚠ 失敗①：ばね強すぎ×ウィンドウ不足（重なり空白で WHAM 破綻）
+                      {t(
+                        '⚠ 失敗①：ばね強すぎ×ウィンドウ不足（重なり空白で WHAM 破綻）',
+                        '⚠ Failure ①: Stiff Springs + Too Few Windows (Overlap Gaps Break WHAM)'
+                      )}
                     </button>
                     <button
                       className="btn-secondary btn-sm"
                       style={{ justifyContent: 'flex-start' }}
                       onClick={() => setUmbrellaParams({ nWindows: 6, kappa: 16, kT: 2.5 })}
                     >
-                      ⚠ 失敗②：ばね弱すぎ（障壁頂上から谷底へ滑り落ち）
+                      {t(
+                        '⚠ 失敗②：ばね弱すぎ（障壁頂上から谷底へ滑り落ち）',
+                        '⚠ Failure ②: Springs Too Weak (Windows Slip Off Barrier Into Basins)'
+                      )}
                     </button>
                   </div>
                 </div>
@@ -1169,13 +1356,13 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
                   className={`callout ${umbrellaResult.minOverlap >= 0.25 ? 'callout-emerald' : 'callout-amber'}`}
                   style={{ margin: 0, fontSize: '0.78rem' }}
                 >
-                  {umbrellaResult.statusNote}
+                  {umbrellaStatusText}
                 </div>
 
                 <div className="control-group">
                   <div className="control-label">
-                    <span>アンブレラウィンドウ数 N</span>
-                    <span className="control-value">{umbrellaParams.nWindows} 窓</span>
+                    <span>{t('アンブレラウィンドウ数 N', 'Umbrella Windows N')}</span>
+                    <span className="control-value">{t(`${umbrellaParams.nWindows} 窓`, `${umbrellaParams.nWindows}`)}</span>
                   </div>
                   <input
                     type="range"
@@ -1191,7 +1378,7 @@ export const NEBSimulator: React.FC<NEBSimulatorProps> = ({ level }) => {
 
                 <div className="control-group">
                   <div className="control-label">
-                    <span>調和拘束ばね定数 κ_k</span>
+                    <span>{t('調和拘束ばね定数 κ_k', 'Harmonic Restraint Spring κ_k')}</span>
                     <span className="control-value">{umbrellaParams.kappa} kJ/mol</span>
                   </div>
                   <input

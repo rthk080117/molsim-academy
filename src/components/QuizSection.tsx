@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { CheckCircle2, XCircle, HelpCircle, RotateCcw } from 'lucide-react';
 import { QuizQuestion } from '../types';
 import { AutoGlossaryText } from './GlossaryContext';
+import { useLanguage } from '../i18n/LanguageContext';
+import { QUIZ_EN } from '../i18n/quizEn';
 
 interface QuizSectionProps {
   title?: string;
@@ -57,10 +59,12 @@ export function markQuizWrong(qId: string) {
 }
 
 export const QuizSection: React.FC<QuizSectionProps> = ({
-  title = '理解度チェッククイズ',
+  title,
   questions,
 }) => {
+  const { isEn, t } = useLanguage();
   const [selected, setSelected] = useState<Record<string, number>>({});
+  const displayTitle = title ?? t('理解度チェッククイズ', 'Comprehension Quiz');
 
   const answeredCount = Object.keys(selected).length;
   const correctCount = questions.filter(
@@ -82,9 +86,9 @@ export const QuizSection: React.FC<QuizSectionProps> = ({
   };
 
   const levelLabel = (lvl: QuizQuestion['level']) => {
-    if (lvl === 'beginner') return '入門';
-    if (lvl === 'intermediate') return '基礎';
-    return '発展';
+    if (lvl === 'beginner') return t('入門', 'Beginner');
+    if (lvl === 'intermediate') return t('基礎', 'Intermediate');
+    return t('発展', 'Advanced');
   };
 
   return (
@@ -92,15 +96,15 @@ export const QuizSection: React.FC<QuizSectionProps> = ({
       <div className="quiz-header">
         <div className="quiz-title-wrap">
           <HelpCircle size={20} className="text-accent" />
-          <h3>{title}</h3>
+          <h3>{displayTitle}</h3>
         </div>
         <div className="quiz-meta">
           <span className="quiz-score">
-            正解: <strong>{correctCount}</strong> / {questions.length}
+            {t('正解', 'Score')}: <strong>{correctCount}</strong> / {questions.length}
           </span>
           {answeredCount > 0 && (
             <button className="btn-ghost btn-sm" onClick={handleReset}>
-              <RotateCcw size={14} /> やり直す
+              <RotateCcw size={14} /> {t('やり直す', 'Reset')}
             </button>
           )}
         </div>
@@ -111,16 +115,20 @@ export const QuizSection: React.FC<QuizSectionProps> = ({
           const picked = selected[q.id];
           const isAnswered = picked !== undefined;
           const isCorrect = picked === q.correctIndex;
+          const enQ = isEn ? QUIZ_EN[q.id] : undefined;
+          const questionText = enQ?.question ?? q.question;
+          const explanationText = enQ?.explanation ?? q.explanation;
 
           return (
             <div key={q.id} className="quiz-card">
               <div className="quiz-q-head">
                 <span className="quiz-num">Q{qIdx + 1}</span>
                 <span className={`badge badge-${q.level}`}>{levelLabel(q.level)}</span>
-                <p className="quiz-question">{q.question}</p>
+                <p className="quiz-question">{questionText}</p>
               </div>
               <div className="quiz-options">
                 {q.options.map((opt, idx) => {
+                  const optText = enQ?.options[idx] ?? opt;
                   let stateClass = '';
                   if (isAnswered) {
                     if (idx === q.correctIndex) stateClass = 'correct';
@@ -137,7 +145,7 @@ export const QuizSection: React.FC<QuizSectionProps> = ({
                       <span className="quiz-opt-letter">
                         {String.fromCharCode(65 + idx)}
                       </span>
-                      <span className="quiz-opt-text">{opt}</span>
+                      <span className="quiz-opt-text">{optText}</span>
                       {isAnswered && idx === q.correctIndex && (
                         <CheckCircle2 size={16} className="quiz-opt-icon ok" />
                       )}
@@ -150,8 +158,8 @@ export const QuizSection: React.FC<QuizSectionProps> = ({
               </div>
               {isAnswered && (
                 <div className={`quiz-explanation ${isCorrect ? 'ok' : 'ng'}`}>
-                  <strong>{isCorrect ? '正解！' : '惜しい！'}</strong>{' '}
-                  <AutoGlossaryText text={q.explanation} />
+                  <strong>{isCorrect ? t('正解！', 'Correct!') : t('惜しい！', 'Not quite!')}</strong>{' '}
+                  <AutoGlossaryText text={explanationText} />
                 </div>
               )}
             </div>

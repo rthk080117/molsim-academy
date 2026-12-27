@@ -1,5 +1,6 @@
 // Universal client-side PNG image & UTF-8 BOM CSV exporter for all MolSim Academy labs.
 // Works cleanly on Desktop, Android Chrome, and iOS browsers (fully offline, zero server dependencies).
+import { getCurrentLanguage } from '../i18n/LanguageContext';
 
 function safeFileStamp(label: string): string {
   const clean = label.replace(/[^\w\u3040-\u30ff\u4e00-\u9faf-]+/g, '_').slice(0, 32);
@@ -26,8 +27,11 @@ function triggerDownload(href: string, filename: string): void {
  * Returns a human-readable status message.
  */
 export async function exportActiveLabPng(pageTitle: string): Promise<string> {
+  const isEn = getCurrentLanguage() === 'en';
   const main = document.querySelector('.page-content');
-  if (!main) return '出力対象の画面が見つかりませんでした。';
+  if (!main) {
+    return isEn ? 'Could not find an exportable view on this page.' : '出力対象の画面が見つかりませんでした。';
+  }
 
   // 1. Prefer the largest visible simulator <canvas>
   const canvases = Array.from(main.querySelectorAll('canvas')).filter(
@@ -52,7 +56,7 @@ export async function exportActiveLabPng(pageTitle: string): Promise<string> {
       ctx.drawImage(target, pad, headerH + 6);
       const dataUrl = out.toDataURL('image/png');
       triggerDownload(dataUrl, `${safeFileStamp(pageTitle)}.png`);
-      return 'シミュレータ画像を PNG として保存しました！';
+      return isEn ? 'Saved simulator snapshot as PNG!' : 'シミュレータ画像を PNG として保存しました！';
     }
   }
 
@@ -102,13 +106,15 @@ export async function exportActiveLabPng(pageTitle: string): Promise<string> {
         img.onerror = reject;
         img.src = url;
       });
-      return 'グラフ画像を PNG として保存しました！';
+      return isEn ? 'Saved chart image as PNG!' : 'グラフ画像を PNG として保存しました！';
     } finally {
       URL.revokeObjectURL(url);
     }
   }
 
-  return 'この画面には出力できるシミュレータ画像・グラフがありません（体験ラボタブを開いてお試しください）。';
+  return isEn
+    ? 'No simulator canvas or chart found on this tab (try opening the Interactive Lab tab).'
+    : 'この画面には出力できるシミュレータ画像・グラフがありません（体験ラボタブを開いてお試しください）。';
 }
 
 function csvEscape(v: string): string {
@@ -123,14 +129,23 @@ function csvEscape(v: string): string {
  * Exports all currently displayed telemetry metrics, slider parameters, and styled tables on the active page as UTF-8 BOM CSV.
  */
 export function exportActiveLabCsv(pageTitle: string): string {
+  const isEn = getCurrentLanguage() === 'en';
   const main = document.querySelector('.page-content');
-  if (!main) return '出力対象のデータが見つかりませんでした。';
+  if (!main) {
+    return isEn ? 'Could not find exportable data on this page.' : '出力対象のデータが見つかりませんでした。';
+  }
 
-  const rows: string[][] = [
-    ['セクション', '項目', '値'],
-    ['メタ情報', 'ページ', pageTitle],
-    ['メタ情報', '出力日時', new Date().toLocaleString('ja-JP')],
-  ];
+  const rows: string[][] = isEn
+    ? [
+        ['Section', 'Item', 'Value'],
+        ['Meta', 'Page', pageTitle],
+        ['Meta', 'Exported At', new Date().toLocaleString('en-US')],
+      ]
+    : [
+        ['セクション', '項目', '値'],
+        ['メタ情報', 'ページ', pageTitle],
+        ['メタ情報', '出力日時', new Date().toLocaleString('ja-JP')],
+      ];
 
   // 1. Live simulator telemetry (.metric-box)
   const metricBoxes = Array.from(main.querySelectorAll('.metric-box'));
@@ -138,7 +153,7 @@ export function exportActiveLabCsv(pageTitle: string): string {
     const label = box.querySelector('.metric-box-label')?.textContent?.trim();
     const val = box.querySelector('.metric-box-val')?.textContent?.trim();
     if (label && val) {
-      rows.push(['計測メトリクス', label, val]);
+      rows.push([isEn ? 'Telemetry Metrics' : '計測メトリクス', label, val]);
     }
   }
 
@@ -151,7 +166,7 @@ export function exportActiveLabCsv(pageTitle: string): string {
       const val = valEl.textContent?.trim() ?? '';
       const rawLabel = lblEl.textContent?.replace(val, '').trim() ?? '';
       if (rawLabel && val) {
-        rows.push(['設定パラメータ', rawLabel, val]);
+        rows.push([isEn ? 'Parameters' : '設定パラメータ', rawLabel, val]);
       }
     }
   }
@@ -162,7 +177,7 @@ export function exportActiveLabCsv(pageTitle: string): string {
     const trs = Array.from(tbl.querySelectorAll('tr'));
     if (trs.length === 0) return;
     rows.push([]);
-    rows.push([`表データ #${tIdx + 1}`]);
+    rows.push([isEn ? `Table #${tIdx + 1}` : `表データ #${tIdx + 1}`]);
     for (const tr of trs) {
       const cells = Array.from(tr.querySelectorAll('th, td')).map((c) => c.textContent?.trim() ?? '');
       if (cells.length > 0) rows.push(cells);
@@ -170,7 +185,9 @@ export function exportActiveLabCsv(pageTitle: string): string {
   });
 
   if (rows.length <= 3) {
-    return 'この画面には CSV 出力できるメトリクスや表データがありません（体験ラボや比較表タブでお試しください）。';
+    return isEn
+      ? 'No metrics or tables to export on this tab (try the Interactive Lab or comparison table tab).'
+      : 'この画面には CSV 出力できるメトリクスや表データがありません（体験ラボや比較表タブでお試しください）。';
   }
 
   // Add UTF-8 BOM (\uFEFF) so Excel on Windows/Mac opens Japanese cleanly without mojibake
@@ -179,5 +196,7 @@ export function exportActiveLabCsv(pageTitle: string): string {
   const url = URL.createObjectURL(blob);
   triggerDownload(url, `${safeFileStamp(pageTitle)}.csv`);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return `現在の計測値・設定値・表データ（${rows.length - 3} 行）を CSV 保存しました！`;
+  return isEn
+    ? `Exported ${rows.length - 3} rows of metrics, parameters, and tables as CSV!`
+    : `現在の計測値・設定値・表データ（${rows.length - 3} 行）を CSV 保存しました！`;
 }

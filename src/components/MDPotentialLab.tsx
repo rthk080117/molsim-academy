@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, RotateCcw, Flame, Snowflake, AlertTriangle, Atom } from 'lucide-react';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   createMDMultiState,
   generatePotentialCurves,
@@ -19,64 +20,86 @@ const POTENTIAL_META: Record<
   MDPotentialType,
   {
     name: string;
+    nameEn: string;
     shortBadge: string;
+    shortBadgeEn: string;
     formulaText: string;
     desc: string;
+    descEn: string;
     defaultTemp: number;
     defaultDensity: number;
   }
 > = {
   lj: {
     name: 'Lennard-Jones (12-6)',
+    nameEn: 'Lennard-Jones (12-6)',
     shortBadge: '基準・希ガス',
+    shortBadgeEn: 'Baseline · Noble Gas',
     formulaText: 'V(r) = 4ε [(σ/r)¹² − (σ/r)⁶]',
     desc: '等方的な 2 体中心力。低温では最密充填の 6 配位・六方格子（HCP）を形成します。',
+    descEn: 'Isotropic 2-body central potential. Freezes into a close-packed 6-coordinated hexagonal lattice at low temperature.',
     defaultTemp: 0.25,
     defaultDensity: 0.72,
   },
   wca: {
     name: 'WCA（純斥力）',
+    nameEn: 'WCA (Purely Repulsive)',
     shortBadge: '引力ゼロ',
+    shortBadgeEn: 'Zero Attraction',
     formulaText: 'V(r) = V_LJ(r) + ε  (r < 2^(1/6)σ),  0 (r ≥ 2^(1/6)σ)',
     desc: 'LJ の引力部を完全に除去した純斥力ポテンシャル。低温でも凝集せず、液滴や結晶になりません。',
+    descEn: 'Weeks–Chandler–Andersen purely repulsive potential with the LJ attractive tail removed. Never condenses into droplets or crystals even at low T.',
     defaultTemp: 0.35,
     defaultDensity: 0.52,
   },
   morse: {
     name: 'Morse ポテンシャル',
+    nameEn: 'Morse Potential',
     shortBadge: '非調和・解離',
+    shortBadgeEn: 'Anharmonic · Dissociation',
     formulaText: 'V(r) = D_e [1 − exp(−a(r − r_e))]² − D_e',
     desc: '指数関数で非対称な井戸を作り結合解離と熱膨張を表現。幅係数 a で柔らかい金属〜硬い共有結合まで連続調整可能。',
+    descEn: 'Exponential anharmonic well capturing bond dissociation and thermal expansion. Width parameter a smoothly spans soft metals to stiff covalent bonds.',
     defaultTemp: 0.28,
     defaultDensity: 0.70,
   },
   buckingham: {
     name: 'Buckingham (Exp-6)',
+    nameEn: 'Buckingham (Exp-6)',
     shortBadge: '酸化物・指数斥力',
+    shortBadgeEn: 'Oxides · Exp Repulsion',
     formulaText: 'V(r) = A exp(−r/ρ) − C / r⁶',
     desc: '量子力学的な指数型パウリ斥力。保護壁を OFF にし高温衝突させると r→0 へ落ち込む「Buckingham 破綻」を観察できます。',
+    descEn: 'Quantum-motivated exponential Pauli repulsion. Disable the core safeguard at high T to observe the Buckingham catastrophe as r → 0.',
     defaultTemp: 0.32,
     defaultDensity: 0.68,
   },
   ionic: {
     name: 'イオン結晶（＋/− Coulomb）',
+    nameEn: 'Ionic Crystal (+/− Coulomb)',
     shortBadge: 'NaCl 正方格子',
+    shortBadgeEn: 'NaCl Square Lattice',
     formulaText: 'V(r) = A exp(−r/ρ) + (q_i q_j K_e / r) exp(−κr)',
     desc: '陽イオン(+)と陰イオン(−)の反発・引力により、LJ の六方格子ではなく市松模様の 4 配位正方格子（岩塩型）へ自己組織化します！',
+    descEn: 'Alternating cation (+) and anion (−) charges self-assemble into a 4-coordinated checkerboard rock-salt lattice rather than the LJ hexagonal crystal.',
     defaultTemp: 0.22,
     defaultDensity: 0.66,
   },
   sw3body: {
     name: '3 体共有結合（SW 風）',
+    nameEn: '3-Body Covalent (SW-like)',
     shortBadge: 'Si 開放網',
+    shortBadgeEn: 'Open Si-like Network',
     formulaText: 'V = Σ f₂(r_ij) + Σ λ f_c(r_ij)f_c(r_ik)(cos θ_jik − cos θ₀)²',
     desc: '3 原子間の結合角 θ₀ ペナルティにより最密充填を拒み、低配位数（z ≈ 3）の開いた共有結合ネットワークを形成します。',
+    descEn: 'A 3-body bond-angle penalty at θ₀ suppresses close packing and stabilizes an open low-coordination (z ≈ 3) covalent network.',
     defaultTemp: 0.20,
     defaultDensity: 0.56,
   },
 };
 
 export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [potential, setPotential] = useState<MDPotentialType>('ionic');
   const [temperature, setTemperature] = useState<number>(0.22);
   const [density, setDensity] = useState<number>(0.66);
@@ -257,6 +280,23 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
   }, [running]);
 
   const meta = POTENTIAL_META[potential];
+  const structureHintText = !isEn
+    ? telemetry.structureHint
+    : telemetry.catastropheTriggered
+    ? '⚠ Buckingham short-range catastrophe (r → 0 unphysical collapse) active!'
+    : potential === 'wca'
+    ? 'Non-cohesive purely repulsive fluid (no attraction, no droplet formation)'
+    : potential === 'ionic'
+    ? telemetry.avgCoordNumber >= 3.2 && temperature < 0.45
+      ? 'Rock-salt crystal (alternating +/− square lattice; coordination z ≈ 4)'
+      : 'Molten-salt ionic liquid (opposite-charge coordination shell)'
+    : potential === 'sw3body' && swLambda >= 5
+    ? telemetry.avgCoordNumber < 4.3
+      ? `Open covalent network (preferred angle ${swThetaDeg}°, low coordination z ≈ ${telemetry.avgCoordNumber.toFixed(1)})`
+      : 'High-density covalent fluid'
+    : telemetry.avgCoordNumber >= 5.1 && temperature < 0.45
+    ? 'Close-packed hexagonal crystal (coordination z ≈ 6)'
+    : 'Isotropic liquid / disordered fluid';
 
   // SVG helpers for V(r) plot
   const PW = 430;
@@ -307,9 +347,9 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <h2 style={{ margin: 0, fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Atom size={20} className="text-accent" /> MD ポテンシャル比較体験ラボ（LJ 以外の相互作用 ＆ 構造変化）
+            <Atom size={20} className="text-accent" /> {t('MD ポテンシャル比較体験ラボ（LJ 以外の相互作用 ＆ 構造変化）', 'MD Potential Comparison Lab (Beyond Lennard-Jones & Structural Ordering)')}
           </h2>
-          <span className="badge badge-intermediate">{meta.shortBadge}</span>
+          <span className="badge badge-intermediate">{isEn ? meta.shortBadgeEn : meta.shortBadge}</span>
         </div>
 
         <div className="preset-row">
@@ -324,7 +364,7 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
                 setDensity(POTENTIAL_META[pid].defaultDensity);
               }}
             >
-              {POTENTIAL_META[pid].name}
+              {isEn ? POTENTIAL_META[pid].nameEn : POTENTIAL_META[pid].name}
             </button>
           ))}
         </div>
@@ -343,7 +383,8 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
           }}
         >
           <div style={{ fontSize: '0.83rem' }} className="text-secondary">
-            <strong>{meta.name}：</strong> {meta.desc}
+            <strong>{isEn ? `${meta.nameEn}: ` : `${meta.name}：`}</strong>
+            {isEn ? meta.descEn : meta.desc}
           </div>
           <code className="mono" style={{ fontSize: '0.76rem', color: 'var(--accent)', fontWeight: 700 }}>
             {meta.formulaText}
@@ -356,7 +397,7 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
         {/* Left: Live 2D Canvas + Controls */}
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <strong style={{ fontSize: '0.92rem' }}>リアルタイム 2D 原子ダイナミクス（PBC）</strong>
+            <strong style={{ fontSize: '0.92rem' }}>{t('リアルタイム 2D 原子ダイナミクス（PBC）', 'Real-Time 2D Atomic Dynamics (PBC)')}</strong>
             <div style={{ display: 'flex', gap: 6 }}>
               <button
                 type="button"
@@ -364,10 +405,10 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
                 onClick={() => setRunning((r) => !r)}
               >
                 {running ? <Pause size={14} /> : <Play size={14} />}
-                {running ? '一時停止' : '再開'}
+                {running ? t('一時停止', 'Pause') : t('再開', 'Resume')}
               </button>
               <button type="button" className="btn-secondary btn-sm" onClick={() => resetSim()}>
-                <RotateCcw size={14} /> 初期化
+                <RotateCcw size={14} /> {t('初期化', 'Reset')}
               </button>
             </div>
           </div>
@@ -391,7 +432,7 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
             className={`callout ${telemetry.catastropheTriggered ? 'callout-rose' : 'callout-emerald'}`}
             style={{ margin: 0, fontSize: '0.8rem' }}
           >
-            <strong>観察中の構造：</strong> {telemetry.structureHint}
+            <strong>{t('観察中の構造：', 'Observed Structure: ')}</strong> {structureHintText}
           </div>
 
           {/* Quick thermal presets */}
@@ -402,7 +443,7 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
               style={{ flex: 1 }}
               onClick={() => setTemperature(0.15)}
             >
-              <Snowflake size={14} /> 低温結晶化 (T*=0.15)
+              <Snowflake size={14} /> {t('低温結晶化 (T*=0.15)', 'Crystallize (T*=0.15)')}
             </button>
             <button
               type="button"
@@ -410,14 +451,14 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
               style={{ flex: 1 }}
               onClick={() => setTemperature(1.2)}
             >
-              <Flame size={14} /> 高温融解 (T*=1.20)
+              <Flame size={14} /> {t('高温融解 (T*=1.20)', 'Melt (T*=1.20)')}
             </button>
           </div>
 
           {/* Sliders */}
           <div className="control-group">
             <label className="control-label">
-              <span>目標温度 T*</span>
+              <span>{t('目標温度 T*', 'Target Temperature T*')}</span>
               <span className="mono">{temperature.toFixed(2)}</span>
             </label>
             <input
@@ -432,7 +473,7 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
 
           <div className="control-group">
             <label className="control-label">
-              <span>数密度 ρ*</span>
+              <span>{t('数密度 ρ*', 'Number Density ρ*')}</span>
               <span className="mono">{density.toFixed(2)}</span>
             </label>
             <input
@@ -448,7 +489,7 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
           {level !== 'beginner' && (
             <div className="control-group">
               <label className="control-label">
-                <span>相互作用強度 ε / D_e</span>
+                <span>{t('相互作用強度 ε / D_e', 'Interaction Strength ε / D_e')}</span>
                 <span className="mono">{epsilon.toFixed(2)}</span>
               </label>
               <input
@@ -465,7 +506,7 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
           {potential === 'morse' && (
             <div className="control-group">
               <label className="control-label">
-                <span>Morse 硬さ・幅係数 a（小＝金属風／大＝共有結合）</span>
+                <span>{t('Morse 硬さ・幅係数 a（小＝金属風／大＝共有結合）', 'Morse Stiffness / Width a (Low = Metallic / High = Covalent)')}</span>
                 <span className="mono">a = {morseAlpha.toFixed(1)}</span>
               </label>
               <input
@@ -502,7 +543,11 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
                 }}
               />
               <span>
-                <strong>短距離コア保護（ZBL 相当）</strong>を ON（OFF にして高温にすると r→0 破綻を観察可）
+                {isEn ? (
+                  <><strong>Short-Range Core Safeguard (ZBL-like)</strong> ON (turn OFF at high T to see r → 0 collapse)</>
+                ) : (
+                  <><strong>短距離コア保護（ZBL 相当）</strong>を ON（OFF にして高温にすると r→0 破綻を観察可）</>
+                )}
               </span>
             </label>
           )}
@@ -510,7 +555,7 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
           {potential === 'ionic' && (
             <div className="control-group">
               <label className="control-label">
-                <span>デバイ遮蔽定数 κ（小＝長距離クーロン支配）</span>
+                <span>{t('デバイ遮蔽定数 κ（小＝長距離クーロン支配）', 'Debye Screening κ (Low = Long-Range Coulomb)')}</span>
                 <span className="mono">κ = {ionicKappa.toFixed(2)}</span>
               </label>
               <input
@@ -528,7 +573,7 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
             <>
               <div className="control-group">
                 <label className="control-label">
-                  <span>3 体角度剛性 λ（0 で通常 2 体・大で共有結合配向）</span>
+                  <span>{t('3 体角度剛性 λ（0 で通常 2 体・大で共有結合配向）', '3-Body Angular Stiffness λ (0 = 2-Body / High = Directional Covalent)')}</span>
                   <span className="mono">λ = {swLambda.toFixed(1)}</span>
                 </label>
                 <input
@@ -548,7 +593,7 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
                     style={{ flex: 1 }}
                     onClick={() => setSwThetaDeg(120)}
                   >
-                    120°（蜂の巣・グラフェン網）
+                    {t('120°（蜂の巣・グラフェン網）', '120° (Honeycomb / Graphene)')}
                   </button>
                   <button
                     type="button"
@@ -556,7 +601,7 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
                     style={{ flex: 1 }}
                     onClick={() => setSwThetaDeg(90)}
                   >
-                    90°（直交共有結合網）
+                    {t('90°（直交共有結合網）', '90° (Orthogonal Covalent)')}
                   </button>
                 </div>
               )}
@@ -568,19 +613,19 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="metrics-grid">
             <div className="metric-box">
-              <div className="metric-label">平均配位数 z</div>
+              <div className="metric-label">{t('平均配位数 z', 'Avg. Coord. z')}</div>
               <div className="metric-value mono">{telemetry.avgCoordNumber.toFixed(2)}</div>
             </div>
             <div className="metric-box">
-              <div className="metric-label">瞬間温度 T*</div>
+              <div className="metric-label">{t('瞬間温度 T*', 'Instant. T*')}</div>
               <div className="metric-value mono">{telemetry.temp.toFixed(2)}</div>
             </div>
             <div className="metric-box">
-              <div className="metric-label">ポテンシャル U/N</div>
+              <div className="metric-label">{t('ポテンシャル U/N', 'Potential U/N')}</div>
               <div className="metric-value mono">{telemetry.potentialEnergy.toFixed(2)}</div>
             </div>
             <div className="metric-box">
-              <div className="metric-label">ステップ数</div>
+              <div className="metric-label">{t('ステップ数', 'Steps')}</div>
               <div className="metric-value mono">{telemetry.step}</div>
             </div>
           </div>
@@ -588,16 +633,18 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
           {/* V(r) Comparison SVG */}
           <div className="card" style={{ padding: '14px 16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
-              <strong style={{ fontSize: '0.88rem' }}>① ポテンシャル曲線 V(r)（LJ 基準との重ね合わせ比較）</strong>
+              <strong style={{ fontSize: '0.88rem' }}>{t('① ポテンシャル曲線 V(r)（LJ 基準との重ね合わせ比較）', '① Potential Energy Curve V(r) (vs. LJ Reference)')}</strong>
               <div style={{ display: 'flex', gap: 10, fontSize: '0.73rem', flexWrap: 'wrap' }}>
-                <span style={{ color: '#94a3b8' }}>--- LJ (基準)</span>
+                <span style={{ color: '#94a3b8' }}>{t('--- LJ (基準)', '--- LJ (Ref.)')}</span>
                 {potential === 'ionic' ? (
                   <>
-                    <span style={{ color: '#f43f5e', fontWeight: 700 }}>━ 同符号 (++/−−)</span>
-                    <span style={{ color: '#10b981', fontWeight: 700 }}>━ 異符号 (+− 引力)</span>
+                    <span style={{ color: '#f43f5e', fontWeight: 700 }}>{t('━ 同符号 (++/−−)', '━ Like charges (++/−−)')}</span>
+                    <span style={{ color: '#10b981', fontWeight: 700 }}>{t('━ 異符号 (+− 引力)', '━ Opposite (+− Attr.)')}</span>
                   </>
                 ) : (
-                  <span style={{ color: '#0ea5e9', fontWeight: 700 }}>━ 選択中: {meta.name}</span>
+                  <span style={{ color: '#0ea5e9', fontWeight: 700 }}>
+                    {isEn ? `━ Active: ${meta.nameEn}` : `━ 選択中: ${meta.name}`}
+                  </span>
                 )}
               </div>
             </div>
@@ -632,7 +679,7 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
               )}
               {potential === 'buckingham' && !buckSafeCore && (
                 <text x={mapR(0.62)} y={pT + 14} fontSize={9} fill="#f43f5e" fontWeight={700}>
-                  ← r→0 で −∞ へ転落（破綻）
+                  {t('← r→0 で −∞ へ転落（破綻）', '← Drops to −∞ as r→0 (Catastrophe)')}
                 </text>
               )}
             </svg>
@@ -642,16 +689,19 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
           <div className="card" style={{ padding: '14px 16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
               <strong style={{ fontSize: '0.88rem' }}>
-                ② 動径分布関数 g(r){potential === 'ionic' ? '（異符号 g₊₋ vs 同符号 g₊₊）' : '（配位構造の指紋）'}
+                {t('② 動径分布関数 g(r)', '② Radial Distribution Function g(r)')}
+                {potential === 'ionic'
+                  ? t('（異符号 g₊₋ vs 同符号 g₊₊）', ' (Opposite g₊₋ vs. Like g₊₊)')
+                  : t('（配位構造の指紋）', ' (Structural Fingerprint)')}
               </strong>
               <div style={{ display: 'flex', gap: 10, fontSize: '0.73rem' }}>
                 {potential === 'ionic' ? (
                   <>
-                    <span style={{ color: '#10b981', fontWeight: 700 }}>━ g₊₋ (第1近接)</span>
-                    <span style={{ color: '#f43f5e', fontWeight: 700 }}>━ g₊₊ (第2近接 √2倍)</span>
+                    <span style={{ color: '#10b981', fontWeight: 700 }}>{t('━ g₊₋ (第1近接)', '━ g₊₋ (1st Neighbor)')}</span>
+                    <span style={{ color: '#f43f5e', fontWeight: 700 }}>{t('━ g₊₊ (第2近接 √2倍)', '━ g₊₊ (2nd Neighbor √2×)')}</span>
                   </>
                 ) : (
-                  <span style={{ color: '#8b5cf6', fontWeight: 700 }}>━ 全粒子 g(r)</span>
+                  <span style={{ color: '#8b5cf6', fontWeight: 700 }}>{t('━ 全粒子 g(r)', '━ Total g(r)')}</span>
                 )}
               </div>
             </div>
@@ -686,7 +736,10 @@ export const MDPotentialLab: React.FC<MDPotentialLabProps> = ({ level }) => {
             {potential === 'buckingham' && !buckSafeCore && (
               <div className="callout callout-rose" style={{ marginTop: 10, marginBottom: 0, fontSize: '0.78rem' }}>
                 <AlertTriangle size={14} style={{ display: 'inline', marginRight: 4 }} />
-                短距離保護が OFF です。高温や高密度で粒子が r &lt; 0.62σ の障壁を超えると Buckingham 破綻が起こります。
+                {t(
+                  '短距離保護が OFF です。高温や高密度で粒子が r < 0.62σ の障壁を超えると Buckingham 破綻が起こります。',
+                  'Short-range safeguard is OFF. At high T or density, particles crossing the r < 0.62σ barrier trigger the Buckingham catastrophe.'
+                )}
               </div>
             )}
           </div>

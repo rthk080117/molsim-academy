@@ -8,6 +8,14 @@ import {
   PODPdeType,
 } from '../simulators/femSurrogateEngine';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
+
+const DIELECTRIC_NAME_EN: Record<string, string> = {
+  water: 'Water (H₂O)',
+  ethanol: 'Ethanol (C₂H₅OH)',
+  acetone: 'Acetone',
+  hexane: 'n-Hexane (Nonpolar)',
+};
 
 function thermalColor(tNorm: number): [number, number, number] {
   const u = Math.max(0, Math.min(1, tNorm));
@@ -40,6 +48,7 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
   onRelayToMI,
   onRelayToFEM,
 }) => {
+  const { isEn, t } = useLanguage();
   const [labTab, setLabTab] = useState<'fem' | 'multifidelity' | 'pod'>('fem');
 
   // Tab 1: 2D FEM Response Surface Surrogate state
@@ -94,19 +103,19 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
             className={`btn-secondary btn-sm ${labTab === 'fem' ? 'active-pill' : ''}`}
             onClick={() => setLabTab('fem')}
           >
-            <Sparkles size={15} /> ① FEM 応答曲面 ＆ 400 点逆設計
+            <Sparkles size={15} /> {t('① FEM 応答曲面 ＆ 400 点逆設計', '① FEM Response Surface & 400-Point Inverse Design')}
           </button>
           <button
             className={`btn-secondary btn-sm ${labTab === 'multifidelity' ? 'active-pill' : ''}`}
             onClick={() => setLabTab('multifidelity')}
           >
-            <Layers size={15} /> ② マルチフィデリティ融合（Co-Kriging ＆ MFMC）
+            <Layers size={15} /> {t('② マルチフィデリティ融合（Co-Kriging ＆ MFMC）', '② Multifidelity Fusion (Co-Kriging & MFMC)')}
           </button>
           <button
             className={`btn-secondary btn-sm ${labTab === 'pod' ? 'active-pill' : ''}`}
             onClick={() => setLabTab('pod')}
           >
-            <Activity size={15} /> ③ POD-ROM 特異値減衰（拡散型 vs 移流型）
+            <Activity size={15} /> {t('③ POD-ROM 特異値減衰（拡散型 vs 移流型）', '③ POD-ROM Singular Value Decay (Diffusive vs. Advection)')}
           </button>
         </div>
       </div>
@@ -127,10 +136,13 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
               <div>
                 <strong style={{ fontSize: '0.92rem' }}>
                   <Sparkles size={15} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-                  FEM 応答曲面サロゲート ＆ 400 点即時逆設計ラボ
+                  {t('FEM 応答曲面サロゲート ＆ 400 点即時逆設計ラボ', 'FEM Response-Surface Surrogate & 400-Point Instant Inverse Design Lab')}
                 </strong>
                 <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-                  少数の高コスト FEM 連成計算（白点）から応答曲面を学習し、目標出口温度＆ホットスポット最小の運転条件（緑円）を数ミリ秒で逆算します
+                  {t(
+                    '少数の高コスト FEM 連成計算（白点）から応答曲面を学習し、目標出口温度＆ホットスポット最小の運転条件（緑円）を数ミリ秒で逆算します',
+                    'Trains a response surface from a few costly coupled FEM runs (white dots) and inversely finds the operating point (green circle) hitting target outlet temp with minimal hot spots in milliseconds'
+                  )}
                 </div>
               </div>
               <div className="preset-row">
@@ -140,7 +152,7 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
                     className={`btn-secondary btn-sm ${materialId === m.id ? 'active-pill' : ''}`}
                     onClick={() => setMaterialId(m.id)}
                   >
-                    {m.name} (tan δ={m.tanDelta})
+                    {isEn ? (DIELECTRIC_NAME_EN[m.id] ?? m.name) : m.name} (tan δ={m.tanDelta})
                   </button>
                 ))}
               </div>
@@ -152,10 +164,10 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
             <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                 <strong style={{ fontSize: '0.94rem' }}>
-                  サロゲート応答曲面（出口温度 T_out と最適設計点 ◎）
+                  {t('サロゲート応答曲面（出口温度 T_out と最適設計点 ◎）', 'Surrogate Response Surface (Outlet Temp T_out & Optimal Point ◎)')}
                 </strong>
                 <span className="badge badge-beginner">
-                  精度 R² = {surrogate.r2Temp.toFixed(3)} / RMSE = {surrogate.rmseTemp.toFixed(1)} °C
+                  {t('精度', 'Accuracy')} R² = {surrogate.r2Temp.toFixed(3)} / RMSE = {surrogate.rmseTemp.toFixed(1)} °C
                 </span>
               </div>
 
@@ -216,7 +228,7 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
                         </g>
 
                         <text x={padL + plotW / 2} y={260} fill="#cbd5e1" fontSize={10.5} textAnchor="middle">
-                          マイクロ波出力 P (20 〜 220 W)
+                          {t('マイクロ波出力 P (20 〜 220 W)', 'Microwave Power P (20 – 220 W)')}
                         </text>
                         <text
                           x={16}
@@ -226,7 +238,7 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
                           textAnchor="middle"
                           transform={`rotate(-90 16 ${padT + plotH / 2})`}
                         >
-                          CFD 流速 v (0.1 〜 3.5 cm/s)
+                          {t('CFD 流速 v (0.1 〜 3.5 cm/s)', 'CFD Velocity v (0.1 – 3.5 cm/s)')}
                         </text>
                       </>
                     );
@@ -235,9 +247,14 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
               </div>
 
               <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.76rem' }}>
-                <span>● 白点：実際に FEM 計算した学習データ（{numTrainFEM}点）</span>
+                <span>
+                  {t(
+                    `● 白点：実際に FEM 計算した学習データ（${numTrainFEM}点）`,
+                    `● White Dots: True FEM Training Samples (${numTrainFEM} pts)`
+                  )}
+                </span>
                 <span style={{ color: '#10b981', fontWeight: 700 }}>
-                  ◎ 緑円：サロゲート逆設計が見つけた最適運転条件
+                  {t('◎ 緑円：サロゲート逆設計が見つけた最適運転条件', '◎ Green Circle: Optimal Operating Point Found by Inverse Design')}
                 </span>
               </div>
             </div>
@@ -246,19 +263,19 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
             <div className="card sim-controls" style={{ padding: '18px 20px' }}>
               <div className="metric-grid">
                 <div className="metric-box">
-                  <div className="metric-box-label">FEM 教師点数</div>
+                  <div className="metric-box-label">{t('FEM 教師点数', 'FEM Training Pts')}</div>
                   <div className="metric-box-val" style={{ color: 'var(--accent)' }}>
-                    {numTrainFEM} 点
+                    {numTrainFEM} {t('点', 'pts')}
                   </div>
                 </div>
                 <div className="metric-box">
-                  <div className="metric-box-label">推論速度比</div>
+                  <div className="metric-box-label">{t('推論速度比', 'Inference Speedup')}</div>
                   <div className="metric-box-val" style={{ color: 'var(--emerald)' }}>
-                    約 10⁴ 倍
+                    {t('約 10⁴ 倍', '~10⁴×')}
                   </div>
                 </div>
                 <div className="metric-box">
-                  <div className="metric-box-label">サロゲート誤差</div>
+                  <div className="metric-box-label">{t('サロゲート誤差', 'Surrogate RMSE')}</div>
                   <div className="metric-box-val" style={{ color: 'var(--violet)' }}>
                     {surrogate.rmseTemp.toFixed(1)} °C
                   </div>
@@ -268,8 +285,8 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
               {level !== 'beginner' && (
                 <div className="control-group">
                   <div className="control-label">
-                    <span>FEM 学習データ数（多いほど高精度・前計算コスト増）</span>
-                    <span className="control-value">{numTrainFEM} 回</span>
+                    <span>{t('FEM 学習データ数（多いほど高精度・前計算コスト増）', 'FEM Training Samples (More = Higher Accuracy, Higher Pre-Compute Cost)')}</span>
+                    <span className="control-value">{numTrainFEM} {t('回', 'runs')}</span>
                   </div>
                   <input
                     type="range"
@@ -284,7 +301,7 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>逆設計の目標出口温度 T_target</span>
+                  <span>{t('逆設計の目標出口温度 T_target', 'Inverse-Design Target Outlet Temp T_target')}</span>
                   <span className="control-value">{targetTempC} °C</span>
                 </div>
                 <input
@@ -310,12 +327,12 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
                   }}
                 >
                   <span className="badge badge-advanced" style={{ width: 'fit-content' }}>
-                    発展設定：RBF 代理モデル幅・多目的逆設計重み
+                    {t('発展設定：RBF 代理モデル幅・多目的逆設計重み', 'Advanced: RBF Kernel Width & Multi-Objective Inverse-Design Weight')}
                   </span>
                   <div className="grid-2" style={{ gap: 10 }}>
                     <div className="control-group">
                       <div className="control-label">
-                        <span>RBF カーネル幅</span>
+                        <span>{t('RBF カーネル幅', 'RBF Kernel Width')}</span>
                         <span className="control-value">{surrWidth.toFixed(2)}</span>
                       </div>
                       <input
@@ -329,7 +346,7 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
                     </div>
                     <div className="control-group">
                       <div className="control-label">
-                        <span>均一性 ΔT 重み</span>
+                        <span>{t('均一性 ΔT 重み', 'Uniformity ΔT Weight')}</span>
                         <span className="control-value">{uniformWeight.toFixed(1)}</span>
                       </div>
                       <input
@@ -347,29 +364,44 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
 
               <div className="callout callout-emerald" style={{ margin: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                  <Compass size={15} /> <strong>サロゲート逆設計（400点即時探索）の結果</strong>
+                  <Compass size={15} />{' '}
+                  <strong>{t('サロゲート逆設計（400点即時探索）の結果', 'Surrogate Inverse Design Result (400-Point Instant Sweep)')}</strong>
                 </div>
                 <div style={{ fontSize: '0.84rem' }}>
-                  溶媒 <strong>{selectedMat.name}</strong> で目標 <strong>{targetTempC} °C</strong> を達成しつつホットスポットを最小化する推奨運転条件：
-                  <br />
-                  ・マイクロ波出力 <strong>P = {surrogate.optimalDesign.powerW.toFixed(0)} W</strong>
-                  <br />
-                  ・CFD 流速 <strong>v = {surrogate.optimalDesign.flowCmS.toFixed(2)} cm/s</strong>
-                  <br />
-                  （予測出口温度 {surrogate.optimalDesign.predOutletTempC.toFixed(1)} °C ／ 温度ムラ ΔT ≈{' '}
-                  {surrogate.optimalDesign.predDeltaTC.toFixed(1)} K）
+                  {isEn ? (
+                    <>
+                      Recommended operating point for <strong>{DIELECTRIC_NAME_EN[selectedMat.id] ?? selectedMat.name}</strong> to reach{' '}
+                      <strong>{targetTempC} °C</strong> while minimizing hot spots:
+                      <br />• Microwave Power <strong>P = {surrogate.optimalDesign.powerW.toFixed(0)} W</strong>
+                      <br />• CFD Velocity <strong>v = {surrogate.optimalDesign.flowCmS.toFixed(2)} cm/s</strong>
+                      <br />
+                      (Predicted Outlet Temp {surrogate.optimalDesign.predOutletTempC.toFixed(1)} °C / Non-Uniformity ΔT ≈{' '}
+                      {surrogate.optimalDesign.predDeltaTC.toFixed(1)} K)
+                    </>
+                  ) : (
+                    <>
+                      溶媒 <strong>{selectedMat.name}</strong> で目標 <strong>{targetTempC} °C</strong> を達成しつつホットスポットを最小化する推奨運転条件：
+                      <br />
+                      ・マイクロ波出力 <strong>P = {surrogate.optimalDesign.powerW.toFixed(0)} W</strong>
+                      <br />
+                      ・CFD 流速 <strong>v = {surrogate.optimalDesign.flowCmS.toFixed(2)} cm/s</strong>
+                      <br />
+                      （予測出口温度 {surrogate.optimalDesign.predOutletTempC.toFixed(1)} °C ／ 温度ムラ ΔT ≈{' '}
+                      {surrogate.optimalDesign.predDeltaTC.toFixed(1)} K）
+                    </>
+                  )}
                 </div>
               </div>
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {onRelayToFEM && (
                   <button className="btn-secondary btn-sm" onClick={onRelayToFEM}>
-                    ← FEM 連成ラボで詳細検算する
+                    {t('← FEM 連成ラボで詳細検算する', '← Verify in Coupled FEM Lab')}
                   </button>
                 )}
                 {onRelayToMI && (
                   <button className="btn-primary btn-sm" onClick={onRelayToMI}>
-                    MI（能動学習・ベイズ最適化）へ連携する →
+                    {t('MI（能動学習・ベイズ最適化）へ連携する →', 'Continue to MI (Active Learning & Bayesian Opt.) →')}
                   </button>
                 )}
               </div>
@@ -384,10 +416,13 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
               <strong style={{ fontSize: '0.94rem' }}>
-                自己回帰 Co-Kriging（Kennedy & O’Hagan, 2000）vs 高忠実度単独 Kriging
+                {t(
+                  '自己回帰 Co-Kriging（Kennedy & O’Hagan, 2000）vs 高忠実度単独 Kriging',
+                  "Autoregressive Co-Kriging (Kennedy & O'Hagan, 2000) vs. High-Fidelity-Only Kriging"
+                )}
               </strong>
               <span className="badge badge-beginner">
-                推定 ρ̂ = {mfResult.rhoHat.toFixed(2)} · Co-Kriging RMSE = {mfResult.rmseCoKrig.toFixed(2)}
+                {t('推定', 'Est.')} ρ̂ = {mfResult.rhoHat.toFixed(2)} · Co-Kriging RMSE = {mfResult.rmseCoKrig.toFixed(2)}
               </span>
             </div>
 
@@ -443,7 +478,10 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
                     <text x={8} y={my(0) + 3} fontSize={9} fill="#94a3b8">0</text>
                     <text x={8} y={H - padB} fontSize={9} fill="#94a3b8">-14</text>
                     <text x={W / 2} y={H - 8} fontSize={9.5} fill="#94a3b8" textAnchor="middle">
-                      設計パラメータ x · ネスト実験計画 D_HF ({mfResult.hfPoints.length} 点) ⊆ D_LF ({mfResult.lfPoints.length} 点)
+                      {t(
+                        `設計パラメータ x · ネスト実験計画 D_HF (${mfResult.hfPoints.length} 点) ⊆ D_LF (${mfResult.lfPoints.length} 点)`,
+                        `Design Parameter x · Nested Design D_HF (${mfResult.hfPoints.length} pts) ⊆ D_LF (${mfResult.lfPoints.length} pts)`
+                      )}
                     </text>
                   </>
                 );
@@ -451,25 +489,40 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
             </svg>
 
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: '0.75rem' }}>
-              <span style={{ color: '#e2e8f0' }}>-- 真の高忠実度 z₂(x)</span>
-              <span style={{ color: '#10b981', fontWeight: 700 }}>― Co-Kriging（ρ̂ 自動推定）</span>
-              <span style={{ color: '#f43f5e', fontWeight: 700 }}>― 高忠実度単独 Kriging</span>
-              {showNaiveRho1 && <span style={{ color: '#f59e0b', fontWeight: 700 }}>-- 固定 ρ=1 差分法</span>}
-              <span style={{ color: '#94a3b8' }}>● 低忠実度 z₁(x) サンプル</span>
+              <span style={{ color: '#e2e8f0' }}>{t('-- 真の高忠実度 z₂(x)', '-- True High-Fidelity z₂(x)')}</span>
+              <span style={{ color: '#10b981', fontWeight: 700 }}>{t('― Co-Kriging（ρ̂ 自動推定）', '― Co-Kriging (Auto-Estimated ρ̂)')}</span>
+              <span style={{ color: '#f43f5e', fontWeight: 700 }}>{t('― 高忠実度単独 Kriging', '― HF-Only Kriging')}</span>
+              {showNaiveRho1 && <span style={{ color: '#f59e0b', fontWeight: 700 }}>{t('-- 固定 ρ=1 差分法', '-- Fixed ρ = 1 Difference')}</span>}
+              <span style={{ color: '#94a3b8' }}>{t('● 低忠実度 z₁(x) サンプル', '● Low-Fidelity z₁(x) Samples')}</span>
             </div>
 
             {/* MFMC Optimal Allocation & Variance Reduction Box (Peherstorfer et al., 2018) */}
             <div className="callout callout-violet" style={{ margin: 0, fontSize: '0.82rem' }}>
-              <strong>Peherstorfer et al. (2018) MFMC 制御変量（Eqs. 3.13–3.16）計算結果（予算 = 高忠実度 100 回相当）：</strong>
-              <br />
-              ・最適サンプル配分：高忠実度 <strong>m₀* = {mfResult.mfmc.m0HF} 回</strong> ＋ 低忠実度 <strong>m₁* = {mfResult.mfmc.m1LF} 回</strong>（コスト比 1:{costRatio}、相関 ρ₁ = {mfmcRho.toFixed(2)}）
-              <br />
-              ・単一 MC 比の分散比 e(MFMC)/e(MC) = <strong>{mfResult.mfmc.varianceRatio.toFixed(3)}</strong> →{' '}
-              <strong>
-                {mfResult.mfmc.isEfficient
-                  ? `約 ${mfResult.mfmc.speedupFactor.toFixed(1)} 倍の高効率化（厳密不偏保証！）`
-                  : '相関不足または高コストのため MFMC 利得なし（条件 < 1 未満未達）'}
-              </strong>
+              {isEn ? (
+                <>
+                  <strong>Peherstorfer et al. (2018) MFMC Control Variate (Eqs. 3.13–3.16) (Budget = 100 HF-equiv. runs):</strong>
+                  <br />• Optimal Allocation: High-Fidelity <strong>m₀* = {mfResult.mfmc.m0HF} runs</strong> + Low-Fidelity <strong>m₁* = {mfResult.mfmc.m1LF} runs</strong> (Cost Ratio 1:{costRatio}, Correlation ρ₁ = {mfmcRho.toFixed(2)})
+                  <br />• Variance Ratio vs. Single MC: e(MFMC)/e(MC) = <strong>{mfResult.mfmc.varianceRatio.toFixed(3)}</strong> →{' '}
+                  <strong>
+                    {mfResult.mfmc.isEfficient
+                      ? `~${mfResult.mfmc.speedupFactor.toFixed(1)}× speedup (provably unbiased!)`
+                      : 'No MFMC gain (correlation too low or cost ratio too small; condition < 1 not met)'}
+                  </strong>
+                </>
+              ) : (
+                <>
+                  <strong>Peherstorfer et al. (2018) MFMC 制御変量（Eqs. 3.13–3.16）計算結果（予算 = 高忠実度 100 回相当）：</strong>
+                  <br />
+                  ・最適サンプル配分：高忠実度 <strong>m₀* = {mfResult.mfmc.m0HF} 回</strong> ＋ 低忠実度 <strong>m₁* = {mfResult.mfmc.m1LF} 回</strong>（コスト比 1:{costRatio}、相関 ρ₁ = {mfmcRho.toFixed(2)}）
+                  <br />
+                  ・単一 MC 比の分散比 e(MFMC)/e(MC) = <strong>{mfResult.mfmc.varianceRatio.toFixed(3)}</strong> →{' '}
+                  <strong>
+                    {mfResult.mfmc.isEfficient
+                      ? `約 ${mfResult.mfmc.speedupFactor.toFixed(1)} 倍の高効率化（厳密不偏保証！）`
+                      : '相関不足または高コストのため MFMC 利得なし（条件 < 1 未満未達）'}
+                  </strong>
+                </>
+              )}
             </div>
           </div>
 
@@ -482,13 +535,13 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
                 </div>
               </div>
               <div className="metric-box">
-                <div className="metric-box-label">精単独 RMSE</div>
+                <div className="metric-box-label">{t('精単独 RMSE', 'HF-Only RMSE')}</div>
                 <div className="metric-box-val" style={{ color: 'var(--rose)' }}>
                   {mfResult.rmseHFOnly.toFixed(2)}
                 </div>
               </div>
               <div className="metric-box">
-                <div className="metric-box-label">固定 ρ=1 RMSE</div>
+                <div className="metric-box-label">{t('固定 ρ=1 RMSE', 'Fixed ρ=1 RMSE')}</div>
                 <div className="metric-box-val" style={{ color: 'var(--amber)' }}>
                   {mfResult.rmseNaiveRho1.toFixed(2)}
                 </div>
@@ -497,8 +550,8 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
 
             <div className="control-group">
               <div className="control-label">
-                <span>高忠実度（精 FEM）点数 n_HF</span>
-                <span className="control-value">{numHF} 点</span>
+                <span>{t('高忠実度（精 FEM）点数 n_HF', 'High-Fidelity (Fine FEM) Samples n_HF')}</span>
+                <span className="control-value">{numHF} {t('点', 'pts')}</span>
               </div>
               <input
                 type="range"
@@ -512,8 +565,8 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
 
             <div className="control-group">
               <div className="control-label">
-                <span>低忠実度（粗 FEM）点数 n_LF</span>
-                <span className="control-value">{numLF} 点</span>
+                <span>{t('低忠実度（粗 FEM）点数 n_LF', 'Low-Fidelity (Coarse FEM) Samples n_LF')}</span>
+                <span className="control-value">{numLF} {t('点', 'pts')}</span>
               </div>
               <input
                 type="range"
@@ -527,7 +580,7 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
 
             <div className="control-group">
               <div className="control-label">
-                <span>低忠実度のスケール係数（真の 1/ρ）</span>
+                <span>{t('低忠実度のスケール係数（真の 1/ρ）', 'Low-Fidelity Scale Factor (True 1/ρ)')}</span>
                 <span className="control-value">{lfScaleBias.toFixed(2)}</span>
               </div>
               <input
@@ -543,7 +596,7 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
             <div className="grid-2" style={{ gap: 10 }}>
               <div className="control-group">
                 <div className="control-label">
-                  <span>MFMC 相関 ρ₁</span>
+                  <span>{t('MFMC 相関 ρ₁', 'MFMC Corr. ρ₁')}</span>
                   <span className="control-value">{mfmcRho.toFixed(2)}</span>
                 </div>
                 <input
@@ -557,7 +610,7 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
               </div>
               <div className="control-group">
                 <div className="control-label">
-                  <span>コスト比 c_hi/c_lo</span>
+                  <span>{t('コスト比 c_hi/c_lo', 'Cost Ratio c_hi/c_lo')}</span>
                   <span className="control-value">{costRatio}×</span>
                 </div>
                 <input
@@ -577,12 +630,21 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
                 checked={showNaiveRho1}
                 onChange={(e) => setShowNaiveRho1(e.target.checked)}
               />
-              固定 ρ = 1（単純差分モデル）を重ねて失敗を比較する
+              {t('固定 ρ = 1（単純差分モデル）を重ねて失敗を比較する', 'Overlay fixed ρ = 1 (naive difference model) to compare failure mode')}
             </label>
 
             <div className="callout callout-emerald" style={{ margin: 0, fontSize: '0.8rem' }}>
-              <strong>観察ポイント（Kennedy & O’Hagan 2000 Sec. 4）：</strong>
-              高忠実度点がわずか 4 点でも、粗モデル 12 点と自動推定 ρ̂ で結合すると真の波型を高精度に復元します。一方、スケールが 1 からズレているときに <strong>ρ = 1 と固定</strong>すると逆に誤差が悪化することも確認できます。
+              {isEn ? (
+                <>
+                  <strong>Key Observation (Kennedy &amp; O’Hagan 2000, Sec. 4):</strong>{' '}
+                  With just 4 high-fidelity points fused with 12 coarse-model points via auto-estimated ρ̂, Co-Kriging reconstructs the true waveform with high accuracy. By contrast, fixing <strong>ρ = 1</strong> when the LF scale deviates from 1 actively degrades accuracy.
+                </>
+              ) : (
+                <>
+                  <strong>観察ポイント（Kennedy &amp; O’Hagan 2000 Sec. 4）：</strong>
+                  高忠実度点がわずか 4 点でも、粗モデル 12 点と自動推定 ρ̂ で結合すると真の波型を高精度に復元します。一方、スケールが 1 からズレているときに <strong>ρ = 1 と固定</strong>すると逆に誤差が悪化することも確認できます。
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -594,17 +656,26 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
               <strong style={{ fontSize: '0.94rem' }}>
-                POD-ROM 特異値スペクトル ＆ 時空場再構成（Benner, Gugercin, & Willcox, 2015）
+                {t(
+                  'POD-ROM 特異値スペクトル ＆ 時空場再構成（Benner, Gugercin, & Willcox, 2015）',
+                  'POD-ROM Singular Value Spectrum & Space-Time Reconstruction (Benner, Gugercin & Willcox, 2015)'
+                )}
               </strong>
               <span className={`badge ${podResult.relL2ErrorPct < 2 ? 'badge-beginner' : 'badge-amber'}`}>
-                r = {podModes} モード：捕捉エネルギー {podResult.energyCapturedPct.toFixed(2)}% / 相対 L₂ 誤差 {podResult.relL2ErrorPct.toFixed(2)}%
+                {t(
+                  `r = ${podModes} モード：捕捉エネルギー ${podResult.energyCapturedPct.toFixed(2)}% / 相対 L₂ 誤差 ${podResult.relL2ErrorPct.toFixed(2)}%`,
+                  `r = ${podModes} modes: Energy ${podResult.energyCapturedPct.toFixed(2)}% / Rel. L₂ Err ${podResult.relL2ErrorPct.toFixed(2)}%`
+                )}
               </span>
             </div>
 
             {/* Singular value decay log bar chart */}
             <div>
               <div style={{ fontSize: '0.78rem', fontWeight: 700, marginBottom: 4 }}>
-                特異値 σ_k の対数減衰（緑＝採用 r モード、灰＝切り捨てモード）· 99.9% エネルギー到達には r = {podResult.modesFor999} モード必要
+                {t(
+                  `特異値 σ_k の対数減衰（緑＝採用 r モード、灰＝切り捨てモード）· 99.9% エネルギー到達には r = ${podResult.modesFor999} モード必要`,
+                  `Log Decay of Singular Values σ_k (Green = Retained r Modes, Gray = Truncated) · 99.9% Energy Requires r = ${podResult.modesFor999} Modes`
+                )}
               </div>
               <svg viewBox="0 0 560 130" style={{ width: '100%', height: 'auto' }}>
                 <rect x={0} y={0} width={560} height={130} rx={8} fill="#060b16" />
@@ -643,8 +714,14 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
             {/* Side-by-side True vs Rank-r POD Space-Time Heatmaps */}
             <div className="grid-2" style={{ gap: 12 }}>
               {[
-                { title: '高忠実度スナップショット真値 X(x, t)', data: podResult.trueField },
-                { title: `POD ランク r = ${podModes} 再構成場 X_r(x, t)`, data: podResult.reconField },
+                {
+                  title: t('高忠実度スナップショット真値 X(x, t)', 'High-Fidelity Snapshot Truth X(x, t)'),
+                  data: podResult.trueField,
+                },
+                {
+                  title: t(`POD ランク r = ${podModes} 再構成場 X_r(x, t)`, `POD Rank r = ${podModes} Reconstruction X_r(x, t)`),
+                  data: podResult.reconField,
+                },
               ].map((panel) => (
                 <div key={panel.title}>
                   <div style={{ fontSize: '0.77rem', fontWeight: 700, marginBottom: 4 }}>{panel.title}</div>
@@ -669,10 +746,10 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
                       })
                     )}
                     <text x={136} y={144} fontSize={9} fill="#cbd5e1" textAnchor="middle">
-                      空間座標 x (0 → 1)
+                      {t('空間座標 x (0 → 1)', 'Spatial Coordinate x (0 → 1)')}
                     </text>
                     <text x={12} y={70} fontSize={9} fill="#cbd5e1" textAnchor="middle" transform="rotate(-90 12 70)">
-                      時間 t
+                      {t('時間 t', 'Time t')}
                     </text>
                   </svg>
                 </div>
@@ -683,19 +760,19 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
           <div className="card sim-controls" style={{ padding: '18px 20px' }}>
             <div className="metric-grid">
               <div className="metric-box">
-                <div className="metric-box-label">99.9% 必要モード</div>
+                <div className="metric-box-label">{t('99.9% 必要モード', 'Modes for 99.9%')}</div>
                 <div className="metric-box-val" style={{ color: 'var(--accent)' }}>
                   r = {podResult.modesFor999}
                 </div>
               </div>
               <div className="metric-box">
-                <div className="metric-box-label">相対 L₂ 誤差</div>
+                <div className="metric-box-label">{t('相対 L₂ 誤差', 'Rel. L₂ Error')}</div>
                 <div className="metric-box-val" style={{ color: podResult.relL2ErrorPct < 2 ? 'var(--emerald)' : 'var(--rose)' }}>
                   {podResult.relL2ErrorPct.toFixed(2)}%
                 </div>
               </div>
               <div className="metric-box">
-                <div className="metric-box-label">データ圧縮率</div>
+                <div className="metric-box-label">{t('データ圧縮率', 'Compression Ratio')}</div>
                 <div className="metric-box-val" style={{ color: 'var(--violet)' }}>
                   {podResult.compressionRatio.toFixed(1)}×
                 </div>
@@ -704,7 +781,7 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
 
             <div className="control-group">
               <div className="control-label">
-                <span>物理方程式タイプ（特異値減衰の劇的な差を比較）</span>
+                <span>{t('物理方程式タイプ（特異値減衰の劇的な差を比較）', 'PDE Regime (Compare Dramatic Singular-Value Decay Differences)')}</span>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
@@ -712,21 +789,21 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
                   style={{ flex: 1, justifyContent: 'center' }}
                   onClick={() => setPodPde('diffusive')}
                 >
-                  拡散支配（熱伝導 PDE）
+                  {t('拡散支配（熱伝導 PDE）', 'Diffusion-Dominated (Heat PDE)')}
                 </button>
                 <button
                   className={`btn-secondary btn-sm ${podPde === 'advection' ? 'active-pill' : ''}`}
                   style={{ flex: 1, justifyContent: 'center' }}
                   onClick={() => setPodPde('advection')}
                 >
-                  移流支配（移動パルス波）
+                  {t('移流支配（移動パルス波）', 'Advection-Dominated (Traveling Pulse)')}
                 </button>
               </div>
             </div>
 
             <div className="control-group">
               <div className="control-label">
-                <span>採用 POD 基底モード数 r</span>
+                <span>{t('採用 POD 基底モード数 r', 'Retained POD Basis Modes r')}</span>
                 <span className="control-value">r = {podModes} / {podResult.nt}</span>
               </div>
               <input
@@ -740,11 +817,21 @@ export const SurrogateSimulator: React.FC<SurrogateSimulatorProps> = ({
             </div>
 
             <div className="callout callout-amber" style={{ margin: 0, fontSize: '0.81rem' }}>
-              <strong>Benner et al. (2015) の本質を体感：</strong>
-              <br />
-              ・<strong>「拡散支配（熱伝導）」</strong>では特異値が急落するため、わずか <strong>r = 2〜3 モード</strong>で時空場をほぼ完璧（誤差 1% 未満）に再構成できます。
-              <br />
-              ・<strong>「移流支配（移動パルス波）」</strong>へ切り替えると、r = 3 では波の軌跡に偽の縞模様（振動誤差）が残り、99.9% エネルギー到達に多数のモードを要する「Kolmogorov n-幅の壁」を直感的に確認できます！
+              {isEn ? (
+                <>
+                  <strong>Core Insight of Benner et al. (2015):</strong>
+                  <br />• In <strong>Diffusion-Dominated (Heat)</strong> problems, singular values plunge rapidly, so just <strong>r = 2–3 modes</strong> reconstruct the space-time field nearly perfectly (&lt; 1% error).
+                  <br />• Switching to <strong>Advection-Dominated (Traveling Pulse)</strong> leaves spurious striping artifacts at r = 3 and requires many modes for 99.9% energy — directly illustrating the Kolmogorov n-width barrier!
+                </>
+              ) : (
+                <>
+                  <strong>Benner et al. (2015) の本質を体感：</strong>
+                  <br />
+                  ・<strong>「拡散支配（熱伝導）」</strong>では特異値が急落するため、わずか <strong>r = 2〜3 モード</strong>で時空場をほぼ完璧（誤差 1% 未満）に再構成できます。
+                  <br />
+                  ・<strong>「移流支配（移動パルス波）」</strong>へ切り替えると、r = 3 では波の軌跡に偽の縞模様（振動誤差）が残り、99.9% エネルギー到達に多数のモードを要する「Kolmogorov n-幅の壁」を直感的に確認できます！
+                </>
+              )}
             </div>
           </div>
         </div>

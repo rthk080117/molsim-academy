@@ -2,12 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Play, Pause, RotateCcw, AlertTriangle, CheckCircle2, Compass } from 'lucide-react';
 import { DifficultyLevel } from '../types';
 import { evaluateSymmetryCluster, cutoffFn } from '../simulators/mlipSymmetryEngine';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface MLIPSymmetrySimulatorProps {
   level: DifficultyLevel;
 }
 
 export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [rotationDeg, setRotationDeg] = useState<number>(35);
   const [autoRotate, setAutoRotate] = useState<boolean>(false);
   const [cutoffR, setCutoffR] = useState<number>(3.6);
@@ -84,10 +86,16 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
         >
           <div>
             <strong style={{ fontSize: '0.92rem' }}>
-              物理対称性（回転不変・E(3)等変）＆ カットオフ半径・長距離盲点体験
+              {t(
+                '物理対称性（回転不変・E(3)等変）＆ カットオフ半径・長距離盲点体験',
+                'Physical Symmetry (Invariance & E(3) Equivariance) & Long-Range Cutoff Blind Spot'
+              )}
             </strong>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-              分子クラスター全体を回転させると、記述子 G²・G⁴ とエネルギーは厳密に不変、等変力ベクトルは回転に完全追従します
+              {t(
+                '分子クラスター全体を回転させると、記述子 G²・G⁴ とエネルギーは厳密に不変、等変力ベクトルは回転に完全追従します',
+                'Rotating the atomic cluster leaves descriptors G²/G⁴ and energy strictly invariant while the equivariant force vector rotates identically'
+              )}
             </div>
           </div>
           <div className="preset-row">
@@ -96,7 +104,7 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
               onClick={() => setAutoRotate((v) => !v)}
             >
               {autoRotate ? <Pause size={14} /> : <Play size={14} />}
-              {autoRotate ? '自動回転を停止' : '分子を自動回転させる'}
+              {autoRotate ? t('自動回転を停止', 'Stop Auto-Rotate') : t('分子を自動回転させる', 'Auto-Rotate Cluster')}
             </button>
             <button
               className="btn-secondary btn-sm"
@@ -107,7 +115,7 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
                 setIonDistance(4.9);
               }}
             >
-              <AlertTriangle size={14} /> 長距離イオン盲点 (r_ion &gt; r_c)
+              <AlertTriangle size={14} /> {t('長距離イオン盲点 (r_ion > r_c)', 'Long-Range Ion Blind Spot (r_ion > r_c)')}
             </button>
             <button
               className="btn-ghost btn-sm"
@@ -118,7 +126,7 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
                 setIonDistance(4.8);
               }}
             >
-              <RotateCcw size={14} /> θ = 0° にリセット
+              <RotateCcw size={14} /> {t('θ = 0° にリセット', 'Reset to θ = 0°')}
             </button>
           </div>
         </div>
@@ -130,15 +138,18 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
             <strong style={{ fontSize: '0.94rem' }}>
               <Compass size={15} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-              局所原子環境（回転角 θ = {rotationDeg.toFixed(0)}° / カットオフ r_c = {cutoffR.toFixed(1)} Å）
+              {t(
+                `局所原子環境（回転角 θ = ${rotationDeg.toFixed(0)}° / カットオフ r_c = ${cutoffR.toFixed(1)} Å）`,
+                `Local Atomic Environment (Rotation θ = ${rotationDeg.toFixed(0)}° / Cutoff r_c = ${cutoffR.toFixed(1)} Å)`
+              )}
             </strong>
             {res.localMlipSeesIon ? (
               <span className="badge badge-beginner">
-                <CheckCircle2 size={13} /> Li⁺ はカットオフ内（局所MLIPが感知）
+                <CheckCircle2 size={13} /> {t('Li⁺ はカットオフ内（局所MLIPが感知）', 'Li⁺ Inside Cutoff (Visible to Local MLIP)')}
               </span>
             ) : (
               <span className="badge badge-amber">
-                <AlertTriangle size={13} /> Li⁺ はカットオフ外（2G局所MLIPの盲点！）
+                <AlertTriangle size={13} /> {t('Li⁺ はカットオフ外（2G局所MLIPの盲点！）', 'Li⁺ Outside Cutoff (2G Local MLIP Blind Spot!)')}
               </span>
             )}
           </div>
@@ -266,34 +277,40 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
             {/* Central atom i */}
             <circle cx={cx} cy={cy} r={13} fill="#8b5cf6" stroke="#fff" strokeWidth={2} />
             <text x={cx} y={cy + 4} fontSize={10.5} fontWeight={800} fill="#fff" textAnchor="middle">
-              原子 i
+              {t('原子 i', 'Atom i')}
             </text>
 
             {/* Legend */}
             <text x={14} y={H - 24} fontSize={9.5} fill="#10b981" fontWeight={700}>
-              → E(3) 等変力ベクトル F_i（分子と一緒に厳密に回転）
+              {t(
+                '→ E(3) 等変力ベクトル F_i（分子と一緒に厳密に回転）',
+                '→ E(3) equivariant force F_i (rotates strictly with cluster)'
+              )}
             </text>
             <text x={14} y={H - 9} fontSize={9.5} fill="#f43f5e" fontWeight={700}>
-              ⇢ 素朴な座標(x,y)入力 NN の予測力（回転すると方向が崩壊！）
+              {t(
+                '⇢ 素朴な座標(x,y)入力 NN の予測力（回転すると方向が崩壊！）',
+                '⇢ Naive Cartesian (x,y) NN force (breaks under rotation!)'
+              )}
             </text>
           </svg>
 
           {/* Invariance & Equivariance Live Proof Table */}
           <div className="metric-grid">
             <div className="metric-box">
-              <div className="metric-box-label">動径対称関数 Gᵢ²（不変）</div>
+              <div className="metric-box-label">{t('動径対称関数 Gᵢ²（不変）', 'Radial Symmetry Gᵢ² (Invariant)')}</div>
               <div className="metric-box-val" style={{ color: 'var(--emerald)' }}>
                 {res.g2Radial.toFixed(4)}
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">角度対称関数 Gᵢ⁴（不変）</div>
+              <div className="metric-box-label">{t('角度対称関数 Gᵢ⁴（不変）', 'Angular Symmetry Gᵢ⁴ (Invariant)')}</div>
               <div className="metric-box-val" style={{ color: 'var(--emerald)' }}>
                 {res.g4Angular.toFixed(4)}
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">座標NNの力角度誤差</div>
+              <div className="metric-box-label">{t('座標NNの力角度誤差', 'Cartesian NN Force Angle Error')}</div>
               <div
                 className="metric-box-val"
                 style={{ color: res.forceAngleErrorDeg > 15 ? 'var(--rose)' : 'var(--emerald)' }}
@@ -313,17 +330,37 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
               lineHeight: 1.55,
             }}
           >
-            <strong>長距離静電チェック（遠方イオン Li⁺, r = {ionDistance.toFixed(1)} Å）：</strong>
-            真のクーロン相互作用エネルギーは <strong>{res.trueCoulombIonEnergy.toFixed(3)} eV</strong> です。
-            {res.localMlipSeesIon ? (
-              <span>
-                {' '}現在はカットオフ内にあるため局所 MLIP も変化を感知していますが、イオンがさらに離れて r &gt; r_c になると f_c(r) = 0 となり見えなくなります。
-              </span>
+            {isEn ? (
+              <>
+                <strong>Long-Range Electrostatics Check (Distant Li⁺, r = {ionDistance.toFixed(1)} Å):</strong>{' '}
+                True Coulomb interaction energy is <strong>{res.trueCoulombIonEnergy.toFixed(3)} eV</strong>.
+                {res.localMlipSeesIon ? (
+                  <span>
+                    {' '}Currently inside the cutoff, so the local MLIP detects changes; once the ion moves beyond r &gt; r_c, f_c(r) = 0 and it becomes invisible.
+                  </span>
+                ) : (
+                  <span>
+                    {' '}Li⁺ is currently outside the cutoff (f_c = 0), so{' '}
+                    <strong>purely local 2G MLIP descriptors G² and G⁴ change by 0.0000 when moving Li⁺—a complete blind spot!</strong>{' '}
+                    This motivates 3G/4G architectures (such as 4G-HDNNP QEq charge equilibration and Ewald long-range electrostatics).
+                  </span>
+                )}
+              </>
             ) : (
-              <span>
-                {' '}現在 Li⁺ はカットオフ外（f_c = 0）のため、<strong>第2世代の純粋な局所 MLIP の記述子 G²・G⁴ は Li⁺ を動かしても 0.0000 しか変化せず完全に盲点</strong>になります！
-                これを解くのが第3/第4世代（4G-HDNNP の QEq 電荷平衡法や Ewald 長距離静電項）です。
-              </span>
+              <>
+                <strong>長距離静電チェック（遠方イオン Li⁺, r = {ionDistance.toFixed(1)} Å）：</strong>
+                真のクーロン相互作用エネルギーは <strong>{res.trueCoulombIonEnergy.toFixed(3)} eV</strong> です。
+                {res.localMlipSeesIon ? (
+                  <span>
+                    {' '}現在はカットオフ内にあるため局所 MLIP も変化を感知していますが、イオンがさらに離れて r &gt; r_c になると f_c(r) = 0 となり見えなくなります。
+                  </span>
+                ) : (
+                  <span>
+                    {' '}現在 Li⁺ はカットオフ外（f_c = 0）のため、<strong>第2世代の純粋な局所 MLIP の記述子 G²・G⁴ は Li⁺ を動かしても 0.0000 しか変化せず完全に盲点</strong>になります！
+                    これを解くのが第3/第4世代（4G-HDNNP の QEq 電荷平衡法や Ewald 長距離静電項）です。
+                  </span>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -332,7 +369,7 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
         <div className="card sim-controls" style={{ padding: '18px 20px' }}>
           <div className="control-group">
             <div className="control-label">
-              <span>系全体の回転角 θ（SO(3) 回転操作）</span>
+              <span>{t('系全体の回転角 θ（SO(3) 回転操作）', 'Global Rotation Angle θ (SO(3) Rotation)')}</span>
               <span className="control-value">{rotationDeg.toFixed(0)}°</span>
             </div>
             <input
@@ -350,7 +387,7 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
 
           <div className="control-group">
             <div className="control-label">
-              <span>カットオフ半径 r_c（局所環境の視野）</span>
+              <span>{t('カットオフ半径 r_c（局所環境の視野）', 'Cutoff Radius r_c (Local Receptive Field)')}</span>
               <span className="control-value">{cutoffR.toFixed(2)} Å</span>
             </div>
             <input
@@ -365,7 +402,7 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
 
           <div className="control-group">
             <div className="control-label">
-              <span>遠方帯電イオン Li⁺ の距離 r_ion</span>
+              <span>{t('遠方帯電イオン Li⁺ の距離 r_ion', 'Distant Charged Ion Li⁺ Distance r_ion')}</span>
               <span className="control-value">{ionDistance.toFixed(2)} Å</span>
             </div>
             <input
@@ -389,13 +426,19 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-              <span>等変/不変 MLIP の局所エネルギー E_i：</span>
-              <strong style={{ color: 'var(--emerald)' }}>{res.localEnergy.toFixed(3)} eV（回転不変）</strong>
+              <span>{t('等変/不変 MLIP の局所エネルギー E_i：', 'Equivariant/Invariant MLIP Energy E_i:')}</span>
+              <strong style={{ color: 'var(--emerald)' }}>
+                {res.localEnergy.toFixed(3)} eV{t('（回転不変）', ' (rotation-invariant)')}
+              </strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>素朴な(x,y)座標 NN の予測エネルギー：</span>
+              <span>{t('素朴な(x,y)座標 NN の予測エネルギー：', 'Naive Cartesian (x,y) NN Energy:')}</span>
               <strong style={{ color: Math.abs(res.naiveEnergy - res.localEnergy) > 0.15 ? 'var(--rose)' : 'var(--emerald)' }}>
-                {res.naiveEnergy.toFixed(3)} eV（誤差 {(res.naiveEnergy - res.localEnergy).toFixed(2)} eV）
+                {res.naiveEnergy.toFixed(3)} eV
+                {t(
+                  `（誤差 ${(res.naiveEnergy - res.localEnergy).toFixed(2)} eV）`,
+                  ` (error ${(res.naiveEnergy - res.localEnergy).toFixed(2)} eV)`
+                )}
               </strong>
             </div>
           </div>
@@ -411,7 +454,10 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
               }}
             >
               <div style={{ fontSize: '0.78rem', fontWeight: 700, marginBottom: 4 }}>
-                滑らかなカットオフ関数 f_c(r) = ½[cos(πr/r_c) + 1]
+                {t(
+                  '滑らかなカットオフ関数 f_c(r) = ½[cos(πr/r_c) + 1]',
+                  'Smooth Cutoff Function f_c(r) = ½[cos(πr/r_c) + 1]'
+                )}
               </div>
               <svg viewBox="0 0 240 76" style={{ width: '100%', height: 'auto' }}>
                 <rect x={0} y={0} width={240} height={76} rx={6} fill="#0f172a" />
@@ -420,7 +466,10 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
                 <text x={8} y={20} fontSize={8.5} fill="#94a3b8">1</text>
                 <text x={8} y={64} fontSize={8.5} fill="#94a3b8">0</text>
                 <text x={125} y={73} fontSize={8.2} fill="#94a3b8" textAnchor="middle">
-                  距離 r (Å) — r = r_c で値・微分とも 0（力の連続性保証）
+                  {t(
+                    '距離 r (Å) — r = r_c で値・微分とも 0（力の連続性保証）',
+                    'Distance r (Å) — value & derivative = 0 at r = r_c (smooth forces)'
+                  )}
                 </text>
               </svg>
             </div>
@@ -439,12 +488,15 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
               }}
             >
               <span className="badge badge-advanced" style={{ width: 'fit-content' }}>
-                発展設定：Behler-Parrinello 対称関数パラメータ
+                {t(
+                  '発展設定：Behler-Parrinello 対称関数パラメータ',
+                  'Advanced: Behler–Parrinello Symmetry Function Parameters'
+                )}
               </span>
               <div className="grid-2" style={{ gap: 10 }}>
                 <div className="control-group">
                   <div className="control-label">
-                    <span>幅パラメータ η</span>
+                    <span>{t('幅パラメータ η', 'Width parameter η')}</span>
                     <span className="control-value">{eta.toFixed(2)}</span>
                   </div>
                   <input
@@ -458,7 +510,7 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
                 </div>
                 <div className="control-group">
                   <div className="control-label">
-                    <span>中心距離 R_s</span>
+                    <span>{t('中心距離 R_s', 'Center shift R_s')}</span>
                     <span className="control-value">{rs.toFixed(1)} Å</span>
                   </div>
                   <input
@@ -473,7 +525,9 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
               </div>
               <div className="control-group">
                 <div className="control-label">
-                  <span>角度分解能指数 ζ（大きいほど角度に鋭敏）</span>
+                  <span>
+                    {t('角度分解能指数 ζ（大きいほど角度に鋭敏）', 'Angular resolution ζ (sharper angular sensitivity)')}
+                  </span>
                   <span className="control-value">{zeta}</span>
                 </div>
                 <input
@@ -490,7 +544,10 @@ export const MLIPSymmetrySimulator: React.FC<MLIPSymmetrySimulatorProps> = ({ le
 
           {level === 'beginner' && (
             <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-              ※上のレベルを「基礎」「発展」に切り替えると、滑らかなカットオフ関数 f_c(r) の波形や Behler-Parrinello 対称関数パラメータ（η, R_s, ζ）が解放されます。
+              {t(
+                '※上のレベルを「基礎」「発展」に切り替えると、滑らかなカットオフ関数 f_c(r) の波形や Behler-Parrinello 対称関数パラメータ（η, R_s, ζ）が解放されます。',
+                'Note: Switch to "Intermediate" or "Advanced" above to unlock the smooth cutoff curve f_c(r) and Behler–Parrinello symmetry function parameters (η, R_s, ζ).'
+              )}
             </div>
           )}
         </div>

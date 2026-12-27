@@ -21,6 +21,7 @@ import {
   scanBondEnergyCurve,
 } from '../simulators/dftEngine';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const DEFAULT_DFT_PARAMS: DFTParams = {
   potential: 'double-well',
@@ -40,14 +41,15 @@ interface DFTSimulatorProps {
 }
 
 const SCF_CYCLE_STEPS = [
-  { id: 0, title: '① 初期/入力密度', sub: 'ρ_in(x)' },
-  { id: 1, title: '② 有効ポテンシャル', sub: 'v_eff = v_ext+v_H+v_XC' },
-  { id: 2, title: '③ KS 方程式を解く', sub: '固有軌道 ψ_i, ε_i' },
-  { id: 3, title: '④ 出力密度を構成', sub: 'ρ_out = Σ f_i |ψ_i|²' },
-  { id: 4, title: '⑤ 混合・収束判定', sub: 'Δρ < 閾値なら完了' },
+  { id: 0, title: '① 初期/入力密度', titleEn: '① Initial / Input Density', sub: 'ρ_in(x)', subEn: 'ρ_in(x)' },
+  { id: 1, title: '② 有効ポテンシャル', titleEn: '② Effective Potential', sub: 'v_eff = v_ext+v_H+v_XC', subEn: 'v_eff = v_ext+v_H+v_XC' },
+  { id: 2, title: '③ KS 方程式を解く', titleEn: '③ Solve KS Equations', sub: '固有軌道 ψ_i, ε_i', subEn: 'Eigenorbitals ψ_i, ε_i' },
+  { id: 3, title: '④ 出力密度を構成', titleEn: '④ Build Output Density', sub: 'ρ_out = Σ f_i |ψ_i|²', subEn: 'ρ_out = Σ f_i |ψ_i|²' },
+  { id: 4, title: '⑤ 混合・収束判定', titleEn: '⑤ Mix & Check Convergence', sub: 'Δρ < 閾値なら完了', subEn: 'Done if Δρ < tol' },
 ];
 
 export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [params, setParams] = useState<DFTParams>(DEFAULT_DFT_PARAMS);
   const [showOrbitals, setShowOrbitals] = useState<boolean>(true);
   const [animatingScf, setAnimatingScf] = useState<boolean>(false);
@@ -203,7 +205,12 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
     const orbitalPaths = state.orbitals.map((orb, idx) => ({
       idx,
       color: idx === 0 ? '#34d399' : idx === 1 ? '#c084fc' : '#fbbf24',
-      label: idx === 0 ? 'ψ₁ (結合性・節なし)' : idx === 1 ? 'ψ₂ (反結合性・節1)' : `ψ${idx + 1}`,
+      label:
+        idx === 0
+          ? t('ψ₁ (結合性・節なし)', 'ψ₁ (bonding, 0 nodes)')
+          : idx === 1
+          ? t('ψ₂ (反結合性・節1)', 'ψ₂ (antibonding, 1 node)')
+          : `ψ${idx + 1}`,
       path: orb
         .map((v, i) => `${i === 0 ? 'M' : 'L'}${mapX(xs[i]).toFixed(1)},${(midPsiY - (v / maxPsi) * psiAmp).toFixed(1)}`)
         .join(' '),
@@ -267,7 +274,7 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
       nuclei,
       midBondRho,
     };
-  }, [state, params.potential, params.bondLength, params.nuclearCharge]);
+  }, [state, params.potential, params.bondLength, params.nuclearCharge, t]);
 
   // Bond Energy Curve E(R) when double-well is active
   const bondCurve = useMemo(() => {
@@ -343,10 +350,19 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
   }, [state.history]);
 
   const scfCommentary = state.oscillating
-    ? `反復 ${state.iter}：混合率 α=${params.mixingAlpha.toFixed(2)} が高すぎて電子雲が左右に跳ね返っています（電荷振動）。α を 0.30 付近へ下げてみてください。`
+    ? t(
+        `反復 ${state.iter}：混合率 α=${params.mixingAlpha.toFixed(2)} が高すぎて電子雲が左右に跳ね返っています（電荷振動）。α を 0.30 付近へ下げてみてください。`,
+        `Iter ${state.iter}: Mixing α=${params.mixingAlpha.toFixed(2)} is too high, causing charge sloshing between wells. Try lowering α toward 0.30.`
+      )
     : state.converged
-    ? `反復 ${state.iter} で自己無撞着（SCF）収束！入力の電子雲 ρ_in と計算結果 ρ_out の差が ${state.densityError.toExponential(1)} まで縮まり、安定した基底状態が得られました。`
-    : `反復 ${state.iter} 進行中：入力 ρ_in と出力 ρ_out のズレ Δρ = ${state.densityError.toExponential(2)} を、混合率 α=${params.mixingAlpha.toFixed(2)} で少しずつ歩み寄らせています。`;
+    ? t(
+        `反復 ${state.iter} で自己無撞着（SCF）収束！入力の電子雲 ρ_in と計算結果 ρ_out の差が ${state.densityError.toExponential(1)} まで縮まり、安定した基底状態が得られました。`,
+        `Self-consistent (SCF) convergence reached at iteration ${state.iter}! The residual between ρ_in and ρ_out shrank to ${state.densityError.toExponential(1)}, yielding a stable ground state.`
+      )
+    : t(
+        `反復 ${state.iter} 進行中：入力 ρ_in と出力 ρ_out のズレ Δρ = ${state.densityError.toExponential(2)} を、混合率 α=${params.mixingAlpha.toFixed(2)} で少しずつ歩み寄らせています。`,
+        `Iteration ${state.iter} in progress: reducing the residual Δρ = ${state.densityError.toExponential(2)} between ρ_in and ρ_out with mixing α=${params.mixingAlpha.toFixed(2)}.`
+      );
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -354,24 +370,29 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
       <div className="card" style={{ padding: '14px 18px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div>
-            <strong style={{ fontSize: '0.92rem' }}>1D Kohn-Sham SCF 実験プリセット</strong>
+            <strong style={{ fontSize: '0.92rem' }}>
+              {t('1D Kohn-Sham SCF 実験プリセット', '1D Kohn–Sham SCF Experiment Presets')}
+            </strong>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-              原子核と電子雲・分子軌道・SCF ループ実況・結合距離エネルギー曲線 E(R) を直感的に連動体験できます
+              {t(
+                '原子核と電子雲・分子軌道・SCF ループ実況・結合距離エネルギー曲線 E(R) を直感的に連動体験できます',
+                'Interactively explore nuclei & electron clouds, molecular orbitals, live SCF iterations, and bond-dissociation energy curves E(R)'
+              )}
             </div>
           </div>
           <div className="preset-row">
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('he')}>
-              1D ヘリウム様原子 (2電子)
+              {t('1D ヘリウム様原子 (2電子)', '1D He-like Atom (2e⁻)')}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => applyPreset('h2')}>
-              1D 二原子分子結合 (4電子)
+              {t('1D 二原子分子結合 (4電子)', '1D Diatomic Bond (4e⁻)')}
             </button>
             <button
               className="btn-secondary btn-sm"
               style={{ borderColor: 'var(--amber)', color: 'var(--amber)' }}
               onClick={() => applyPreset('sloshing')}
             >
-              <AlertTriangle size={14} /> α過大（SCF電荷振動を体験）
+              <AlertTriangle size={14} /> {t('α過大（SCF電荷振動を体験）', 'High α (Experience Charge Sloshing)')}
             </button>
           </div>
         </div>
@@ -395,9 +416,9 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
                   }}
                 >
                   <div style={{ fontSize: '0.72rem', fontWeight: 800, color: isAct ? 'var(--accent)' : 'var(--text-primary)' }}>
-                    {st.title}
+                    {isEn ? st.titleEn : st.title}
                   </div>
-                  <div className="mono text-muted" style={{ fontSize: '0.66rem' }}>{st.sub}</div>
+                  <div className="mono text-muted" style={{ fontSize: '0.66rem' }}>{isEn ? st.subEn : st.sub}</div>
                 </div>
                 {idx < SCF_CYCLE_STEPS.length - 1 && <ArrowRight size={13} className="text-muted" />}
               </React.Fragment>
@@ -417,7 +438,7 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
             color: 'var(--text-primary)',
           }}
         >
-          <strong>SCF 実況：</strong> {scfCommentary}
+          <strong>{t('SCF 実況：', 'Live SCF Status: ')}</strong> {scfCommentary}
         </div>
       </div>
 
@@ -426,7 +447,7 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
             <strong style={{ fontSize: '0.94rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Atom size={16} className="text-accent" /> 原子核 ＆ 電子雲ビジュアル（直感ビュー）
+              <Atom size={16} className="text-accent" /> {t('原子核 ＆ 電子雲ビジュアル（直感ビュー）', 'Nuclei & Electron Cloud (Intuitive View)')}
             </strong>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
               <button
@@ -435,14 +456,14 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
                 style={{ fontSize: '0.73rem', padding: '3px 9px' }}
                 onClick={() => setShowOrbitals((v) => !v)}
               >
-                <Eye size={13} /> 軌道 ψ₁, ψ₂ {showOrbitals ? 'ON' : 'OFF'}
+                <Eye size={13} /> {t('軌道', 'Orbitals')} ψ₁, ψ₂ {showOrbitals ? 'ON' : 'OFF'}
               </button>
               {state.converged ? (
                 <span className="badge badge-beginner">
-                  <CheckCircle2 size={13} /> SCF 収束済 (反復 {state.iter})
+                  <CheckCircle2 size={13} /> {t(`SCF 収束済 (反復 ${state.iter})`, `SCF Converged (Iter ${state.iter})`)}
                 </span>
               ) : (
-                <span className="badge badge-amber">SCF 反復 {state.iter} 回目</span>
+                <span className="badge badge-amber">{t(`SCF 反復 ${state.iter} 回目`, `SCF Iteration ${state.iter}`)}</span>
               )}
             </div>
           </div>
@@ -482,12 +503,15 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
             ))}
             {params.potential === 'harmonic' && (
               <text x={charts.W / 2} y={18} fontSize={9.5} fill="#cbd5e1" textAnchor="middle">
-                量子ドット閉じ込め電子雲（中心ほど高密度）
+                {t('量子ドット閉じ込め電子雲（中心ほど高密度）', 'Quantum-dot confined electron cloud (highest density at center)')}
               </text>
             )}
             {params.potential === 'double-well' && (
               <text x={charts.W / 2} y={62} fontSize={9} fill="#bae6fd" textAnchor="middle">
-                結合中心の電子密度 ρ(0) = {charts.midBondRho.toFixed(2)}（明るいほど強い共有結合の橋渡し）
+                {t(
+                  `結合中心の電子密度 ρ(0) = ${charts.midBondRho.toFixed(2)}（明るいほど強い共有結合の橋渡し）`,
+                  `Bond-midpoint density ρ(0) = ${charts.midBondRho.toFixed(2)} (brighter = stronger covalent bridging)`
+                )}
               </text>
             )}
           </svg>
@@ -495,8 +519,10 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
           {/* 2. Upper Chart: Electron Density & Molecular Orbitals */}
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', marginBottom: 4 }}>
-              <strong>① 電子密度 ρ(x) ＆ 分子軌道 ψ_i(x)</strong>
-              <span className="text-muted">青面＝現在の電子雲 ／ 赤破線＝KS出力 ρ_out</span>
+              <strong>{t('① 電子密度 ρ(x) ＆ 分子軌道 ψ_i(x)', '① Electron Density ρ(x) & Molecular Orbitals ψ_i(x)')}</strong>
+              <span className="text-muted">
+                {t('青面＝現在の電子雲 ／ 赤破線＝KS出力 ρ_out', 'Blue fill = current cloud / Red dashed = KS output ρ_out')}
+              </span>
             </div>
             <svg viewBox={`0 0 ${charts.W} ${charts.H1}`} style={{ width: '100%', height: 'auto' }}>
               <rect x={0} y={0} width={charts.W} height={charts.H1} rx={9} fill="#060b16" />
@@ -519,8 +545,10 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
           {/* 3. Lower Chart: External vs Effective Potential & Energy Levels */}
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', marginBottom: 4 }}>
-              <strong>② ポテンシャル井戸 v_ext(x) vs v_eff(x) ＆ 軌道準位 ε_i</strong>
-              <span className="text-muted">電子間斥力で井戸が浅くなる遮蔽効果</span>
+              <strong>{t('② ポテンシャル井戸 v_ext(x) vs v_eff(x) ＆ 軌道準位 ε_i', '② Potential Wells v_ext(x) vs v_eff(x) & Orbital Levels ε_i')}</strong>
+              <span className="text-muted">
+                {t('電子間斥力で井戸が浅くなる遮蔽効果', 'Screening: e⁻–e⁻ repulsion makes the effective well shallower')}
+              </span>
             </div>
             <svg viewBox={`0 0 ${charts.W} ${charts.H2}`} style={{ width: '100%', height: 'auto' }}>
               <rect x={0} y={0} width={charts.W} height={charts.H2} rx={9} fill="#060b16" />
@@ -547,7 +575,7 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
               <text x={6} y={20} fontSize={8.8} fill="#94a3b8">{charts.maxV.toFixed(1)}</text>
               <text x={6} y={charts.H2 - charts.p2B} fontSize={8.8} fill="#94a3b8">{charts.minV.toFixed(1)}</text>
               <text x={charts.W / 2} y={charts.H2 - 6} fontSize={9.2} fill="#94a3b8" textAnchor="middle">
-                空間座標 x (bohr: −5.0 〜 +5.0)
+                {t('空間座標 x (bohr: −5.0 〜 +5.0)', 'Spatial coordinate x (bohr: −5.0 to +5.0)')}
               </text>
             </svg>
           </div>
@@ -555,8 +583,8 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: '0.73rem' }}>
             <span style={{ color: '#0ea5e9', fontWeight: 700 }}>■ ρ(x)</span>
             <span style={{ color: '#f43f5e', fontWeight: 700 }}>-- ρ_out(x)</span>
-            <span style={{ color: '#34d399', fontWeight: 700 }}>― ψ₁ (結合性)</span>
-            <span style={{ color: '#c084fc', fontWeight: 700 }}>― ψ₂ (反結合性)</span>
+            <span style={{ color: '#34d399', fontWeight: 700 }}>{t('― ψ₁ (結合性)', '― ψ₁ (bonding)')}</span>
+            <span style={{ color: '#c084fc', fontWeight: 700 }}>{t('― ψ₂ (反結合性)', '― ψ₂ (antibonding)')}</span>
             <span style={{ color: '#f59e0b', fontWeight: 700 }}>― v_eff</span>
             <span style={{ color: '#64748b', fontWeight: 700 }}>-- v_ext</span>
           </div>
@@ -564,16 +592,16 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button className="btn-primary btn-sm" onClick={handleAnimateFromStart}>
               {animatingScf ? <Pause size={14} /> : <Play size={14} />}
-              {animatingScf ? '再生を一時停止' : 'SCF 収束をゆっくり再生'}
+              {animatingScf ? t('再生を一時停止', 'Pause Playback') : t('SCF 収束をゆっくり再生', 'Animate SCF Convergence')}
             </button>
             <button className="btn-secondary btn-sm" onClick={handleStep}>
-              <StepForward size={14} /> 1 回進める
+              <StepForward size={14} /> {t('1 回進める', 'Step +1')}
             </button>
             <button className="btn-secondary btn-sm" onClick={handleRun}>
-              即時収束
+              {t('即時収束', 'Converge Now')}
             </button>
             <button className="btn-ghost btn-sm" onClick={handleReset}>
-              <RotateCcw size={14} /> 初期推定に戻す
+              <RotateCcw size={14} /> {t('初期推定に戻す', 'Reset Initial Guess')}
             </button>
           </div>
         </div>
@@ -581,28 +609,28 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
         {/* Right: Controls + Energy Breakdown + Bond Curve */}
         <div className="card sim-controls" style={{ padding: '18px 20px' }}>
           <div className="control-group">
-            <label className="control-label">外部ポテンシャル（系の種類）</label>
+            <label className="control-label">{t('外部ポテンシャル（系の種類）', 'External Potential (System Type)')}</label>
             <select
               className="sim-select"
               value={params.potential}
               onChange={(e) => updateParams({ potential: e.target.value as DFTPotentialType })}
             >
-              <option value="double-well">1D 二原子分子（二重井戸・化学結合）</option>
-              <option value="atom">1D 原子（ソフトクーロン井戸）</option>
-              <option value="harmonic">1D 調和振動子（量子ドット）</option>
+              <option value="double-well">{t('1D 二原子分子（二重井戸・化学結合）', '1D Diatomic Molecule (Double Well / Chemical Bond)')}</option>
+              <option value="atom">{t('1D 原子（ソフトクーロン井戸）', '1D Atom (Soft-Coulomb Well)')}</option>
+              <option value="harmonic">{t('1D 調和振動子（量子ドット）', '1D Harmonic Oscillator (Quantum Dot)')}</option>
             </select>
           </div>
 
           <div className="control-group">
-            <label className="control-label">汎関数・電子間相互作用の近似</label>
+            <label className="control-label">{t('汎関数・電子間相互作用の近似', 'Functional / Electron–Electron Interaction')}</label>
             <select
               className="sim-select"
               value={params.functional}
               onChange={(e) => updateParams({ functional: e.target.value as DFTFunctionalType })}
             >
-              <option value="lda">DFT-LDA（Hartree斥力 + 交換相関エネルギー）</option>
-              <option value="hartree">Hartree のみ（斥力あり・交換相関なし）</option>
-              <option value="non-interacting">独立電子近似（電子間相互作用なし）</option>
+              <option value="lda">{t('DFT-LDA（Hartree斥力 + 交換相関エネルギー）', 'DFT-LDA (Hartree Repulsion + Exchange–Correlation)')}</option>
+              <option value="hartree">{t('Hartree のみ（斥力あり・交換相関なし）', 'Hartree Only (Repulsion, No XC)')}</option>
+              <option value="non-interacting">{t('独立電子近似（電子間相互作用なし）', 'Non-Interacting Electrons (No e⁻–e⁻ Interaction)')}</option>
             </select>
           </div>
 
@@ -610,7 +638,7 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
           {params.potential === 'double-well' && (
             <div className="control-group">
               <div className="control-label">
-                <span>原子核間距離 R（結合を縮める／引き離す）</span>
+                <span>{t('原子核間距離 R（結合を縮める／引き離す）', 'Internuclear Distance R (Compress / Stretch Bond)')}</span>
                 <span className="control-value">{params.bondLength.toFixed(2)} bohr</span>
               </div>
               <input
@@ -629,8 +657,8 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
               <div className="grid-2" style={{ gap: 12 }}>
                 <div className="control-group">
                   <div className="control-label">
-                    <span>電子数 N_e</span>
-                    <span className="control-value">{params.numElectrons} 個</span>
+                    <span>{t('電子数 N_e', 'Electrons N_e')}</span>
+                    <span className="control-value">{isEn ? params.numElectrons : `${params.numElectrons} 個`}</span>
                   </div>
                   <input
                     type="range"
@@ -644,7 +672,7 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
 
                 <div className="control-group">
                   <div className="control-label">
-                    <span>核電荷 Z</span>
+                    <span>{t('核電荷 Z', 'Nuclear Charge Z')}</span>
                     <span className="control-value">{params.nuclearCharge}</span>
                   </div>
                   <input
@@ -660,7 +688,7 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>密度混合率 α（SCF ミキシング）</span>
+                  <span>{t('密度混合率 α（SCF ミキシング）', 'Density Mixing α (SCF Mixing)')}</span>
                   <span
                     className="control-value"
                     style={{ color: params.mixingAlpha > 0.75 ? 'var(--amber)' : undefined }}
@@ -697,40 +725,40 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
               }}
             >
               <span className="badge badge-advanced" style={{ width: 'fit-content' }}>
-                発展設定：実空間グリッド・SCF閾値・汎関数感度
+                {t('発展設定：実空間グリッド・SCF閾値・汎関数感度', 'Advanced: Real-Space Grid, SCF Tolerance & XC Scaling')}
               </span>
 
               <div className="grid-2" style={{ gap: 10 }}>
                 <div className="control-group">
-                  <label className="control-label">グリッド点数 N_grid</label>
+                  <label className="control-label">{t('グリッド点数 N_grid', 'Grid Points N_grid')}</label>
                   <select
                     className="sim-select"
                     value={params.gridN}
                     onChange={(e) => updateParams({ gridN: parseInt(e.target.value, 10) })}
                   >
-                    <option value={32}>32 点（粗い・高速）</option>
-                    <option value={64}>64 点（標準）</option>
-                    <option value={96}>96 点（精密メッシュ）</option>
+                    <option value={32}>{t('32 点（粗い・高速）', '32 pts (Coarse / Fast)')}</option>
+                    <option value={64}>{t('64 点（標準）', '64 pts (Standard)')}</option>
+                    <option value={96}>{t('96 点（精密メッシュ）', '96 pts (Fine Mesh)')}</option>
                   </select>
                 </div>
 
                 <div className="control-group">
-                  <label className="control-label">SCF 収束閾値</label>
+                  <label className="control-label">{t('SCF 収束閾値', 'SCF Tolerance')}</label>
                   <select
                     className="sim-select"
                     value={params.scfTolerance}
                     onChange={(e) => updateParams({ scfTolerance: parseFloat(e.target.value) })}
                   >
-                    <option value={1e-3}>10⁻³（緩い）</option>
-                    <option value={1e-4}>10⁻⁴（標準）</option>
-                    <option value={1e-6}>10⁻⁶（厳密）</option>
+                    <option value={1e-3}>{t('10⁻³（緩い）', '10⁻³ (Loose)')}</option>
+                    <option value={1e-4}>{t('10⁻⁴（標準）', '10⁻⁴ (Standard)')}</option>
+                    <option value={1e-6}>{t('10⁻⁶（厳密）', '10⁻⁶ (Tight)')}</option>
                   </select>
                 </div>
               </div>
 
               <div className="control-group">
                 <div className="control-label">
-                  <span>ソフトクーロン遮蔽長 a</span>
+                  <span>{t('ソフトクーロン遮蔽長 a', 'Soft-Coulomb Softening a')}</span>
                   <span className="control-value">{params.softCoulombA.toFixed(2)} bohr</span>
                 </div>
                 <input
@@ -746,7 +774,7 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
               {params.functional === 'lda' && (
                 <div className="control-group">
                   <div className="control-label">
-                    <span>LDA 交換相関スケーリング c_xc</span>
+                    <span>{t('LDA 交換相関スケーリング c_xc', 'LDA XC Scaling c_xc')}</span>
                     <span className="control-value">{params.xcScale.toFixed(2)}×</span>
                   </div>
                   <input
@@ -764,26 +792,29 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
 
           {level === 'beginner' && (
             <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-              ※上のレベルを「基礎」「発展」に切り替えると、電子数・核電荷・混合率 α・実空間グリッド点数・収束閾値が解放されます。
+              {t(
+                '※上のレベルを「基礎」「発展」に切り替えると、電子数・核電荷・混合率 α・実空間グリッド点数・収束閾値が解放されます。',
+                '* Switch the level above to "Intermediate" or "Advanced" to unlock electron count, nuclear charge, mixing α, real-space grid size, and SCF tolerance.'
+              )}
             </div>
           )}
 
           {/* Energy decomposition */}
           <div className="metric-grid">
             <div className="metric-box">
-              <div className="metric-box-label">全エネルギー E_tot</div>
+              <div className="metric-box-label">{t('全エネルギー E_tot', 'Total Energy E_tot')}</div>
               <div className="metric-box-val" style={{ color: 'var(--accent)' }}>
                 {currentTotalWithNN.toFixed(3)}
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">Hartree 斥力 E_H</div>
+              <div className="metric-box-label">{t('Hartree 斥力 E_H', 'Hartree Repulsion E_H')}</div>
               <div className="metric-box-val" style={{ color: 'var(--amber)' }}>
                 +{state.hartreeEnergy.toFixed(3)}
               </div>
             </div>
             <div className="metric-box">
-              <div className="metric-box-label">交換相関 E_xc</div>
+              <div className="metric-box-label">{t('交換相関 E_xc', 'Exchange–Corr. E_xc')}</div>
               <div className="metric-box-val" style={{ color: 'var(--violet)' }}>
                 {state.xcEnergy.toFixed(3)}
               </div>
@@ -805,9 +836,9 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 4 }}>
-                <strong style={{ fontSize: '0.82rem' }}>結合エネルギー曲線 E(R)（構造最適化の原理）</strong>
+                <strong style={{ fontSize: '0.82rem' }}>{t('結合エネルギー曲線 E(R)（構造最適化の原理）', 'Bond Energy Curve E(R) (Geometry Optimization)')}</strong>
                 <span className="badge badge-beginner" style={{ fontSize: '0.68rem' }}>
-                  最安定 R_eq ≈ {bondSvg.rEq.toFixed(1)} bohr
+                  {t(`最安定 R_eq ≈ ${bondSvg.rEq.toFixed(1)} bohr`, `Equilibrium R_eq ≈ ${bondSvg.rEq.toFixed(1)} bohr`)}
                 </span>
               </div>
               <svg viewBox={`0 0 ${bondSvg.W} ${bondSvg.H}`} style={{ width: '100%', height: 'auto' }}>
@@ -825,7 +856,10 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
                 <circle cx={bondSvg.eqX} cy={bondSvg.eqY} r={4.5} fill="#34d399" />
                 <circle cx={bondSvg.curX} cy={bondSvg.curY} r={6} fill="#f59e0b" stroke="#fff" strokeWidth={1.6} />
                 <text x={bondSvg.W / 2} y={bondSvg.H - 6} fontSize={9.2} fill="#94a3b8" textAnchor="middle">
-                  核間距離 R (0.8 → 4.6 bohr) ／ 緑＝最安定点 R_eq ／ 橙＝現在の R
+                  {t(
+                    '核間距離 R (0.8 → 4.6 bohr) ／ 緑＝最安定点 R_eq ／ 橙＝現在の R',
+                    'Internuclear distance R (0.8 → 4.6 bohr) / Green = R_eq / Orange = current R'
+                  )}
                 </text>
               </svg>
             </div>
@@ -837,10 +871,10 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
       <div className="card" style={{ padding: '14px 18px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
           <strong style={{ fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Sparkles size={15} className="text-accent" /> SCF 収束曲線（密度残差 log₁₀ ∫|ρ_out − ρ_in|dx）
+            <Sparkles size={15} className="text-accent" /> {t('SCF 収束曲線（密度残差 log₁₀ ∫|ρ_out − ρ_in|dx）', 'SCF Convergence Curve (Density Residual log₁₀ ∫|ρ_out − ρ_in|dx)')}
           </strong>
           <span className="text-muted" style={{ fontSize: '0.75rem' }}>
-            緑の点線（10⁻⁴）を下回ると自己無撞着に収束
+            {t('緑の点線（10⁻⁴）を下回ると自己無撞着に収束', 'Converged self-consistently once below the green dashed line (10⁻⁴)')}
           </span>
         </div>
         {scfChart && (
@@ -861,7 +895,7 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
             ))}
             <text x={5} y={scfChart.yThresh + 3} fontSize={9} fill="#10b981">10⁻⁴</text>
             <text x={scfChart.W / 2} y={scfChart.H - 5} fontSize={9.2} fill="var(--text-muted)" textAnchor="middle">
-              SCF 反復回数（Iteration）
+              {t('SCF 反復回数（Iteration）', 'SCF Iteration')}
             </text>
           </svg>
         )}

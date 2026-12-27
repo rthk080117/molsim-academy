@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import { Sparkles, BookOpen, GraduationCap, Image as ImageIcon } from 'lucide-react';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface LevelContextValue {
   level: DifficultyLevel;
@@ -41,33 +42,42 @@ interface LevelSwitcherProps {
 
 const LEVELS: {
   id: DifficultyLevel;
-  label: string;
-  sub: string;
+  labelJa: string;
+  labelEn: string;
+  subJa: string;
+  subEn: string;
   icon: React.ReactNode;
 }[] = [
   {
     id: 'beginner',
-    label: '入門',
-    sub: '直感・イメージ',
+    labelJa: '入門',
+    labelEn: 'Beginner',
+    subJa: '直感・イメージ',
+    subEn: 'Intuition',
     icon: <Sparkles size={15} />,
   },
   {
     id: 'intermediate',
-    label: '基礎',
-    sub: '支配方程式',
+    labelJa: '基礎',
+    labelEn: 'Intermediate',
+    subJa: '支配方程式',
+    subEn: 'Equations',
     icon: <BookOpen size={15} />,
   },
   {
     id: 'advanced',
-    label: '発展',
-    sub: '導出・応用理論',
+    labelJa: '発展',
+    labelEn: 'Advanced',
+    subJa: '導出・応用理論',
+    subEn: 'Derivations',
     icon: <GraduationCap size={15} />,
   },
 ];
 
 export const LevelSwitcher: React.FC<LevelSwitcherProps> = ({ level, onChange }) => {
+  const { t } = useLanguage();
   return (
-    <div className="level-switcher" role="tablist" aria-label="解説レベル切替">
+    <div className="level-switcher" role="tablist" aria-label={t('解説レベル切替', 'Select learning level')}>
       {LEVELS.map((item) => {
         const active = level === item.id;
         return (
@@ -80,8 +90,8 @@ export const LevelSwitcher: React.FC<LevelSwitcherProps> = ({ level, onChange })
           >
             <span className="level-btn-icon">{item.icon}</span>
             <span className="level-btn-text">
-              <strong>{item.label}</strong>
-              <small>{item.sub}</small>
+              <strong>{t(item.labelJa, item.labelEn)}</strong>
+              <small>{t(item.subJa, item.subEn)}</small>
             </span>
           </button>
         );
@@ -96,13 +106,14 @@ export const LevelSwitcher: React.FC<LevelSwitcherProps> = ({ level, onChange })
  */
 export const LevelBar: React.FC = () => {
   const { level, onChange, showDiagrams, onToggleDiagrams } = useContext(LevelContext);
+  const { t } = useLanguage();
   return (
     <div
       className="level-bar-wrap"
       style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <span className="level-bar-label">学習レベル：</span>
+        <span className="level-bar-label">{t('学習レベル：', 'Level:')}</span>
         <LevelSwitcher level={level} onChange={onChange} />
       </div>
       <label
@@ -120,16 +131,16 @@ export const LevelBar: React.FC = () => {
           cursor: 'pointer',
           userSelect: 'none',
         }}
-        title="全ページの解説イメージ図の表示・非表示を一括切り替え"
+        title={t('全ページの解説イメージ図の表示・非表示を一括切り替え', 'Toggle conceptual diagrams across all pages')}
       >
         <input
           type="checkbox"
           checked={showDiagrams}
           onChange={onToggleDiagrams}
-          aria-label="イメージ図を表示"
+          aria-label={t('イメージ図を表示', 'Show Diagrams')}
         />
         <ImageIcon size={14} className={showDiagrams ? 'text-accent' : 'text-muted'} />
-        <span>イメージ図を表示</span>
+        <span>{t('イメージ図を表示', 'Show Diagrams')}</span>
       </label>
     </div>
   );

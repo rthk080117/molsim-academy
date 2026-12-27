@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Upload, Table2, BarChart3 } from 'lucide-react';
 import { DifficultyLevel } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const SAMPLE_SOLVENT_CSV = `Solvent,MW,Dipole_D,HB_Donor,HB_Acceptor,SurfaceArea_A2,BoilingPt_C
 Water,18.0,1.85,2,2,43.2,100.0
@@ -145,8 +146,9 @@ interface CSVMISandboxProps {
 }
 
 export const CSVMISandbox: React.FC<CSVMISandboxProps> = ({ level }) => {
+  const { isEn, t } = useLanguage();
   const [csvText, setCsvText] = useState<string>(SAMPLE_SOLVENT_CSV);
-  const [sourceName, setSourceName] = useState<string>('内蔵サンプル：有機溶媒18種の物性データ');
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [targetCol, setTargetCol] = useState<string>('BoilingPt_C');
   const [lambda, setLambda] = useState<number>(0.3);
   const [cvFolds, setCvFolds] = useState<number>(5);
@@ -244,12 +246,16 @@ export const CSVMISandbox: React.FC<CSVMISandboxProps> = ({ level }) => {
     reader.onload = () => {
       if (typeof reader.result === 'string') {
         setCsvText(reader.result);
-        setSourceName(`アップロード: ${file.name}`);
+        setUploadedFileName(file.name);
         setSelectedRowIdx(0);
       }
     };
     reader.readAsText(file);
   };
+
+  const sourceName = uploadedFileName
+    ? t(`アップロード: ${uploadedFileName}`, `Uploaded: ${uploadedFileName}`)
+    : t('内蔵サンプル：有機溶媒18種の物性データ', 'Built-in sample: 18 organic solvents dataset');
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -258,15 +264,15 @@ export const CSVMISandbox: React.FC<CSVMISandboxProps> = ({ level }) => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div>
             <strong style={{ fontSize: '0.94rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Table2 size={16} className="text-accent" /> ローカル CSV 持ち込み MI サンドボックス（ブラウザ内完結・外部送信なし）
+              <Table2 size={16} className="text-accent" /> {t('ローカル CSV 持ち込み MI サンドボックス（ブラウザ内完結・外部送信なし）', 'Local CSV MI Sandbox (100% In-Browser · Zero Server Upload)')}
             </strong>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-              現在データ: <strong>{sourceName}</strong> ({parsed.rows.length} 行 × {parsed.numericCols.length} 数値列)
+              {t('現在データ', 'Current dataset')}: <strong>{sourceName}</strong> ({parsed.rows.length} {t('行', 'rows')} × {parsed.numericCols.length} {t('数値列', 'numeric cols')})
             </div>
           </div>
           <div className="preset-row">
             <label className="btn-primary btn-sm" style={{ cursor: 'pointer' }}>
-              <Upload size={14} /> 自分の CSV を読み込む
+              <Upload size={14} /> {t('自分の CSV を読み込む', 'Load Your CSV')}
               <input
                 type="file"
                 accept=".csv,text/csv"
@@ -278,18 +284,18 @@ export const CSVMISandbox: React.FC<CSVMISandboxProps> = ({ level }) => {
               className="btn-secondary btn-sm"
               onClick={() => {
                 setCsvText(SAMPLE_SOLVENT_CSV);
-                setSourceName('内蔵サンプル：有機溶媒18種の物性データ');
+                setUploadedFileName(null);
                 setTargetCol('BoilingPt_C');
               }}
             >
-              サンプルCSVに戻す
+              {t('サンプルCSVに戻す', 'Reset to Sample CSV')}
             </button>
           </div>
         </div>
 
         <div className="grid-3" style={{ gap: 12 }}>
           <div className="control-group">
-            <label className="control-label">目的変数 y（予測したい物性）</label>
+            <label className="control-label">{t('目的変数 y（予測したい物性）', 'Target Variable y (Property to Predict)')}</label>
             <select
               className="sim-select"
               value={effectiveTarget}
@@ -306,7 +312,7 @@ export const CSVMISandbox: React.FC<CSVMISandboxProps> = ({ level }) => {
           {level !== 'beginner' && (
             <div className="control-group">
               <div className="control-label">
-                <span>Ridge 正則化 λ</span>
+                <span>{t('Ridge 正則化 λ', 'Ridge Regularization λ')}</span>
                 <span className="control-value">{lambda.toFixed(2)}</span>
               </div>
               <input
@@ -322,23 +328,23 @@ export const CSVMISandbox: React.FC<CSVMISandboxProps> = ({ level }) => {
 
           {level === 'advanced' && (
             <div className="control-group">
-              <label className="control-label">交差検証 k-fold 分割数</label>
+              <label className="control-label">{t('交差検証 k-fold 分割数', 'Cross-Validation k-Folds')}</label>
               <select
                 className="sim-select"
                 value={cvFolds}
                 onChange={(e) => setCvFolds(parseInt(e.target.value, 10))}
               >
                 <option value={3}>3-fold CV</option>
-                <option value={5}>5-fold CV（標準）</option>
+                <option value={5}>{t('5-fold CV（標準）', '5-fold CV (Standard)')}</option>
                 <option value={10}>10-fold CV</option>
-                <option value={0}>LOOCV（1個抜き交差検証）</option>
+                <option value={0}>{t('LOOCV（1個抜き交差検証）', 'LOOCV (Leave-One-Out CV)')}</option>
               </select>
             </div>
           )}
 
           {analysis && (
             <div className="control-group">
-              <label className="control-label">SHAP 寄与分解を見るサンプル</label>
+              <label className="control-label">{t('SHAP 寄与分解を見るサンプル', 'Sample for SHAP Contribution Breakdown')}</label>
               <select
                 className="sim-select"
                 value={Math.min(selectedRowIdx, analysis.rowLabels.length - 1)}
@@ -346,7 +352,7 @@ export const CSVMISandbox: React.FC<CSVMISandboxProps> = ({ level }) => {
               >
                 {analysis.rowLabels.map((lbl, idx) => (
                   <option key={idx} value={idx}>
-                    {lbl} (実測 {analysis.y[idx].toFixed(1)})
+                    {lbl} ({t('実測', 'True')} {analysis.y[idx].toFixed(1)})
                   </option>
                 ))}
               </select>
@@ -361,7 +367,9 @@ export const CSVMISandbox: React.FC<CSVMISandboxProps> = ({ level }) => {
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
               <strong style={{ fontSize: '0.92rem' }}>
-                {cvFolds === 0 ? 'LOOCV' : `${cvFolds}-分割交差検証（CV）`} 実測 vs 予測プロット
+                {isEn
+                  ? `${cvFolds === 0 ? 'LOOCV' : `${cvFolds}-Fold CV`} Parity Plot (Observed vs Predicted)`
+                  : `${cvFolds === 0 ? 'LOOCV' : `${cvFolds}-分割交差検証（CV）`} 実測 vs 予測プロット`}
               </strong>
               <span className="badge badge-beginner">
                 CV R² = {analysis.cvR2.toFixed(3)} · RMSE = {analysis.cvRmse.toFixed(1)}
@@ -405,14 +413,14 @@ export const CSVMISandbox: React.FC<CSVMISandboxProps> = ({ level }) => {
                     />
                   ))}
                   <text x={W / 2} y={H - 7} fontSize={9.5} fill="#94a3b8" textAnchor="middle">
-                    実測値 ({effectiveTarget}) — 対角線に近いほど高精度
+                    {t(`実測値 (${effectiveTarget}) — 対角線に近いほど高精度`, `Observed (${effectiveTarget}) — closer to diagonal = higher accuracy`)}
                   </text>
                 </svg>
               );
             })()}
 
             {/* Correlation Matrix */}
-            <strong style={{ fontSize: '0.84rem', marginTop: 4 }}>相関係数マトリクス（上位6数値列）</strong>
+            <strong style={{ fontSize: '0.84rem', marginTop: 4 }}>{t('相関係数マトリクス（上位6数値列）', 'Pearson Correlation Matrix (Top 6 Numeric Columns)')}</strong>
             <div style={{ overflowX: 'auto' }}>
               <table className="styled-table" style={{ fontSize: '0.73rem' }}>
                 <thead>
@@ -452,25 +460,28 @@ export const CSVMISandbox: React.FC<CSVMISandboxProps> = ({ level }) => {
           {/* Right: SHAP-style Individual Waterfall Breakdown */}
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <strong style={{ fontSize: '0.92rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <BarChart3 size={16} className="text-accent" /> SHAP 風 特徴量寄与度分解：{analysis.rowLabel}
+              <BarChart3 size={16} className="text-accent" /> {t('SHAP 風 特徴量寄与度分解', 'SHAP-Style Feature Attribution')}: {analysis.rowLabel}
             </strong>
             <div className="text-muted" style={{ fontSize: '0.8rem' }}>
-              基準値 φ₀（全体平均 {analysis.yMean.toFixed(1)}）に対し、各特徴量が予測値をどれだけ押し上げたか（＋赤）／押し下げたか（−青）を可視化しています。
+              {t(
+                `基準値 φ₀（全体平均 ${analysis.yMean.toFixed(1)}）に対し、各特徴量が予測値をどれだけ押し上げたか（＋赤）／押し下げたか（−青）を可視化しています。`,
+                `Shows how each feature pushes the prediction above (+ red) or below (− blue) the baseline mean φ₀ (${analysis.yMean.toFixed(1)}).`
+              )}
             </div>
 
             <div className="metric-grid">
               <div className="metric-box">
-                <div className="metric-box-label">全体平均 φ₀</div>
+                <div className="metric-box-label">{t('全体平均 φ₀', 'Baseline Mean φ₀')}</div>
                 <div className="metric-box-val">{analysis.yMean.toFixed(1)}</div>
               </div>
               <div className="metric-box">
-                <div className="metric-box-label">モデル予測 ŷ</div>
+                <div className="metric-box-label">{t('モデル予測 ŷ', 'Predicted ŷ')}</div>
                 <div className="metric-box-val" style={{ color: 'var(--accent)' }}>
                   {analysis.rowPred.toFixed(1)}
                 </div>
               </div>
               <div className="metric-box">
-                <div className="metric-box-label">実測値 y</div>
+                <div className="metric-box-label">{t('実測値 y', 'Observed y')}</div>
                 <div className="metric-box-val" style={{ color: 'var(--emerald)' }}>
                   {analysis.rowTrue.toFixed(1)}
                 </div>
