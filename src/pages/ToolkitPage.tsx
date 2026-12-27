@@ -9,16 +9,26 @@ import {
   Sparkles,
   Search,
   GitBranch,
+  ClipboardCheck,
+  FlaskConical,
+  ChevronDown,
+  ChevronUp,
+  Terminal,
+  CheckCircle2,
 } from 'lucide-react';
 import { PageId } from '../types';
 import { CODE_TEMPLATES, TROUBLESHOOTING_ITEMS, TROUBLESHOOT_DOMAIN_EN } from '../data/toolkitData';
+import { LAB_WORKSHEETS } from '../data/labWorksheetsData';
+import { EXP_VALIDATION_ROWS } from '../data/expValidationData';
 import { GlossaryScope } from '../components/GlossaryContext';
 import { MultiscaleProjectWorkshop } from '../components/MultiscaleProjectWorkshop';
 import { useLanguage } from '../i18n/LanguageContext';
 
+type ToolkitTab = 'wizard' | 'worksheets' | 'validation' | 'project' | 'troubleshoot' | 'templates';
+
 interface ToolkitPageProps {
   onNavigate: (page: PageId) => void;
-  initialTab?: 'wizard' | 'project' | 'troubleshoot' | 'templates';
+  initialTab?: ToolkitTab;
 }
 
 type GoalKey =
@@ -150,13 +160,62 @@ export const ToolkitPage: React.FC<ToolkitPageProps> = ({
   initialTab = 'wizard',
 }) => {
   const { isEn, t } = useLanguage();
-  const [tab, setTab] = useState<'wizard' | 'project' | 'templates' | 'troubleshoot'>(initialTab);
+  const [tab, setTab] = useState<ToolkitTab>(initialTab);
   const [goal, setGoal] = useState<GoalKey>('solubility');
   const [budget, setBudget] = useState<BudgetKey>('free');
   const [selectedTpl, setSelectedTpl] = useState<string>(CODE_TEMPLATES[0].id);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [tsFilter, setTsFilter] = useState<string>('ALL');
   const [tsQuery, setTsQuery] = useState<string>('');
+
+  // A-1: Lab worksheets state (persisted in localStorage)
+  const [wsDone, setWsDone] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = localStorage.getItem('molsim_worksheets_done_v1');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [wsOpenAnswer, setWsOpenAnswer] = useState<Record<string, boolean>>({});
+  const [wsLevelFilter, setWsLevelFilter] = useState<'all' | 'beginner' | 'intermediate' | 'advanced'>('all');
+
+  // B: Experimental validation guide filter
+  const [valDomain, setValDomain] = useState<string>('ALL');
+
+  const toggleWsDone = (id: string) => {
+    setWsDone((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      try {
+        localStorage.setItem('molsim_worksheets_done_v1', JSON.stringify(next));
+      } catch {
+        // ignore quota errors
+      }
+      return next;
+    });
+  };
+
+  const completedWsCount = useMemo(
+    () => LAB_WORKSHEETS.filter((w) => wsDone[w.id]).length,
+    [wsDone]
+  );
+
+  const filteredWorksheets = useMemo(
+    () =>
+      wsLevelFilter === 'all'
+        ? LAB_WORKSHEETS
+        : LAB_WORKSHEETS.filter((w) => w.level === wsLevelFilter),
+    [wsLevelFilter]
+  );
+
+  const valDomains = ['ALL', ...Array.from(new Set(EXP_VALIDATION_ROWS.map((r) => r.domain)))];
+  const filteredValRows = useMemo(
+    () =>
+      valDomain === 'ALL'
+        ? EXP_VALIDATION_ROWS
+        : EXP_VALIDATION_ROWS.filter((r) => r.domain === valDomain),
+    [valDomain]
+  );
 
   const advice = WIZARD_RECIPES[goal];
   const activeTemplate =
@@ -186,7 +245,8 @@ export const ToolkitPage: React.FC<ToolkitPageProps> = ({
         item.symptomEn.toLowerCase().includes(q) ||
         item.causeEn.toLowerCase().includes(q) ||
         item.solutionEn.toLowerCase().includes(q) ||
-        item.domainEn.toLowerCase().includes(q)
+        item.domainEn.toLowerCase().includes(q) ||
+        (item.errorLog ? item.errorLog.toLowerCase().includes(q) : false)
       );
     });
   }, [tsFilter, tsQuery]);
@@ -213,20 +273,232 @@ export const ToolkitPage: React.FC<ToolkitPageProps> = ({
 
       <div className="sub-tabs">
         <button className={`sub-tab ${tab === 'wizard' ? 'active' : ''}`} onClick={() => setTab('wizard')}>
-          <Sparkles size={16} /> {t('逆引き・手法選定ウィザード', 'Method Selector Wizard')}
+          <Sparkles size={15} /> {t('逆引き・手法選定', 'Method Selector')}
         </button>
-        <button className={`sub-tab ${tab === 'project' ? 'active' : ''}`} onClick={() => setTab('project')}>
-          <GitBranch size={16} /> {t('一気通貫プロジェクト演習', 'End-to-End Project Workshop')}
+        <button className={`sub-tab ${tab === 'worksheets' ? 'active' : ''}`} onClick={() => setTab('worksheets')}>
+          <ClipboardCheck size={15} /> {t(`体験ラボ実習課題 (${completedWsCount}/${LAB_WORKSHEETS.length})`, `Lab Worksheets (${completedWsCount}/${LAB_WORKSHEETS.length})`)}
+        </button>
+        <button className={`sub-tab ${tab === 'validation' ? 'active' : ''}`} onClick={() => setTab('validation')}>
+          <FlaskConical size={15} /> {t('計算⇄実験 妥当性ガイド', 'Exp. Validation Guide')}
         </button>
         <button className={`sub-tab ${tab === 'troubleshoot' ? 'active' : ''}`} onClick={() => setTab('troubleshoot')}>
-          <AlertTriangle size={16} /> {t(`計算トラブル逆引き診断 (${TROUBLESHOOTING_ITEMS.length}件)`, `Troubleshooting Guide (${TROUBLESHOOTING_ITEMS.length})`)}
+          <AlertTriangle size={15} /> {t(`エラーログ・トラブル診断 (${TROUBLESHOOTING_ITEMS.length})`, `Error-Log & Troubleshooting (${TROUBLESHOOTING_ITEMS.length})`)}
+        </button>
+        <button className={`sub-tab ${tab === 'project' ? 'active' : ''}`} onClick={() => setTab('project')}>
+          <GitBranch size={15} /> {t('一気通貫演習', 'Project Workshop')}
         </button>
         <button className={`sub-tab ${tab === 'templates' ? 'active' : ''}`} onClick={() => setTab('templates')}>
-          <Code2 size={16} /> {t('参考コード集 (8種)', 'Starter Templates (8)')}
+          <Code2 size={15} /> {t('参考コード (8種)', 'Templates (8)')}
         </button>
       </div>
 
       {tab === 'project' && <MultiscaleProjectWorkshop onNavigate={onNavigate} />}
+
+      {/* A-1: HANDS-ON LAB WORKSHEETS */}
+      {tab === 'worksheets' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <div>
+                <h2 style={{ margin: '0 0 4px 0' }}>
+                  {t('研究室ゼミ・新入生研修向け 体験ラボ連動ミニ演習課題 (全13テーマ)', 'Hands-On Lab Worksheets for Seminars & Onboarding (13 Topics)')}
+                </h2>
+                <p className="text-secondary" style={{ margin: 0, fontSize: '0.86rem' }}>
+                  {t(
+                    '各分野の体験ラボを実際に操作して「なぜ失敗するか・どう直すか」を自分の手で確かめる課題集です。完了チェックはブラウザに保存されます。',
+                    'Structured hands-on tasks guiding you through each interactive lab to trigger failure modes and verify fixes. Completion checkboxes persist locally in your browser.'
+                  )}
+                </p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span className="badge badge-beginner" style={{ fontSize: '0.82rem', padding: '5px 10px' }}>
+                  <CheckCircle2 size={14} style={{ marginRight: 4 }} />
+                  {t(`完了: ${completedWsCount} / ${LAB_WORKSHEETS.length}`, `Completed: ${completedWsCount} / ${LAB_WORKSHEETS.length}`)}
+                </span>
+              </div>
+            </div>
+
+            <div style={{ height: 8, borderRadius: 999, background: 'rgba(148,163,184,0.18)', overflow: 'hidden' }}>
+              <div
+                style={{
+                  width: `${Math.round((completedWsCount / LAB_WORKSHEETS.length) * 100)}%`,
+                  height: '100%',
+                  background: 'linear-gradient(90deg, var(--accent), var(--emerald))',
+                  transition: 'width 0.3s ease',
+                }}
+              />
+            </div>
+
+            <div className="preset-row">
+              {(['all', 'beginner', 'intermediate', 'advanced'] as const).map((lv) => (
+                <button
+                  key={lv}
+                  className={`btn-secondary btn-sm ${wsLevelFilter === lv ? 'active-pill' : ''}`}
+                  onClick={() => setWsLevelFilter(lv)}
+                >
+                  {lv === 'all' && t(`すべて (${LAB_WORKSHEETS.length})`, `All (${LAB_WORKSHEETS.length})`)}
+                  {lv === 'beginner' && t('入門', 'Beginner')}
+                  {lv === 'intermediate' && t('中級', 'Intermediate')}
+                  {lv === 'advanced' && t('発展', 'Advanced')}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {filteredWorksheets.map((ws) => {
+              const done = !!wsDone[ws.id];
+              const ansOpen = !!wsOpenAnswer[ws.id];
+              const levelBadge =
+                ws.level === 'beginner'
+                  ? 'badge-beginner'
+                  : ws.level === 'intermediate'
+                  ? 'badge-intermediate'
+                  : 'badge-advanced';
+              return (
+                <article
+                  key={ws.id}
+                  className="card"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10,
+                    borderLeft: done ? '4px solid var(--emerald)' : '4px solid var(--accent)',
+                    opacity: done ? 0.92 : 1,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: '0.84rem', fontWeight: 700 }}>
+                        <input
+                          type="checkbox"
+                          checked={done}
+                          onChange={() => toggleWsDone(ws.id)}
+                          style={{ width: 16, height: 16, accentColor: '#10b981' }}
+                        />
+                        {done ? t('完了済み', 'Done') : t('未完了', 'To Do')}
+                      </label>
+                      <span className={`badge ${levelBadge}`}>{isEn ? ws.topicEn : ws.topicJa}</span>
+                    </div>
+                    <button className="btn-primary btn-sm" onClick={() => onNavigate(ws.targetPage)}>
+                      {t('対応ラボをひらく', 'Open Lab')} <ArrowRight size={13} />
+                    </button>
+                  </div>
+
+                  <h3 style={{ margin: 0, fontSize: '1.0rem' }}>{isEn ? ws.titleEn : ws.titleJa}</h3>
+                  <p className="text-secondary" style={{ margin: 0, fontSize: '0.86rem' }}>
+                    <strong>{t('ねらい：', 'Objective: ')}</strong>
+                    {isEn ? ws.objectiveEn : ws.objectiveJa}
+                  </p>
+
+                  <ol style={{ margin: '2px 0 4px 20px', padding: 0, display: 'flex', flexDirection: 'column', gap: 5, fontSize: '0.86rem', lineHeight: 1.6 }}>
+                    {(isEn ? ws.stepsEn : ws.stepsJa).map((st, idx) => (
+                      <li key={idx}>{st}</li>
+                    ))}
+                  </ol>
+
+                  <div>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      onClick={() => setWsOpenAnswer((prev) => ({ ...prev, [ws.id]: !prev[ws.id] }))}
+                    >
+                      {ansOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      {ansOpen ? t('模範解答・考察ポイントを閉じる', 'Hide Model Answer & Key Insight') : t('模範解答・考察ポイントを見る', 'Show Model Answer & Key Insight')}
+                    </button>
+                    {ansOpen && (
+                      <div className="callout callout-emerald" style={{ marginTop: 10, marginBottom: 0, fontSize: '0.85rem' }}>
+                        <strong>{t('模範解答・ゼミ考察ポイント：', 'Model Answer & Discussion Key: ')}</strong>
+                        {isEn ? ws.answerEn : ws.answerJa}
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* B: COMPUTATION VS. EXPERIMENT VALIDATION GUIDE */}
+      {tab === 'validation' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <h2 style={{ margin: 0 }}>
+              {t('計算結果 ⇄ 実験測定 照合・妥当性判断ガイド（許容誤差＆危険サイン）', 'Computation ⇄ Experiment Validation Guide (Acceptable Errors & Red Flags)')}
+            </h2>
+            <p className="text-secondary" style={{ margin: 0, fontSize: '0.87rem' }}>
+              {t(
+                '「自分の計算結果は実験とズレすぎなのか、手法の理論限界として妥当な範囲なのか？」を判断するための実務ベンチマーク表です。典型的な系統バイアスと、設定ミスを疑うべき赤信号サインを対照整理しています。',
+                'A practical reference to judge whether a simulation–experiment gap falls within expected method accuracy or signals a setup error, summarizing typical systematic biases and red-flag indicators.'
+              )}
+            </p>
+            <div className="preset-row">
+              {valDomains.map((d) => {
+                const sample = EXP_VALIDATION_ROWS.find((r) => r.domain === d);
+                return (
+                  <button
+                    key={d}
+                    className={`btn-secondary btn-sm ${valDomain === d ? 'active-pill' : ''}`}
+                    onClick={() => setValDomain(d)}
+                  >
+                    {d === 'ALL'
+                      ? t(`すべて (${EXP_VALIDATION_ROWS.length})`, `All (${EXP_VALIDATION_ROWS.length})`)
+                      : isEn
+                      ? (sample?.domainEn ?? d)
+                      : d}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {filteredValRows.map((row) => (
+              <article key={row.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                  <span className="badge badge-intermediate">{isEn ? row.domainEn : row.domain}</span>
+                  <button className="btn-ghost btn-sm" onClick={() => onNavigate(row.targetPage)}>
+                    {t('関連モジュールへ', 'Open Module')} <ArrowRight size={13} />
+                  </button>
+                </div>
+
+                <div className="grid-2" style={{ gap: 10 }}>
+                  <div style={{ background: 'rgba(56,189,248,0.06)', border: '1px solid rgba(56,189,248,0.2)', borderRadius: 10, padding: '10px 12px' }}>
+                    <div className="text-muted" style={{ fontSize: '0.73rem', fontWeight: 700, textTransform: 'uppercase' }}>
+                      {t('実験測定・観測量', 'Experimental Measurement')}
+                    </div>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem', marginTop: 2 }}>
+                      {isEn ? row.experimentEn : row.experimentJa}
+                    </div>
+                  </div>
+                  <div style={{ background: 'rgba(139,92,246,0.06)', border: '1px solid rgba(139,92,246,0.2)', borderRadius: 10, padding: '10px 12px' }}>
+                    <div className="text-muted" style={{ fontSize: '0.73rem', fontWeight: 700, textTransform: 'uppercase' }}>
+                      {t('対応する計算出力量', 'Corresponding Computed Output')}
+                    </div>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem', marginTop: 2 }}>
+                      {isEn ? row.computedEn : row.computedJa}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="callout callout-emerald" style={{ margin: 0, fontSize: '0.84rem' }}>
+                  <strong>{t('典型的な許容誤差の目安：', 'Typical Acceptable Error Range: ')}</strong>
+                  {isEn ? row.acceptableErrorEn : row.acceptableErrorJa}
+                </div>
+                <div className="callout" style={{ margin: 0, fontSize: '0.83rem' }}>
+                  <strong>{t('知っておくべき系統バイアス・換算上の注意：', 'Known Systematic Bias / Comparison Note: ')}</strong>
+                  {isEn ? row.biasNoteEn : row.biasNoteJa}
+                </div>
+                <div className="callout callout-amber" style={{ margin: 0, fontSize: '0.83rem' }}>
+                  <strong>{t('🚩 設定ミスを疑うべき赤信号サイン：', '🚩 Red-Flag Misconfiguration Sign: ')}</strong>
+                  {isEn ? row.redFlagEn : row.redFlagJa}
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
 
       {tab === 'wizard' && (
         <div className="sim-layout">
@@ -418,12 +690,36 @@ export const ToolkitPage: React.FC<ToolkitPageProps> = ({
                 type="text"
                 className="search-input"
                 placeholder={t(
-                  'エラー症状で逆引き検索（例：NaN, SCF, 虚振動, y+, GMRES, メモリ不足, 外挿, リーク）...',
-                  'Search by error symptom (e.g., NaN, SCF, imaginary mode, y+, GMRES, OOM, extrapolation, leakage)...'
+                  '実エラーログや症状で逆引き検索（例：LINCS, ZBRENT, Lost atoms, Singular matrix, CUDA out of memory, NaN, SCF, 虚振動）...',
+                  'Paste solver error log or search symptom (e.g., LINCS, ZBRENT, Lost atoms, Singular matrix, CUDA out of memory, NaN, SCF)...'
                 )}
                 value={tsQuery}
                 onChange={(e) => setTsQuery(e.target.value)}
               />
+            </div>
+            <div className="preset-row" style={{ alignItems: 'center' }}>
+              <span className="text-muted" style={{ fontSize: '0.76rem', fontWeight: 600 }}>
+                <Terminal size={13} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+                {t('定番エラー即検索:', 'Quick error lookup:')}
+              </span>
+              {['LINCS', 'Lost atoms', 'ZBRENT', 'SCF NOT CONVERGED', 'Singular matrix', 'Inverted mesh', 'CUDA out of memory', 'NaN'].map((kw) => (
+                <button
+                  key={kw}
+                  className="btn-ghost btn-sm mono"
+                  style={{ fontSize: '0.74rem', padding: '2px 8px' }}
+                  onClick={() => {
+                    setTsFilter('ALL');
+                    setTsQuery(kw);
+                  }}
+                >
+                  {kw}
+                </button>
+              ))}
+              {tsQuery && (
+                <button className="btn-ghost btn-sm" onClick={() => setTsQuery('')}>
+                  {t('クリア', 'Clear')}
+                </button>
+              )}
             </div>
             <div className="preset-row">
               {tsDomains.map((d) => (
@@ -459,6 +755,24 @@ export const ToolkitPage: React.FC<ToolkitPageProps> = ({
                 <h3 style={{ margin: 0, fontSize: '0.96rem' }}>
                   {t('症状：', 'Symptom: ')}{isEn ? item.symptomEn : item.symptom}
                 </h3>
+                {item.errorLog && (
+                  <div
+                    className="mono"
+                    style={{
+                      background: 'rgba(15, 23, 42, 0.85)',
+                      color: '#fca5a5',
+                      border: '1px solid rgba(244, 63, 94, 0.35)',
+                      borderRadius: 8,
+                      padding: '7px 10px',
+                      fontSize: '0.76rem',
+                      lineHeight: 1.5,
+                      overflowX: 'auto',
+                    }}
+                  >
+                    <Terminal size={12} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+                    {item.errorLog}
+                  </div>
+                )}
                 <div className="callout callout-amber" style={{ margin: 0, fontSize: '0.83rem' }}>
                   <strong>{t('主な原因：', 'Root Cause: ')}</strong> {isEn ? item.causeEn : item.cause}
                 </div>

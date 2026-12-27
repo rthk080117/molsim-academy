@@ -1,0 +1,49 @@
+name: 誤記・科学的内容の修正・バグ報告 / Bug or Scientific Error Report
+description: 数式・解説の誤記、引用の不備、アプリ動作の不具合を報告する / Report a formula/scientific typo, citation issue, or UI/simulator bug
+title: "[Bug/Errata] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        MolSim Academy の品質向上にご協力ありがとうございます！日本語・英語どちらでもご記入いただけます。
+        Thank you for helping improve MolSim Academy! Feel free to write in Japanese or English.
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: 報告の種類 / Report Category
+      options:
+        - 数式・物理・科学解説の誤記 / Formula or scientific inaccuracy
+        - 参考文献・リンク・ライセンス情報 / Reference, DOI, or license note
+        - 体験ラボ・シミュレータの不具合 / Interactive simulator bug
+        - 翻訳・用語（日英）の改善 / Translation or terminology fix (JA/EN)
+        - UI・表示崩れ・スマホ動作 / UI layout or mobile issue
+    validations:
+      required: true
+
+  - type: input
+    id: page
+    attributes:
+      label: 該当ページ・タブ名 / Affected Page or Tab
+      placeholder: "例: DFT > 汎関数比較ラボ / e.g., Practical Toolkit > Error-Log Lookup"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 問題の詳細・修正案 / Description & Suggested Correction
+      description: 現在の記載内容と、正しい内容や根拠論文（もしあれば）を簡潔にご記入ください。
+      placeholder: |
+        現状 / Current:
+        修正案 / Expected:
+        参考 (任意) / Reference (optional):
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: 利用環境（任意） / Browser & Device (Optional)
+      placeholder: "例: Chrome 130 / Windows 11, Safari / iOS 18, Language: JA or EN"

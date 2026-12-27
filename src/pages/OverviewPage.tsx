@@ -195,7 +195,16 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ level, onNavigate })
                 </li>
               </ul>
             )}
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <a
+                href="https://github.com/rthk080117/molsim-academy/issues/new/choose"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary btn-sm"
+                style={{ fontSize: '0.77rem', padding: '5px 11px', textDecoration: 'none' }}
+              >
+                {t('誤記報告・機能リクエスト (GitHub Issues) ↗', 'Report Error / Request Feature (GitHub Issues) ↗')}
+              </a>
               <button
                 type="button"
                 className="btn-secondary btn-sm"

@@ -535,6 +535,33 @@ export const GuidePage: React.FC<GuidePageProps> = ({ onNavigate }) => {
             )}
           </div>
         </div>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 10,
+            paddingTop: 8,
+            borderTop: '1px solid rgba(148,163,184,0.18)',
+          }}
+        >
+          <span className="text-secondary" style={{ fontSize: '0.82rem' }}>
+            {t(
+              '誤記・数式の不具合・追加してほしい教材やラボがあれば、GitHub Issues からお気軽にご報告・ご提案ください。',
+              'Spotted a scientific typo, UI bug, or topic you would like added? Please let us know via GitHub Issues.'
+            )}
+          </span>
+          <a
+            href="https://github.com/rthk080117/molsim-academy/issues/new/choose"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-primary btn-sm"
+            style={{ textDecoration: 'none' }}
+          >
+            {t('誤記報告・機能リクエスト (GitHub Issues) ↗', 'Report Issue / Feature Request (GitHub Issues) ↗')}
+          </a>
+        </div>
       </div>
 
       {/* 5. Quick jump buttons */}

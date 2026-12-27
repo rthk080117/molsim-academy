@@ -38,7 +38,7 @@ export interface GlossaryTerm {
   id: string;
   term: string;
   en: string;
-  category: 'MD / 力場' | 'DFT / 量子化学' | 'COSMO-RS / SAC' | '統計力学 / MC' | 'FEM / CFD / 電磁波' | 'MLIP / サロゲート';
+  category: 'MD / 力場' | 'DFT / 量子化学' | 'COSMO-RS / SAC' | '統計力学 / MC' | 'FEM / CFD / 電磁波' | 'MLIP / サロゲート' | '基礎数理・最適化・発展';
   shortDef: string;
   detailDef: string;
   mechanism?: string;

@@ -76,9 +76,9 @@ const PAGE_KEYWORDS_EN: Partial<Record<PageId, string>> = {
   piml: 'physics-informed ML PIML PINN HNN SINDy inductive bias conservation equation discovery',
   ml: 'machine learning ML SVM random forest GBDT LightGBM neural network regularization L1 L2 PCA',
   mi: 'materials informatics MI Bayesian optimization GPR SHAP CSV scaffold applicability domain',
-  toolkit: 'practical toolkit method finder wizard troubleshooting exercises code templates',
+  toolkit: 'practical toolkit method finder wizard troubleshooting error log LINCS ZBRENT worksheets exercises validation experiment code templates',
   'quiz-hub': 'quiz hub mastery test random questions practice',
-  units: 'unit converter eV kJ/mol kcal/mol Hartree penetration depth wavelength',
+  units: 'unit converter eV kJ/mol kcal/mol Hartree Rydberg Angstrom Bohr fs ps THz cm-1 force viscosity diffusivity Debye conductivity penetration depth wavelength compute cost RAM estimator',
   software: 'software directory OSS academic commercial VASP GROMACS LAMMPS COMSOL ORCA',
   glossary: 'glossary dictionary terms definitions equations',
   references: 'references papers open access arXiv PMC DOI literature',
@@ -91,6 +91,7 @@ const CATEGORY_EN_MAP: Record<string, string> = {
   '統計力学 / MC': 'Stat. Mech. / MC',
   'FEM / CFD / 電磁波': 'FEM / CFD / EM',
   'MLIP / サロゲート': 'MLIP / Surrogate',
+  '基礎数理・最適化・発展': 'Math / Opt / Advanced',
   '機械学習 / MI / サロゲート': 'ML / MI / Surrogate',
 };
 

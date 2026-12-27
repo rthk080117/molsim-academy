@@ -28,6 +28,7 @@ const CATS: CatFilter[] = [
   '統計力学 / MC',
   'FEM / CFD / 電磁波',
   'MLIP / サロゲート',
+  '基礎数理・最適化・発展',
 ];
 
 const TERM_MAP = new Map(GLOSSARY_TERMS.map((item) => [item.id, item]));

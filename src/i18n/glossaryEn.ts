@@ -16,6 +16,7 @@ export const GLOSSARY_CAT_EN: Record<GlossaryTerm['category'], string> = {
   '統計力学 / MC': 'Statistical Mechanics / MC',
   'FEM / CFD / 電磁波': 'FEM / CFD / Electromagnetics',
   'MLIP / サロゲート': 'MLIP / Surrogates & ML',
+  '基礎数理・最適化・発展': 'Math / Opt / Advanced',
 };
 
 export const GLOSSARY_EN: Record<string, GlossaryEnEntry> = {
@@ -633,5 +634,399 @@ export const GLOSSARY_EN: Record<string, GlossaryEnEntry> = {
       'Decomposing why a novel electrolyte is predicted to have high ionic conductivity, and auditing models for data leakage or spurious correlations. Generate automatic SHAP waterfalls in ML Lab ④.',
     formulaNote:
       'φ₀ is the baseline expected prediction and φ_j(x) is feature j\'s contribution; all contributions sum exactly to f(x) (local accuracy).',
+  },
+
+  // ==================== ADVANCED / MATH / OPTIMIZATION / PIML (28) ====================
+  'basis-set': {
+    shortDef:
+      'Mathematical basis used to expand Kohn–Sham orbitals: atom-centered Gaussians (GTO: def2-TZVP, etc.) for molecules, or plane-wave cutoffs E_cut and k-point grids for periodic solids.',
+    detailDef:
+      'DFT accuracy rests on two axes: the exchange–correlation functional and the basis set. Molecular codes (ORCA, Gaussian) expand orbitals in localized Gaussian-Type Orbitals (GTOs: 6-31G(d), def2-TZVP, cc-pVTZ), adding polarization functions (d, p) for bond bending and diffuse functions (+, aug-, ma-) for anions, H-bonds, and excited states. Periodic solid-state codes (VASP, Quantum ESPRESSO) apply Bloch\'s theorem with plane waves e^{i(k+G)·r}, systematically converging accuracy via the kinetic-energy cutoff E_cut (eV / Ry) and Brillouin-zone k-point mesh (Monkhorst–Pack).',
+    mechanism:
+      'Because plane waves require prohibitive E_cut to resolve sharp core-electron oscillations, core electrons are replaced by smooth pseudopotentials (PAW, ultrasoft, norm-conserving). In molecular GTOs, finite basis incompleteness causes Basis Set Superposition Error (BSSE), inflating dimer binding energies unless large bases (TZVP+) or Counterpoise corrections are used.',
+    practicalTips:
+      '(1) For periodic solids, always run E_cut (e.g., 400→500→600 eV) and k-point convergence tests until total energy changes by < 1 meV/atom (metals need denser k-meshes; isolated molecules in large boxes use Γ-only). (2) Always include diffuse functions (def2-TZVPD / ma-def2-TZVP) when modeling anions, weak H-bonds, or polarizabilities.',
+    examples:
+      'Molecules & catalysts: def2-SVP (geometry) → def2-TZVPP (single-point). Periodic solids: PAW + E_cut = 520 eV (for stress/cell relaxation) + k-spacing ≤ 0.03 Å⁻¹.',
+    formulaNote:
+      'Plane-wave kinetic-energy cutoff condition. Raising E_cut monotonically improves spatial resolution with zero BSSE.',
+  },
+  'dft-dispersion': {
+    shortDef:
+      'Two essential practical corrections for semilocal DFT (GGA): long-range London dispersion (DFT-D3 / vdW-DF) and localized d/f electron self-interaction (DFT+U).',
+    detailDef:
+      'Standard functionals like PBE and B3LYP exhibit two famous systematic biases. First, they lack nonlocal long-range van der Waals dispersion (−C₆/R⁶), severely distorting organic crystal lattices, layered materials (graphite, MoS₂), and physisorption energies; Grimme\'s empirical DFT-D3(BJ)/D4 or nonlocal vdW-DF functionals fix this efficiently. Second, localized 3d/4f electrons in transition-metal oxides (NiO, CoO, LiCoO₂) suffer from self-interaction error (SIE), falsely predicting metals instead of Mott/charge-transfer insulators; DFT+U (Dudarev) adds an on-site Coulomb penalty U_eff = U − J.',
+    mechanism:
+      'DFT-D3(BJ) adds an analytic coordination-dependent C₆/C₈ damped dispersion term to total energy and forces at negligible cost. DFT+U penalizes fractional orbital occupations via ½(U−J) Tr[n(1−n)], favoring integer occupations (0 or 1) and greatly improving band gaps, magnetic moments, and redox potentials.',
+    practicalTips:
+      '(1) Never use bare PBE for organics, molecular crystals, physisorption, or liquids—default to PBE-D3(BJ) or r²SCAN-D3(BJ). (2) Changing U_eff shifts total-energy baselines; keep U_eff strictly consistent (or apply Materials Project compatibility corrections) when comparing formation energies or E_hull.',
+    examples:
+      'CO₂ adsorption in MOFs/graphene (PBE-D3(BJ)); Li-ion cathode voltages and band gaps in LiNiO₂ / LiFePO₄ (GGA+U).',
+    formulaNote:
+      'Left: DFT-D3(BJ) empirical dispersion correction; Right: rotationally invariant Dudarev DFT+U energy term.',
+  },
+  'aimd-cpmd': {
+    shortDef:
+      'Runs MD by evaluating interatomic forces directly from electronic structure (DFT) at each step instead of empirical force fields, capturing finite-T bond breaking and polarization.',
+    detailDef:
+      'Ab Initio Molecular Dynamics (AIMD) directly simulates phenomena inaccessible to classical force fields: covalent bond cleavage/formation, Grotthuss proton hopping, dynamic electronic polarization, and molten salts/liquid metals. The two primary formulations are Born–Oppenheimer MD (BOMD, converging SCF at every nuclear step) and Car–Parrinello MD (CPMD, 1985, introducing a fictitious electron mass μ to propagate orbitals and nuclei simultaneously).',
+    mechanism:
+      'BOMD solves the Kohn–Sham equations every Δt ≈ 0.5–1.0 fs and computes forces via the Hellmann–Feynman theorem F_I = −∂E/∂R_I. CPMD avoids repeated SCF diagonalizations by keeping orbitals adiabatically near the ground state via an extended Lagrangian, though it requires smaller Δt (≈ 0.1–0.2 fs), careful μ tuning, and an electronic thermostat for metals.',
+    practicalTips:
+      'Because DFT scales as O(N³), practical AIMD is typically limited to a few hundred atoms and tens to hundreds of picoseconds. When nanosecond statistics or large systems are needed, the modern gold standard is training an MLIP (MACE, NequIP, DeePMD) on short AIMD trajectories.',
+    examples:
+      'Proton transfer in liquid water, initial SEI electrolyte decomposition in Li-ion batteries, molten silicates and liquid metals (VASP, CP2K, Quantum ESPRESSO, GPAW).',
+    formulaNote:
+      'Car–Parrinello (1985) coupled equations of motion for nuclei (left) and fictitious orbital dynamics with orthogonality multipliers Λ_ij (right).',
+  },
+  'thermostat-barostat': {
+    shortDef:
+      'Control algorithms maintaining constant temperature (NVT) or pressure/stress (NPT) in MD while reproducing exact statistical-mechanical canonical fluctuations.',
+    detailDef:
+      'Integrating bare Newton\'s equations samples the constant-energy NVE ensemble, whereas experiments run at constant T (NVT) or constant T, P (NPT). While the classic Berendsen thermostat/barostat rapidly relaxes average T and P, it artificially suppresses physical energy and volume fluctuations and fails to sample the true canonical ensemble. For production runs, always switch to rigorous methods: Nosé–Hoover (1984) or stochastic velocity rescaling (Bussi / V-rescale, 2007) thermostats, paired with Parrinello–Rahman (1981) or C-rescale barostats.',
+    mechanism:
+      'Nosé–Hoover extends phase space with a friction variable ξ coupled to kinetic-energy deviations (use Nosé–Hoover Chains to maintain ergodicity in stiff/harmonic systems). Parrinello–Rahman promotes the simulation cell matrix h(t) itself to a dynamical variable, naturally handling anisotropic stresses and crystal polymorphic transitions.',
+    practicalTips:
+      '(1) Use robust Berendsen or V-rescale/C-rescale during initial equilibration when boxes shrink/expand rapidly; (2) switch to V-rescale / Nosé–Hoover + Parrinello–Rahman / C-rescale for production; (3) avoid strong stochastic damping (large Langevin γ) when measuring transport coefficients (diffusion, viscosity)—use weak coupling or NVE.',
+    examples:
+      'GROMACS (tcoupl = V-rescale, pcoupl = Parrinello-Rahman / C-rescale), LAMMPS (fix npt with Nosé–Hoover / MTTK).',
+    formulaNote:
+      'Nosé–Hoover equations of motion; Q is the thermostat fictitious mass (set via coupling time τ_T) and N_f is degrees of freedom.',
+  },
+  'manybody-potential': {
+    shortDef:
+      'Classical interatomic potentials beyond simple pairwise sums (LJ), capturing metallic bonding, covalent bond directionality, and reactive bond breaking/forming.',
+    detailDef:
+      'Pair potentials like Lennard-Jones or Morse cannot reproduce metallic elastic constants (Cauchy discrepancy C₁₂ ≠ C₄₄), surface contraction, directional tetrahedral bonding in Si/C, or chemical reactions. Specialized classical families address these: Embedded Atom Method (EAM) for metals (density-dependent embedding energy), Tersoff / Stillinger–Weber / AIREBO for directional covalent solids, and ReaxFF for reactive chemistry via continuous bond orders plus dynamic Charge Equilibration (QEq).',
+    mechanism:
+      'EAM sums pairwise repulsion with a nonlinear embedding function F(ρ̄_i) of local background electron density from neighbors, capturing coordination-dependent bond strengthening at surfaces. ReaxFF maps interatomic distances smoothly to continuous bond orders BO_ij, scaling bond, angle, and torsion terms seamlessly as bonds break or form.',
+    practicalTips:
+      '(1) EAM/MEAM (metals) and Tersoff/AIREBO (Si, graphene) easily scale to millions of atoms. (2) ReaxFF requires small timesteps (0.1–0.25 fs) and has strict parameter transferability limits—for novel reactive chemistries without a validated ReaxFF set, DFT-trained MLIPs are increasingly preferred.',
+    examples:
+      'LAMMPS pair_style eam/alloy (Al-Cu-Mg alloys), tersoff (Si/C), reaxff (combustion, pyrolysis, battery interfaces). Compare LJ, Morse, EAM, and Tersoff live in the MD Potential Lab.',
+    formulaNote:
+      'EAM potential: nonlinear embedding energy F_i introduces many-body coordination dependence beyond pair sums.',
+  },
+  'ms-cg': {
+    shortDef:
+      'Bottom-up coarse-graining methods (Force Matching / Iterative Boltzmann Inversion) systematically deriving coarse-grained effective potentials directly from all-atom MD trajectories.',
+    detailDef:
+      'Unlike top-down force fields (e.g., Martini) calibrated to experimental partitioning free energies, bottom-up coarse-graining derives U_CG(R) directly from a reference all-atom (AA) trajectory to reproduce its statistical-mechanical distributions. Flagship methods include Multiscale Coarse-Graining / Force Matching (MS-CG, Izvekov & Voth 2005), Relative Entropy Minimization (Shell 2008), and Iterative Boltzmann Inversion (IBI) matching radial distribution functions g(r).',
+    mechanism:
+      'The exact coarse-grained potential is the many-body Potential of Mean Force (PMF) W(R) = −k_B T ln p_R(R) integrating out atomistic degrees of freedom. MS-CG minimizes the variational residual χ² between instantaneous AA net forces on CG sites f_I(r) and model CG forces F_I(M(r)), yielding the optimal projection of the true many-body PMF (extending naturally to neural CGNet / ML-CG potentials).',
+    practicalTips:
+      'Beware Noid\'s (2013) representability and transferability dilemma: a bottom-up CG potential that matches structural g(r) perfectly at one (T, P, composition) often mispredicts thermodynamic pressure/entropy and degrades when transferred to different state points. Apply pressure corrections or combine with top-down Martini depending on your target observable.',
+    examples:
+      'Precision polymer melt structure (VOTCA, OpenMSCG), biomolecular complexes, and neural coarse-grained force fields (CGNet).',
+    formulaNote:
+      'MS-CG variational force-matching functional whose exact minimizer equals the negative gradient of the many-body PMF.',
+  },
+  backmapping: {
+    shortDef:
+      'Reconstructs all-atom (AA) coordinates inside an equilibrated coarse-grained (CG) structure to combine microsecond CG sampling with atomistic chemical resolution.',
+    detailDef:
+      'Coarse-grained MD (e.g., Martini) effortlessly equilibrates slow microsecond-scale self-assembly—lipid bilayers, micelles, polymer phase separation—yet cannot resolve explicit H-bond networks, precise coordination geometry, or DFT electronic structure. Backmapping (reverse coarse-graining) re-inserts atomistic fragments into equilibrated CG beads so you enjoy both large-scale CG sampling and atomistic accuracy.',
+    mechanism:
+      'Standard protocols follow three steps: (1) geometric projection placing atomistic templates onto CG bead positions (e.g., backward.py / initram.sh / CG2AT), (2) soft-core energy minimization to relieve severe steric overlaps, and (3) gradual position-restrained AA NVT/NPT relaxation to equilibrate local sidechains and hydrogen bonds.',
+    practicalTips:
+      'Freshly backmapped snapshots almost always contain steric clashes or occasional ring piercings (a chain threading an aromatic ring). Never launch production 2 fs AA-MD immediately—step through soft-core EM → standard EM → 0.5–1 fs restrained NVT and visually check for ring piercings.',
+    examples:
+      'Backmapping 10 μs Martini 3 lipid nanoparticles (LNPs) or surfactant micelles to CHARMM36m / OPLS-AA to inspect hydration shells and drug-release interfaces.',
+    formulaNote:
+      'Because coarse-graining is many-to-one, backmapping is an underdetermined one-to-many reconstruction completed via short atomistic thermal relaxation.',
+  },
+  'kmc-gillespie': {
+    shortDef:
+      'Stochastically samples the next discrete rare event and physical waiting time Δt from elementary rate constants, bridging atomic kinetics to seconds–hours.',
+    detailDef:
+      'Because MD resolves femtosecond vibrations, high-barrier surface diffusion, catalytic turnover, crystal growth, and defect hopping (milliseconds to hours) remain unreachable. Kinetic Monte Carlo (kMC; rejection-free BKL / n-fold way, Bortz–Kalos–Lebowitz 1975) and the Gillespie Stochastic Simulation Algorithm (1977) for coupled chemical reactions leap directly from one reactive event to the next in exact physical time.',
+    mechanism:
+      'Sum all escape rates k_j (computed via DFT + CI-NEB + Eyring TST) from the current state: R_tot = ∑ k_j. Draw u₁ ∈ (0, 1] to pick event m with probability k_m / R_tot (zero rejections), and draw u₂ ∈ (0, 1] to advance the physical clock by the exact Poisson waiting time Δt = −(ln u₂)/R_tot.',
+    practicalTips:
+      '(1) kMC is only as complete as its pre-built event catalog and barrier accuracy—omitting a concerted pathway yields the wrong mechanism (adaptive kMC discovers pathways on the fly). (2) Stiff networks mixing ultrafast reversible hops with slow rate-limiting steps trap standard kMC; apply timescale separation or quasi-equilibrium approximations.',
+    examples:
+      'Heterogeneous catalysis TOF and surface coverage (Zacros, kmos), thin-film epitaxial growth, battery dendrite nucleation, and intracellular biochemical networks (Gillespie SSA).',
+    formulaNote:
+      'When R_tot is small (high barriers), Δt grows automatically, allowing kMC to simulate seconds or hours of rare-event dynamics.',
+  },
+  'wang-landau': {
+    shortDef:
+      'Enhanced-sampling MC algorithm performing a flat-histogram random walk in energy space to directly estimate the temperature-independent density of states g(E).',
+    detailDef:
+      'Standard Metropolis MC samples only a single temperature T and gets trapped in deep energy basins at first-order phase transitions or glassy landscapes. Wang & Landau (2001) introduced a non-Markovian flat-histogram random walk with acceptance proportional to 1/g(E), directly recovering the density of states g(E) so that free energy, entropy, heat capacity, and phase transitions at ANY temperature follow analytically from one run.',
+    mechanism:
+      'Starting from g(E) = 1, accept move E₁ → E₂ with min[1, g(E₁)/g(E₂)]. Update ln g(E) ← ln g(E) + ln f after each visit; once the visit histogram H(E) is sufficiently flat (e.g., min ≥ 80% of mean), reset H(E) and shrink modification factor f ← √f until ln f < 10⁻⁸.',
+    practicalTips:
+      '(1) Because updating g(E) slightly breaks detailed balance during convergence, drive ln f very small or finish with a fixed-weight multicanonical production check. (2) For large energy ranges, split energy into overlapping windows and run Replica-Exchange Wang–Landau (REWL) in parallel.',
+    examples:
+      '2D/3D Ising and Potts first/second-order phase transitions, polymer coil-globule collapse, and alloy order-disorder phase diagrams.',
+    formulaNote:
+      'Once g(E) is obtained, the partition function Z(T) immediately delivers all thermodynamic observables across all temperatures.',
+  },
+  'block-averaging': {
+    shortDef:
+      'Accounts for time autocorrelation in MD/MC trajectories to estimate unbiased, non-underestimated statistical error bars via the statistical inefficiency g.',
+    detailDef:
+      'Consecutive frames of energy, pressure, or density in MD/MC are strongly autocorrelated. Treating N frames as independent observations via naive s/√N underestimates true error bars by 3×–30×, causing false claims of statistical significance. Flyvbjerg & Petersen\'s (1989) block averaging partitions the trajectory into blocks of length B to eliminate correlation bias and reveal the true standard error.',
+    mechanism:
+      'A time series with autocorrelation time τ_corr contains only N_eff = N / g effectively independent samples, where g = 1 + 2τ_corr/Δt is the statistical inefficiency. Plotting block-mean standard error SE(B) as B doubles (1, 2, 4, 8, ...) reaches a flat plateau for B ≫ τ_corr equal to the true standard error.',
+    practicalTips:
+      '(1) Always discard the non-equilibrium burn-in segment first (e.g., pymbar detectEquilibration). (2) If SE(B) keeps rising without plateauing, your run is shorter than the slowest relaxation mode (insufficient sampling!). (3) Combine block averaging with 3–5 independent replicate trajectories for robust confidence intervals.',
+    examples:
+      'GROMACS gmx analyze -ee, pymbar.timeseries.statisticalInefficiency, and error reporting for densities, diffusivities, and free energies. Explore block-averaging plateaus in the Math & Stats Lab.',
+    formulaNote:
+      'C(k) is the normalized autocorrelation function, g ≥ 1 is statistical inefficiency, and N_eff = N/g is effective independent sample count.',
+  },
+  'eyring-tst': {
+    shortDef:
+      'Links the microscopic activation free energy ΔG‡ at a 1st-order saddle point to the macroscopic absolute reaction rate constant k(T).',
+    detailDef:
+      'Formulated by Eyring (1935), Transition State Theory (TST) bridges atomistic DFT/CI-NEB barrier calculations and laboratory kinetics. Assuming quasi-equilibrium between reactants and the activated complex (a 1st-order saddle point with strictly one imaginary vibrational mode along the reaction coordinate), k(T) follows exponentially from ΔG‡ = ΔH‡ − TΔS‡.',
+    mechanism:
+      'At 298 K, k_B T / h ≈ 6.2 × 10¹² s⁻¹, and shifting ΔG‡ by just 1.36 kcal/mol (≈ 5.7 kJ/mol ≈ 0.059 eV) alters the rate constant k by a full factor of 10—explaining why "chemical accuracy" (1 kcal/mol) is so crucial in catalysis and kinetics.',
+    practicalTips:
+      '(1) Never stop at 0 K electronic ΔE‡—add zero-point energy (ZPE) and finite-T enthalpy/entropy corrections (ΔS‡ is huge for adsorption and bimolecular association). (2) Standard κ = 1 assumes zero recrossing; condensed-phase friction lowers κ < 1, whereas low-T proton tunneling raises κ > 1 (Wigner/Eckart corrections).',
+    examples:
+      'Catalytic turnover rates and selectivity from DFT + CI-NEB + vibrational frequencies, kMC rate tables, and Eyring-plot validation against experiment.',
+    formulaNote:
+      'k_B is Boltzmann\'s constant, h is Planck\'s constant, κ is the transmission coefficient, and ΔG‡ is activation free energy.',
+  },
+  'umbrella-sampling': {
+    shortDef:
+      'Places harmonic restraint windows along a reaction coordinate to force sampling across high barriers, then reweights all windows via WHAM/MBAR to recover the true PMF.',
+    detailDef:
+      'Unbiased MD/MC rarely visits barriers with ΔF‡ ≫ k_B T because Boltzmann probabilities exp(−βΔF) vanish. Torrie & Valleau (1977) introduced Umbrella Sampling: apply harmonic bias potentials w_k(s) = ½κ_k(s − s_k)² across sequential windows covering the reaction coordinate s, run windows in parallel, and stitch biased histograms via WHAM or binless MBAR to recover the unbiased Potential of Mean Force F(s).',
+    mechanism:
+      'Windows run embarrassingly in parallel on HPC clusters or multi-GPU nodes. Sufficient overlap between neighboring window distributions P_k(s) and P_{k+1}(s) allows WHAM/MBAR to solve self-consistently for each window\'s unknown free-energy offset C_k.',
+    practicalTips:
+      '(1) Always plot all window histograms together and verify clear pairwise overlap—gaps create artificial jumps in the PMF (insert extra windows to fill gaps). (2) Slow orthogonal degrees of freedom (hidden CVs like solvent reorganization or ring flips) cause forward/backward hysteresis; enable Hamiltonian replica exchange between windows if hysteresis appears.',
+    examples:
+      'Drug/water permeation PMFs across lipid bilayers, ligand-protein binding free energies, and interfacial ion desolvation barriers (PLUMED + GROMACS / LAMMPS).',
+    formulaNote:
+      'Each biased window distribution P_k^b(s) is de-biased by subtracting w_k(s), and WHAM/MBAR solves for relative offsets C_k.',
+  },
+  metadynamics: {
+    shortDef:
+      'Deposits history-dependent Gaussian repulsive hills in Collective Variable (CV) space to autonomously escape free-energy basins and reconstruct multidimensional FES.',
+    detailDef:
+      'Introduced by Laio & Parrinello (2002), Metadynamics (MetaD) explores unknown free-energy landscapes by periodically adding repulsive Gaussian bias hills along a few Collective Variables s(R) (bond lengths, coordination numbers, dihedrals), filling basins like sand so the system escapes over saddle points. Modern practice uses Well-Tempered Metadynamics (WT-MetaD, Barducci et al. 2008; Bussi & Laio 2020), which exponentially decays hill heights to prevent overfilling and guarantee asymptotic convergence.',
+    mechanism:
+      'WT-MetaD sets a bias factor γ = (T + ΔT)/T and scales new hill heights by w(t) = w₀ exp(−V/(k_B ΔT)). At convergence, the accumulated bias directly yields the true free-energy surface F(s) = −[γ/(γ−1)] V*(s), smoothly elevating CV exploration to effective temperature γT.',
+    practicalTips:
+      '(1) Choosing 1–3 CVs that capture all slow modes is critical—omitting a slow orthogonal coordinate causes hysteresis and falsely converged FES profiles. (2) Verify convergence by checking BOTH frequent back-and-forth diffusive recrossings in CV(t) AND flat plateaus in ΔF(t) over time.',
+    examples:
+      'Peptide conformational FES (φ, ψ), crystal nucleation and polymorphism, and finite-T catalytic reaction barriers (PLUMED + GROMACS / CP2K / LAMMPS).',
+    formulaNote:
+      'WT-MetaD hill-decay law and FES estimator: γ → ∞ recovers standard MetaD; γ → 1 recovers unbiased MD.',
+  },
+  'lagaris-hard-bc': {
+    shortDef:
+      'Enforces initial/boundary conditions to exact zero error via a distance-function trial solution rather than approximate soft penalty losses.',
+    detailDef:
+      'Nearly 20 years before modern PINNs, Lagaris, Likas & Fotiadis (1998) solved ODEs/PDEs with neural networks by writing a trial solution Ψ_t(x) = A(x) + D(x)N(x; θ), where A(x) satisfies boundary conditions exactly and distance function D(x) vanishes identically on ∂Ω. Unlike soft penalty PINNs where PDE and BC losses fight during training, hard constraints convert the problem into unconstrained optimization with machine-precision boundary satisfaction.',
+    mechanism:
+      'On [0, 1] with u(0) = u₀, u(1) = u₁, setting Ψ_t(x) = (1−x)u₀ + xu₁ + x(1−x)N(x; θ) guarantees exact BCs for any weights θ. On the unit square [0,1]², multiplying N by x(1−x)y(1−y) locks all four Dirichlet edges automatically.',
+    practicalTips:
+      'Whenever geometry is simple (boxes, cylinders, spheres), hard BCs dramatically eliminate gradient imbalance and accelerate convergence. For complex CAD domains or mixed Neumann/Robin BCs, combine approximate signed-distance fields (SDF / R-functions) or adaptive soft-constraint weighting.',
+    examples:
+      'Lagaris et al. (1998) 2D Poisson benchmark, DeepXDE output_transform, and Physics-Constrained NNs (PCNN). Compare soft vs. hard BCs directly in the PIML Lab.',
+    formulaNote:
+      'A(x) satisfies BCs and D(x) = 0 on ∂Ω, guaranteeing exact boundary compliance for every parameter vector θ.',
+  },
+  'gradient-pathology': {
+    shortDef:
+      'Optimization failure in PINNs where high-order PDE residual gradients overwhelm boundary-condition gradients by orders of magnitude, collapsing predictions to trivial solutions.',
+    detailDef:
+      'Standard fixed-weight PINNs frequently fail even on linear 2D Helmholtz or advection PDEs: L_PDE drops to 10⁻⁵ while the network ignores BCs and collapses to a flat trivial solution (u ≈ 0). Wang, Teng & Perdikaris (2021) analyzed gradient-flow stiffness (eigenvalue spread) and backprop gradient histograms, proving that severe magnitude imbalance between ∇_θ L_r and ∇_θ L_BC is the primary culprit.',
+    mechanism:
+      'Wang et al. introduced (1) learning-rate annealing (adaptive loss weights λ_i balancing max |∇L_r| against mean |∇L_BC|) and (2) a modified MLP architecture with dual input encoders U, V and multiplicative gating, cutting Helmholtz and Klein–Gordon errors by 50×–100×. For high-advection failure modes (Krishnapriyan et al., 2021), curriculum learning and time-marching (seq2seq / causal training) restore accuracy.',
+    practicalTips:
+      'Before deepening a failing PINN, check five essentials: (1) nondimensionalize coordinates and fields, (2) monitor per-term gradient norms and enable adaptive/NTK weighting, (3) enforce hard BCs where possible, (4) train Adam → L-BFGS, and (5) add Fourier feature embeddings for high-frequency solutions.',
+    examples:
+      '2D Helmholtz equation, 1D stiff advection (β = 30), and reaction-diffusion systems. Test fixed-weight collapse vs. adaptive-weight recovery in the PIML Lab.',
+    formulaNote:
+      'Wang et al. (2021) adaptive weight update equalizing PDE and boundary gradient scales via exponential moving average α.',
+  },
+  hnn: {
+    shortDef:
+      'Learns a scalar Hamiltonian H_θ(q, p) instead of raw time derivatives, embedding exact symplectic energy conservation directly into the neural architecture.',
+    detailDef:
+      'When a standard MLP directly predicts (q̇, ṗ) for springs, pendulums, or orbital mechanics, tiny integration errors accumulate during rollout so phase-space trajectories spiral inward or blow up, violating energy conservation. Hamiltonian Neural Networks (Greydanus, Dzamba & Yosinski, 2019) output a scalar H_θ(q, p) and compute derivatives via Hamilton\'s canonical equations using autodiff, reducing long-term energy MSE by 450×–1,600×.',
+    mechanism:
+      'By training dq/dt = ∂H_θ/∂p and dp/dt = −∂H_θ/∂q against observed derivatives, the learned vector field is structurally divergence-free (Liouville\'s theorem) and strictly tangent to H_θ contours, preserving energy over long symplectic rollouts.',
+    practicalTips:
+      '(1) HNNs require canonical coordinates (q, p); when only generalized coordinates and velocities (q, q̇) are available, use Lagrangian Neural Networks (LNN, Cranmer et al. 2020). (2) Pure HNNs fail on dissipative systems with friction or external forcing—use Dissipative or Port-Hamiltonian NNs to split conservative and dissipative dynamics.',
+    examples:
+      'Mass-spring, ideal/real pendulums, two-body gravity (450×–1,600× lower energy MSE), and conservative dynamical surrogates. Compare MLP spiral decay vs. HNN closed orbits in the PIML Lab.',
+    formulaNote:
+      'Fitting symplectic autodiff gradients of scalar H_θ structurally enforces dH_θ/dt ≡ 0.',
+  },
+  sindy: {
+    shortDef:
+      'Discovers human-readable governing differential equations directly from trajectory data by applying sparse regression (STLSQ) to a nonlinear candidate function library.',
+    detailDef:
+      'Black-box deep models predict trajectories without revealing underlying symbolic laws. Sparse Identification of Nonlinear Dynamical Systems (SINDy; Brunton, Proctor & Kutz, 2016) exploits the fact that physical equations typically contain only a few active terms out of a large polynomial/trigonometric candidate library Θ(X), using sequentially thresholded least squares (STLSQ) to extract compact, interpretable ODEs/PDEs directly from data.',
+    mechanism:
+      'Fit Ẋ ≈ Θ(X)Ξ via least squares, zero out all coefficients |ξ_ij| < λ, and refit iteratively on surviving terms. SINDy recovered Lorenz chaos coefficients within 0.03% and automatically discovered the classic quadratic slow-manifold reduced model of 2D cylinder wake flow.',
+    practicalTips:
+      '(1) Numerical differentiation amplifies measurement noise, creating spurious high-order terms—use Total Variation Regularized (TVR) differentiation, Savitzky–Golay smoothing, or integral Weak-SINDy. (2) Training trajectories must excite transient dynamics (not just a single limit cycle) to identify true off-manifold terms.',
+    examples:
+      'Lorenz attractor and fluid Hopf normal-form discovery, chemical kinetics extraction, PySINDy. Experiment with noise and sparsity threshold λ in the PIML Lab.',
+    formulaNote:
+      'Θ(X) is the nonlinear candidate library and Ξ is a sparse coefficient matrix with nearly all entries exactly zero.',
+  },
+  'condition-number': {
+    shortDef:
+      'Ratio of largest to smallest singular value κ₂(A) = σ_max/σ_min measuring how strongly errors amplify in linear solvers and how badly gradient descent zig-zags.',
+    detailDef:
+      'Condition number κ(A) governs numerical stability and convergence speed across FEM stiffness matrices Ku = f, polynomial regression XᵀXw = Xᵀy, DFT SCF mixing, and PINN/NN optimization. Well-conditioned systems (κ ≈ 1) converge in a handful of iterations, whereas ill-conditioned problems (κ ~ 10⁸–10¹⁵) lose significant digits to roundoff error and force gradient methods into agonizing zig-zagging across narrow ravines.',
+    mechanism:
+      'In double precision (~16 digits), κ ≈ 10^k can lose roughly k digits of solution accuracy. Steepest-descent convergence slows as (κ−1)/(κ+1), while Conjugate Gradients improves this to (√κ−1)/(√κ+1).',
+    practicalTips:
+      'Four universal remedies for ill-conditioning: (1) nondimensionalize / standardize all inputs (mixing 10⁻⁹ m and 10⁶ Pa blows up κ); (2) apply AMG/ILU preconditioners and fix skewed FEM elements; (3) add L2 Ridge regularization (+λI lifts the smallest eigenvalue); (4) use curvature-aware 2nd-order optimizers (BFGS / Newton).',
+    examples:
+      'GMRES stalling on high-aspect-ratio meshes, collinear MI descriptors blowing up regression weights, and stiff PINN gradient flows. Visualize κ effects in the Math & Stats Lab.',
+    formulaNote:
+      'κ(A) ≥ 1 bounds the worst-case relative solution error amplification from perturbations in A or b.',
+  },
+  'bfgs-fire': {
+    shortDef:
+      'Curvature-aware and inertial optimization algorithms (BFGS, L-BFGS, FIRE, CG) that overcome steepest-descent zig-zagging in DFT/MD/NEB geometry relaxation and PINN training.',
+    detailDef:
+      'Plain steepest descent crawls through elongated energy valleys during atomic relaxation or NEB path optimization. Practical codes rely on quasi-Newton methods (BFGS and memory-efficient L-BFGS building inverse-Hessian approximations from gradient history), FIRE (Fast Inertial Relaxation Engine, Bitzek et al. 2006, steering inertial MD velocities toward forces), and Conjugate Gradients (CG).',
+    mechanism:
+      'BFGS achieves superlinear convergence near minima by updating an inverse Hessian H_k from step/gradient pairs (L-BFGS stores only the last m ≈ 5–20 pairs in O(mN) memory). FIRE accelerates along downhill paths (F·v > 0) and instantly zeroes velocity whenever overshooting (F·v ≤ 0), making it exceptionally robust to noisy forces.',
+    practicalTips:
+      '(1) BFGS/L-BFGS is fastest for small-to-medium molecular DFT relaxations. (2) For large MD relaxations and NEB (where projected spring forces are non-conservative), FIRE or Quick-min is far more stable than BFGS. (3) In PINNs, always pair initial Adam exploration with L-BFGS fine-tuning.',
+    examples:
+      'VASP IBRION = 1/2/3 (FIRE via VTST), LAMMPS min_style fire/cg, ASE BFGS/LBFGS/FIRE, and PyTorch torch.optim.LBFGS.',
+    formulaNote:
+      'Left: quasi-Newton step with approximate inverse Hessian H_k; Right: FIRE velocity steering aligning inertia along the force direction.',
+  },
+  'adam-sgd': {
+    shortDef:
+      'Minibatch stochastic optimizers with momentum and adaptive per-parameter learning rates (Adam / AdamW) powering deep learning, MLIP, FNO, and PINN training.',
+    detailDef:
+      'Modern deep models (MLPs, GNNs, MLIPs, FNOs, PINNs) have too many parameters and samples for full-batch exact Hessians. Stochastic Gradient Descent (SGD) estimates gradients on minibatches, Momentum damps oscillations, and Adam (Kingma & Ba, 2015) / AdamW tracks exponential moving averages of 1st (mean m_t) and 2nd (variance v_t) gradient moments to adapt each parameter\'s step size automatically.',
+    mechanism:
+      'Dividing m̂_t by √v̂_t acts like an adaptive diagonal preconditioner—shrinking steps along steep directions while speeding up flat directions. Combining AdamW with learning-rate schedules (Cosine Annealing, ReduceLROnPlateau) and Exponential Moving Average (EMA) weights boosts final MLIP and FNO accuracy.',
+    practicalTips:
+      '(1) If MLIP or PINN loss hits NaN early, cut learning rate η by 3×–10× and enable gradient clipping. (2) Because Adam excels at noisy global exploration while L-BFGS excels at sharp local minima, hybrid Adam → L-BFGS training is standard for PINNs.',
+    examples:
+      'MACE / NequIP / DeePMD training (AdamW + EMA + Cosine LR), PINN & FNO optimization, and the Math & Stats optimization lab.',
+    formulaNote:
+      'Adam update rule (default β₁ = 0.9, β₂ = 0.999, ε = 10⁻⁸) with bias-corrected moments m̂_t and v̂_t.',
+  },
+  'pod-rom': {
+    shortDef:
+      'Physics-preserving surrogate applying SVD/POD to high-fidelity FEM/CFD snapshots and projecting PDEs onto a handful of dominant spatial modes for 1,000×+ speedup.',
+    detailDef:
+      'Even million-DOF 3D FEM/CFD solutions typically evolve on a very low-dimensional manifold as parameters vary. Projection-Based Model Order Reduction (PMOR / POD-ROM; Benner, Gugercin & Willcox, 2015) extracts optimal orthonormal spatial modes U_r via Singular Value Decomposition (SVD / POD) of snapshots and Galerkin-projects the PDE into a tiny r × r system (r ≪ N).',
+    mechanism:
+      'Factor snapshot matrix S = U Σ Vᵀ and retain the top r modes capturing ≥99.9% of cumulative singular-value energy ∑σ_i². Substituting u ≈ U_r a and left-multiplying by U_rᵀ compresses N×N operators to r×r (paired with DEIM for fast nonlinear evaluations).',
+    practicalTips:
+      '(1) Diffusion-dominated heat transfer and laminar flows often reach 99.99% accuracy with just r = 5–15 modes. (2) Shock waves, moving fronts, and high-Péclet advection suffer slow singular-value decay (Kolmogorov n-width barrier), favoring nonlinear autoencoders, FNO, or MeshGraphNets.',
+    examples:
+      'Real-time thermal digital twins for electronics, COMSOL / FEniCSx reduced-order exports, and cylinder-wake reduced models. Explore mode count r vs. reconstruction error in the Surrogate Lab.',
+    formulaNote:
+      'Squared singular values σ_i² measure mode energy; Galerkin projection onto U_r preserves PDE structure at tiny dimension r.',
+  },
+  'co-kriging': {
+    shortDef:
+      'Statistically fuses abundant cheap low-fidelity runs (coarse FEM / PBE-DFT) with scarce expensive high-fidelity runs (fine FEM / HSE06 / experiments) for peak accuracy per budget.',
+    detailDef:
+      'Engineers frequently possess both an expensive high-fidelity source f_H (fine 3D FEM, hybrid DFT, lab tests) and a fast low-fidelity approximation f_L (coarse mesh, 1D analytic formula, PBE-DFT). Autoregressive Co-Kriging (Kennedy & O\'Hagan, 2000) and multi-fidelity frameworks (Peherstorfer, Willcox & Gunzburger, 2018) use f_L to map global trends while dedicating scarce f_H points solely to learning the smooth discrepancy δ(x).',
+    mechanism:
+      'Under f_H(x) = ρ f_L(x) + δ(x), both f_L and the discrepancy δ are modeled as independent Gaussian processes with correlation scaling ρ. Materials chemistry\'s Δ-Machine Learning (predicting HSE06 − PBE differences) follows the exact same multi-fidelity principle.',
+    practicalTips:
+      'Multi-fidelity fusion only helps when f_L correlates strongly with f_H. If the cheap model omits a crucial physical regime (e.g., flow separation or phase transition) causing low correlation, Co-Kriging can degrade accuracy—always verify correlation r on a small paired pilot set.',
+    examples:
+      '100 coarse-mesh CFD + 10 fine-mesh CFD fusion, PBE + HSE06/experimental Δ-ML band gaps, and multi-fidelity Bayesian optimization.',
+    formulaNote:
+      'Low-fidelity model f_L supplies global structure while a Gaussian process δ(x) captures the smooth systematic discrepancy.',
+  },
+  meshgraphnets: {
+    shortDef:
+      'Deep graph surrogate operating directly on unstructured FEM meshes (nodes & edges), generalizing across complex geometries, adaptive refinement, and large deformations.',
+    detailDef:
+      'CNNs and standard FNOs rely on regular Cartesian grids, struggling with curved reactor walls, boundary-layer inflation meshes, and deforming solids. MeshGraphNets (Pfaff et al., 2021) converts unstructured FEM/CFD meshes directly into graphs with translation-invariant relative-position edge features, predicting next-step continuum dynamics 10×–100× faster while generalizing to unseen shapes and mesh resolutions.',
+    mechanism:
+      'An Encoder–Processor–Decoder passes messages across both mesh-space edges (elasticity/fluid transport) and dynamically constructed world-space proximity edges (contact/collision). Injecting small Gaussian training noise stabilizes multi-step autoregressive rollouts against drift.',
+    practicalTips:
+      'Autoregressive error accumulation remains a key challenge over long horizons; tune training noise scale, keep timesteps consistent, and always cross-check out-of-distribution geometries or Reynolds numbers with classical FEM/CFD.',
+    examples:
+      'Unsteady aerodynamics around airfoils, incompressible cylinder flow, and deforming elastic plates/cloths at 10×–100× speedup over FEM.',
+    formulaNote:
+      'Relative edge displacements Δx_ij confer translation invariance and resolution generalization on arbitrary unstructured meshes.',
+  },
+  ehull: {
+    shortDef:
+      'Distance of a candidate crystal\'s formation energy above the thermodynamic convex hull of competing known phases—the primary DFT metric of synthesizability.',
+    detailDef:
+      'Even if an MI or generative model proposes a crystal with ideal band gap or ionic conductivity, it cannot be synthesized if it readily decomposes into more stable competing phases. High-throughput DFT platforms like the Materials Project (Jain et al., 2013) construct the lower convex hull in composition–formation-energy space and report E_hull (Energy above hull, meV/atom) as a universal stability filter.',
+    mechanism:
+      'E_hull = 0 meV/atom indicates a 0 K thermodynamically stable ground state. E_hull > 0 denotes a metastable phase with a driving force to decompose into a linear combination of lower-energy known phases.',
+    practicalTips:
+      '(1) Most experimentally synthesized metastable inorganic crystals lie within E_hull ≲ 50–100 meV/atom, making "target property + E_hull < 50 meV/atom" a standard MI screening gate. (2) Remember E_hull is a 0 K static DFT metric—verify finite-T entropy stabilization and dynamical stability (no imaginary phonon modes) separately.',
+    examples:
+      'Materials Project / OQMD / AFLOW screening of solid electrolytes, cathodes, and thermoelectrics; evaluation benchmark for crystal generative AI (GNoME, MatterGen).',
+    formulaNote:
+      'E_f(c) is candidate formation energy; E_convex_hull(c) is the minimum energy of competing equilibrium phase mixtures at composition c.',
+  },
+  cgcnn: {
+    shortDef:
+      'Deep graph neural network representing periodic inorganic crystals with multi-edges across PBC to predict formation energy, band gap, and elastic moduli directly from structure.',
+    detailDef:
+      'Unlike finite molecular graphs (MPNN), inorganic crystals repeat infinitely under PBC and can connect the same pair of atoms across multiple periodic distances. Crystal Graph Convolutional Neural Networks (CGCNN; Xie & Grossman, 2018) encode unit-cell atoms as nodes and periodic neighbor distances (Gaussian-expanded) as multi-edges, predicting diverse Materials Project properties near DFT accuracy without hand-crafted descriptors.',
+    mechanism:
+      'Gated graph convolutions combine atom features v_i (atomic number, group, electronegativity) and multi-edge bond features u_{(i,j)_k} via learned sigmoid gates, pooling node embeddings to predict crystal-level properties and inspect site-level chemical contributions.',
+    practicalTips:
+      'CGCNN and successors (MEGNet, ALIGNN) shine on thousands to tens of thousands of crystals. On small experimental datasets (N = 50–300), prefer Magpie compositional descriptors + GBDT/GPR or transfer learning from a DFT-pretrained crystal GNN.',
+    examples:
+      'Formation energy (MAE ≈ 0.039 eV/atom), band gap, bulk/shear moduli, and high-throughput solid-state Li-conductor screening.',
+    formulaNote:
+      'Sigmoid gates σ automatically weight chemically important periodic bonds along multi-edges k.',
+  },
+  'loco-cv': {
+    shortDef:
+      'Validation strategies (Cluster / Scaffold / Group CV) preventing optimistic bias and preprocessing data leakage when testing generalization to truly novel materials.',
+    detailDef:
+      'Materials and chemistry datasets contain dense clusters of close analogs (minor substitutions or repeated batches). Random k-fold CV splits near-duplicates across train and test, letting memorization models score R² = 0.98 while failing completely on new material families. Chemical Scaffold Split, Leave-One-Cluster-Out CV (LOCO-CV; Meredig et al., 2018), and batch-level GroupKFold measure true discovery performance.',
+    mechanism:
+      'Equally critical is preventing preprocessing leakage: applying StandardScaler, imputation, PCA, or feature selection before splitting leaks test statistics into training. Always wrap preprocessing inside a scikit-learn Pipeline fit exclusively inside each training fold (and use Nested CV when tuning hyperparameters).',
+    practicalTips:
+      'For publication-grade MI validation, report (1) leak-free Pipeline CV, (2) Scaffold / Group / LOCO-CV (or chronological split) testing extrapolation, and (3) a untouched final hold-out test set.',
+    examples:
+      'scikit-learn GroupKFold & Pipeline, DeepChem ScaffoldSplitter, and Meredig et al. (2018) LOCO-CV. Test split methods in the ML / MI Labs.',
+    formulaNote:
+      'Holding out entire chemical clusters, scaffolds, or experimental batches V_k evaluates true out-of-distribution generalization.',
+  },
+  'l1-elasticnet': {
+    shortDef:
+      'Penalizes the L1 norm (sum of absolute weights) to drive irrelevant feature coefficients strictly to zero, combining overfitting control with automatic feature selection.',
+    detailDef:
+      'While Ridge (L2: λ‖w‖₂²) shrinks all coefficients smoothly without eliminating any, Lasso (L1: λ‖w‖₁; Tibshirani, 1996) uses a diamond-shaped constraint with corners on coordinate axes, pushing weak descriptor weights strictly to zero (sparse solutions). ElasticNet blends L1 and L2 to stabilize feature selection when descriptors are strongly correlated.',
+    mechanism:
+      'Minimizing (1/2N)‖y − Xw‖₂² + α[r‖w‖₁ + ½(1−r)‖w‖₂²] interpolates continuously between Ridge (r = 0) and Lasso (r = 1), solved efficiently via Coordinate Descent and Soft-Thresholding.',
+    practicalTips:
+      '(1) Always standardize features (StandardScaler) before applying L1/L2 penalties so unit scale does not distort shrinkage. (2) Ideal for small-N, high-p MI tables and interpretable physical descriptor discovery (or screening before SINDy/SISSO).',
+    examples:
+      'Selecting key descriptors from 200+ RDKit/Magpie features, interpretable linear MI models, and sparse equation discovery. Compare L1 vs. L2 coefficient sparsity live in the ML Regularization Lab.',
+    formulaNote:
+      'The L1 term ‖w‖₁ enforces exact sparsity while the L2 term ‖w‖₂² stabilizes correlated feature groups.',
+  },
+  'knn-pca': {
+    shortDef:
+      'Intuitive distance-based supervised learning (k-NN) alongside foundational unsupervised methods (PCA dimensionality reduction and k-means clustering) for exploring chemical space.',
+    detailDef:
+      'Machine learning splits into supervised learning (predicting known labels y) and unsupervised learning (discovering structure in unlabeled X). k-Nearest Neighbors (k-NN) predicts by majority vote or averaging the k closest training points without fitting a parametric form. Unsupervised Principal Component Analysis (PCA) projects high-dimensional descriptors or MD trajectories onto maximum-variance orthogonal axes, while k-means partitions materials into natural clusters.',
+    mechanism:
+      'In k-NN, k = 1 severely overfits noise while larger k smooths boundaries (though high dimensions trigger the curse of dimensionality). PCA diagonalizes the standardized covariance matrix (or applies SVD), ranking principal components by explained variance ratio λ_j / ∑λ.',
+    practicalTips:
+      '(1) k-NN, PCA, and k-means rely on Euclidean distance/variance—always standardize features first. (2) Before training supervised models, map your dataset with PCA/UMAP + k-means to spot outliers, sampling gaps, and clusters for LOCO-CV.',
+    examples:
+      'Essential dynamics (PCA) of MD trajectories, chemical-space visualization of solvents/crystals, and k-NN distance applicability-domain checks. Explore both supervised and unsupervised modes in the ML Lab.',
+    formulaNote:
+      'Left: k-NN regression over k nearest neighbors N_k; Right: PCA covariance eigendecomposition.',
   },
 };

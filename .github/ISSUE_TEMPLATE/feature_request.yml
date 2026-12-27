@@ -1,0 +1,39 @@
+name: 新機能・教材トピックのリクエスト / Feature or Topic Request
+description: 追加してほしいシミュレーション手法・体験ラボ・実習課題・単位換算などを提案する / Suggest a new simulation method, interactive lab, worksheet, or tool
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        研究室・講義・独学で役立つアイデアをぜひお知らせください（日本語・英語どちらでも歓迎）。
+        Share ideas for new topics, labs, or tools (Japanese or English welcome).
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 対象エリア / Target Area
+      options:
+        - 新しい計算手法・理論トピック / New simulation method or theory topic
+        - 体験ラボ・シミュレータの強化 / Interactive simulator enhancement
+        - 実習課題・クイズ・用語集 / Lab worksheet, quiz, or glossary term
+        - 単位換算・計算コスト概算・ツール / Unit converter, cost estimator, or utility
+        - その他 / Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 提案内容と想定ユースケース / Proposal & Use Case
+      placeholder: |
+        追加したい内容 / What would you like to add?
+        どんな学習・研究場面で役立つか / How would it help learners or researchers?
+    validations:
+      required: true
+
+  - type: textarea
+    id: references
+    attributes:
+      label: おすすめの参考文献・オープンソースツール（任意） / Suggested References or OSS Tools (Optional)
+      placeholder: "DOI, arXiv ID, or OSS project link"
