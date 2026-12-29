@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Atom, FlaskConical, BookOpen, Layers, HelpCircle, ListChecks } from 'lucide-react';
+import { Atom, FlaskConical, BookOpen, Layers, HelpCircle, ListChecks, Box } from 'lucide-react';
 import { DifficultyLevel } from '../types';
 import { MathBlock, MathInline } from '../components/MathBlock';
 import { DFTSimulator } from '../components/DFTSimulator';
+import { Sim3DLab } from '../components/Sim3DLab';
 import { DFTFunctionalLab } from '../components/DFTFunctionalLab';
 import { ImplementationWorkflowLab } from '../components/ImplementationWorkflowLab';
 import { QuizSection } from '../components/QuizSection';
@@ -21,7 +22,7 @@ interface DFTPageProps {
   level: DifficultyLevel;
 }
 
-type DFTTab = 'sim' | 'functional' | 'workflow' | 'theory' | 'ladder' | 'quiz';
+type DFTTab = 'sim' | 'sim3d' | 'functional' | 'workflow' | 'theory' | 'ladder' | 'quiz';
 
 export const DFTPage: React.FC<DFTPageProps> = ({ level }) => {
   const [tab, setTab] = useState<DFTTab>('sim');
@@ -54,6 +55,9 @@ export const DFTPage: React.FC<DFTPageProps> = ({ level }) => {
         <button className={`sub-tab ${tab === 'sim' ? 'active' : ''}`} onClick={() => setTab('sim')}>
           <FlaskConical size={16} /> {t('① 1D Kohn-Sham SCF ラボ', '① 1D Kohn–Sham SCF Lab')}
         </button>
+        <button className={`sub-tab ${tab === 'sim3d' ? 'active' : ''}`} onClick={() => setTab('sim3d')}>
+          <Box size={16} /> {t('3D 軌道・電子雲ビューア', '3D Orbital & Cloud Viewer')}
+        </button>
         <button className={`sub-tab ${tab === 'functional' ? 'active' : ''}`} onClick={() => setTab('functional')}>
           <FlaskConical size={16} /> {t('② 汎関数 ＆ 基底関数 比較ラボ', '② Functionals & Basis Sets Lab')}
         </button>
@@ -72,6 +76,7 @@ export const DFTPage: React.FC<DFTPageProps> = ({ level }) => {
       </div>
 
       {tab === 'sim' && <DFTSimulator level={level} />}
+      {tab === 'sim3d' && <Sim3DLab mode="dft" />}
       {tab === 'functional' && <DFTFunctionalLab level={level} />}
       {tab === 'workflow' && <ImplementationWorkflowLab topic="dft" level={level} />}
 

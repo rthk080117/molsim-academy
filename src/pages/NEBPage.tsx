@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Mountain, FlaskConical, BookOpen, Layers, HelpCircle, ListChecks } from 'lucide-react';
+import { Mountain, FlaskConical, BookOpen, Layers, HelpCircle, ListChecks, Box } from 'lucide-react';
 import { DifficultyLevel } from '../types';
 import { NEBSimulator } from '../components/NEBSimulator';
+import { Sim3DLab } from '../components/Sim3DLab';
 import { ImplementationWorkflowLab } from '../components/ImplementationWorkflowLab';
 import { DeepTheorySection } from '../components/DeepTheorySection';
 import { NEB_DEEP_THEORY } from '../data/deepTheory/nebTheory';
@@ -18,7 +19,7 @@ interface NEBPageProps {
   level: DifficultyLevel;
 }
 
-type NEBTab = 'sim' | 'workflow' | 'theory' | 'guide' | 'quiz';
+type NEBTab = 'sim' | 'sim3d' | 'workflow' | 'theory' | 'guide' | 'quiz';
 
 export const NEBPage: React.FC<NEBPageProps> = ({ level }) => {
   const { isEn, t } = useLanguage();
@@ -63,6 +64,9 @@ export const NEBPage: React.FC<NEBPageProps> = ({ level }) => {
             'Interactive Lab (CI-NEB / WT-MetaD / Umbrella)'
           )}
         </button>
+        <button className={`sub-tab ${tab === 'sim3d' ? 'active' : ''}`} onClick={() => setTab('sim3d')}>
+          <Box size={16} /> {t('3D 自由エネルギー曲面 (FES)', '3D Free Energy Surface')}
+        </button>
         <button className={`sub-tab ${tab === 'workflow' ? 'active' : ''}`} onClick={() => setTab('workflow')}>
           <ListChecks size={16} />{' '}
           {t(
@@ -83,6 +87,7 @@ export const NEBPage: React.FC<NEBPageProps> = ({ level }) => {
       </div>
 
       {tab === 'sim' && <NEBSimulator level={level} />}
+      {tab === 'sim3d' && <Sim3DLab mode="fes" />}
       {tab === 'workflow' && <ImplementationWorkflowLab topic="neb" level={level} />}
 
       {tab === 'theory' && (

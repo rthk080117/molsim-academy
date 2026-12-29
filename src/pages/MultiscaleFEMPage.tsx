@@ -8,10 +8,12 @@ import {
   Wind,
   Radio,
   ListChecks,
+  Box,
 } from 'lucide-react';
 import { DifficultyLevel } from '../types';
 import { MathBlock, MathInline } from '../components/MathBlock';
 import { MultiscaleFEMSimulator } from '../components/MultiscaleFEMSimulator';
+import { Sim3DLab } from '../components/Sim3DLab';
 import { FEMMeshComparisonLab } from '../components/FEMMeshComparisonLab';
 import { ImplementationWorkflowLab } from '../components/ImplementationWorkflowLab';
 import { QuizSection } from '../components/QuizSection';
@@ -37,7 +39,7 @@ interface MultiscaleFEMPageProps {
   onRelayToSurrogate?: (materialId: string) => void;
 }
 
-type FEMTab = 'sim' | 'workflow' | 'mesh-lab' | 'mesh-solver' | 'cfd-theory' | 'mw-theory' | 'theory' | 'quiz';
+type FEMTab = 'sim' | 'sim3d' | 'workflow' | 'mesh-lab' | 'mesh-solver' | 'cfd-theory' | 'mw-theory' | 'theory' | 'quiz';
 
 export const MultiscaleFEMPage: React.FC<MultiscaleFEMPageProps> = ({
   level,
@@ -89,6 +91,9 @@ export const MultiscaleFEMPage: React.FC<MultiscaleFEMPageProps> = ({
             'Interactive Lab (CFD / Microwave / Coupled / Thermal Stress)'
           )}
         </button>
+        <button className={`sub-tab ${tab === 'sim3d' ? 'active' : ''}`} onClick={() => setTab('sim3d')}>
+          <Box size={16} /> {t('3D 反応器メッシュ・断面', '3D Reactor Mesh & Slice')}
+        </button>
         <button className={`sub-tab ${tab === 'workflow' ? 'active' : ''}`} onClick={() => setTab('workflow')}>
           <ListChecks size={16} />{' '}
           {t(
@@ -124,6 +129,8 @@ export const MultiscaleFEMPage: React.FC<MultiscaleFEMPageProps> = ({
           onRelayToSurrogate={onRelayToSurrogate}
         />
       )}
+
+      {tab === 'sim3d' && <Sim3DLab mode="fem" />}
 
       {tab === 'workflow' && <ImplementationWorkflowLab topic="fem" level={level} />}
 

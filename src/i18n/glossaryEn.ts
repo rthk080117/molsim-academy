@@ -1029,4 +1029,285 @@ export const GLOSSARY_EN: Record<string, GlossaryEnEntry> = {
     formulaNote:
       'Left: k-NN regression over k nearest neighbors N_k; Right: PCA covariance eigendecomposition.',
   },
+
+  // ==================== FOUNDATIONS & PRACTICAL ESSENTIALS (32) ====================
+  'born-oppenheimer': {
+    shortDef:
+      'Separates fast electronic motion from ~2,000× heavier nuclear motion, solving electrons at fixed nuclear coordinates R to define the Potential Energy Surface (PES).',
+    detailDef:
+      'Because nuclei are thousands of times heavier than electrons, electrons relax almost instantaneously to their ground state for any nuclear geometry R. The Born–Oppenheimer approximation factorizes the total wavefunction into electronic and nuclear parts, establishing the PES E(R) that underlies DFT, classical force fields, MLIPs, and NEB.',
+    mechanism:
+      'Solving H_e ψ = E_e(R) ψ at fixed R and adding nuclear repulsion V_nn(R) defines the smooth PES governing nuclear dynamics.',
+    practicalTips:
+      'Highly accurate for ground-state thermochemistry and MD, but breaks down at photochemical conical intersections and nonadiabatic electron transfer, where surface hopping or Ehrenfest dynamics is required.',
+    examples: 'Foundation of standard DFT geometry optimization, BOMD, MLIP datasets, and CI-NEB.',
+    formulaNote: 'Decouples electronic coordinates r from nuclear coordinates R to define the PES.',
+  },
+  'pauli-exclusion': {
+    shortDef:
+      'No two electrons can occupy the exact same quantum state (orbital + spin); the quantum origin of the periodic table, exchange energy, and short-range atomic repulsion.',
+    detailDef:
+      'Many-electron wavefunctions must be antisymmetric under particle exchange. Consequently, each spatial orbital holds at most two spin-paired electrons (↑↓), and like-spin electrons avoid each other (the Fermi hole), generating strong short-range Pauli repulsion (modeled by r⁻¹² in LJ) and DFT exchange energy E_x.',
+    practicalTips:
+      'In the DFT Lab, raising electron count from 2 to 4 forces the 3rd and 4th electrons into the higher antibonding orbital ψ₂ via the Pauli principle, weakening the bond.',
+    formulaNote: 'Antisymmetry under swapping coordinates + spin x_i = (r_i, s_i) of any two electrons.',
+  },
+  'homo-lumo': {
+    shortDef:
+      'Highest Occupied & Lowest Unoccupied Molecular Orbitals (HOMO/LUMO) in molecules, and the Band Gap E_g & Fermi Level separating valence and conduction bands in solids.',
+    detailDef:
+      'Molecular reactivity, optical absorption, and redox potentials center on the HOMO–LUMO gap. In periodic solids, orbitals broaden into bands separated by the band gap E_g (0 for metals where E_F crosses a band, ~0.1–3.5 eV for semiconductors, >3.5 eV for insulators).',
+    practicalTips:
+      'Semilocal GGA (PBE) systematically underestimates E_g by 30–50% (the band-gap problem); switch to hybrid functionals (HSE06) or GW for quantitative electronic/optical gaps.',
+    formulaNote: 'Strictly, the fundamental gap equals ionization potential minus electron affinity (I − A).',
+  },
+  'pseudopotential-paw': {
+    shortDef:
+      'Replaces sharp core-electron oscillations with smooth effective potentials (or exact PAW linear transforms) so plane-wave DFT converges accurately at practical cutoffs.',
+    detailDef:
+      'Resolving tight 1s core oscillations directly with plane waves would require prohibitive E_cut. Pseudopotentials smooth wavefunctions inside core radius r_c; Blöchl\'s (1994) Projector Augmented-Wave (PAW) method retains a linear transformation back to exact all-electron wavefunctions, becoming the modern standard in VASP, GPAW, and QE.',
+    practicalTips:
+      'For transition metals and alkali metals where semicore polarization matters, prefer semi-core PAW potentials (e.g., `*_pv` or `*_sv` in VASP).',
+    formulaNote: 'PAW linear transformation reconstructs exact all-electron core nodal structure from smooth pseudo-orbitals.',
+  },
+  'hellmann-feynman': {
+    shortDef:
+      'Evaluates exact nuclear forces from the expectation value of ∂H/∂R for variationally converged wavefunctions, plus Pulay force corrections for atom-centered bases.',
+    detailDef:
+      'Every geometry step and AIMD/MLIP force label relies on the Hellmann–Feynman theorem: at the variational minimum, wavefunction derivatives cancel out. When basis functions move with nuclei (GTOs) or when plane-wave cell volume changes at low E_cut, extra Pulay force/stress corrections must be included or converged away.',
+    practicalTips:
+      'During VASP cell/volume relaxations (`ISIF = 3`), raise `ENCUT` to ≥1.3× standard (e.g., 520 eV) to eliminate Pulay stress errors.',
+    formulaNote: 'Fixed-cell plane waves do not depend on nuclear coordinates, making Pulay forces identically zero.',
+  },
+  'zpe-phonon': {
+    shortDef:
+      'Quantum Zero-Point Energy (½∑ℏω_i) remaining at 0 K and quantized crystal lattice vibrations (phonons); imaginary frequencies directly diagnose dynamical instability.',
+    detailDef:
+      'By the uncertainty principle, bonds vibrate even at 0 K with zero-point energy E_ZPE = ½∑ℏω_i. Adding ZPE and finite-T vibrational entropy/enthalpy converts electronic DFT energies into laboratory ΔH and ΔG. Crystal phonon dispersions ω(q) govern heat capacity, thermal conductivity, and dynamical stability.',
+    practicalTips:
+      '(1) Always include ZPE for hydrogen-transfer barriers (~0.2–0.4 eV). (2) Any imaginary phonon/vibrational mode on an intended minimum proves the structure is dynamically unstable (a saddle point).',
+    formulaNote: 'Harmonic vibrational Helmholtz free energy summed over normal modes or Brillouin-zone q-points.',
+  },
+  'ergodic-hypothesis': {
+    shortDef:
+      'Core statistical-mechanics assumption that a sufficiently long MD time average equals the ensemble average across all accessible microstates.',
+    detailDef:
+      'MD averages over time along one dynamical trajectory, whereas MC samples microstates directly across phase space. The ergodic hypothesis ensures both converge to the same macroscopic thermodynamics.',
+    practicalTips:
+      'Glasses, high-barrier reactions (ΔG‡ ≫ k_B T), and slow protein folding suffer quasi-ergodicity (trapping in one basin)—resolved via REMD, Umbrella Sampling, or Metadynamics.',
+    formulaNote: 'Equates infinite-time MD trajectory averages (left) with statistical ensemble expectations (right).',
+  },
+  'detailed-balance': {
+    shortDef:
+      'Equates forward (x → y) and reverse (y → x) probability fluxes at equilibrium, guaranteeing that MCMC chains converge to the exact target Boltzmann distribution.',
+    detailDef:
+      'Detailed balance π(x)P(x→y) = π(y)P(y→x) is the cleanest sufficient condition preserving stationarity of equilibrium distribution π(x), directly yielding the Metropolis–Hastings and GCMC insertion/deletion acceptance laws.',
+    practicalTips:
+      'When implementing custom biased MC moves, omitting the asymmetric proposal ratio T_gen(n→o)/T_gen(o→n) breaks detailed balance and silently corrupts equilibrium averages.',
+    formulaNote: 'Zero net probability flux between every state pair locks in exact equilibrium statistics.',
+  },
+  'partition-function': {
+    shortDef:
+      'Normalizing sum Z = ∑ exp(−βE_i) of Boltzmann weights over all microstates—the master generating function of free energy, entropy, and heat capacity.',
+    detailDef:
+      'Every equilibrium probability follows P_i = exp(−βE_i)/Z. Because Z is astronomically intractable directly for many-body systems, simulations exploit ratios where Z cancels (Metropolis) or free-energy differences ΔF = −k_B T ln(Z_B/Z_A).',
+    formulaNote: 'Derivatives of ln Z with respect to β = 1/(k_B T) and V yield internal energy U, pressure P, and C_V.',
+  },
+  'free-energy': {
+    shortDef:
+      'Balances energy/enthalpy against entropy (−TS) to govern spontaneous equilibrium at constant T, V (Helmholtz F) or constant T, P (Gibbs G).',
+    detailDef:
+      'At 0 K, minimum potential energy wins; at finite temperature, entropy (−TS) competes strongly, making F = U − TS (NVT) or G = H − TS (NPT) the true arbiter of phase stability, solubility, binding affinity, and reaction equilibrium.',
+    practicalTips:
+      'Rather than absolute free energies, simulations target differences ΔG (binding, solvation, barriers) via FEP, TI, Umbrella Sampling, Metadynamics, or COSMO-RS.',
+    formulaNote: 'ΔG < 0 drives spontaneous processes; equilibrium constants scale exponentially as exp(−ΔG°/RT).',
+  },
+  'chemical-potential': {
+    shortDef:
+      'Free-energy change per added particle ∂G/∂N—the thermodynamic driving potential that equalizes across phases at VLE, LLE, solubility, and adsorption equilibrium.',
+    detailDef:
+      'Just as heat flows down temperature gradients, matter flows down chemical-potential gradients until μ_i matches across all coexisting phases. GCMC fixes μ to sample nanopore loading, while COSMO-RS integrates surface σ-potentials μ_S(σ) to predict γ_i.',
+    formulaNote: 'Excess chemical potential μ_i^ex = RT ln γ_i captures all non-ideal intermolecular interactions.',
+  },
+  'fep-ti': {
+    shortDef:
+      'Alchemical free-energy methods smoothly coupling state A to B along λ ∈ [0, 1] to compute solvation and drug-binding free energy differences ΔΔG accurately.',
+    detailDef:
+      'Alchemical paths interpolate Hamiltonians H(λ) across intermediate λ windows, computing ΔG via Free Energy Perturbation (Zwanzig\'s formula; optimally BAR/MBAR in practice) or Thermodynamic Integration of ⟨∂H/∂λ⟩_λ.',
+    practicalTips:
+      'Always enable soft-core LJ/Coulomb potentials to avoid endpoint singularities as atoms appear/vanish, and decouple charges before turning off Lennard-Jones spheres.',
+    formulaNote: 'Left: Zwanzig FEP; Right: Thermodynamic Integration (TI). MBAR optimally combines all λ windows.',
+  },
+  'pme-ewald': {
+    shortDef:
+      'Splits slow-decaying 1/r Coulomb sums into fast short-range real space and FFT reciprocal space, computing exact periodic electrostatics in O(N log N).',
+    detailDef:
+      'Plain cutoffs fail severely for 1/r electrostatics. Ewald summation separates point charges via Gaussian screening into rapidly converging real and k-space sums; Particle Mesh Ewald (PME, Darden et al. 1993) evaluates k-space via 3D FFT in O(N log N).',
+    practicalTips:
+      'Keep total cell charge strictly neutral with counter-ions (Na⁺/Cl⁻) under PME; use `coulombtype = PME` (GROMACS) or `kspace_style pppm` (LAMMPS).',
+    formulaNote: 'erfc damps short-range terms while FFT evaluates smooth long-range periodic electrostatics.',
+  },
+  'green-kubo': {
+    shortDef:
+      'Computes transport coefficients (diffusivity, shear viscosity, thermal/ionic conductivity) by integrating equilibrium time autocorrelation functions.',
+    detailDef:
+      'Grounded in the fluctuation–dissipation theorem, Green–Kubo formulas integrate equilibrium velocity, stress-tensor, or heat-flux autocorrelation functions to obtain D, η, and κ without applying external gradients.',
+    practicalTips:
+      'Stress and heat-flux tails are noisy—average over multiple independent trajectories, check plateau convergence carefully, or cross-check against NEMD.',
+    formulaNote: 'Velocity autocorrelation integral equals Einstein\'s MSD slope for D; shear stress integral gives viscosity η.',
+  },
+  'langevin-md': {
+    shortDef:
+      'Adds viscous friction (−γv) and fluctuation–dissipation thermal noise R(t) to model implicit solvents or robust stochastic temperature control.',
+    detailDef:
+      'Langevin dynamics couples particle momenta to a stochastic heat bath satisfying 2γk_B T noise scaling, rigorously sampling the canonical NVT ensemble. Dropping inertia yields overdamped Brownian Dynamics (BD) for colloids and polymers.',
+    practicalTips:
+      'Large friction γ distorts real diffusion and viscosity—use small γ (or Nosé–Hoover / NVE) when extracting transport properties.',
+    formulaNote: 'White Gaussian noise η_i(t) balances viscous drag via the fluctuation–dissipation theorem.',
+  },
+  'stokes-einstein': {
+    shortDef:
+      'Links diffusivity D to viscosity η and hydrodynamic radius R_h, plus the Yeh–Hummer correction removing PBC box-size underestimation of D.',
+    detailDef:
+      'Long-range 1/r hydrodynamic interactions with periodic images systematically depress apparent MD diffusivity D_PBC(L) by 10–30% in small boxes. Yeh & Hummer (2004) showed that adding ξk_B T / (6πηL) (ξ ≈ 2.8373 for cubic boxes) recovers infinite-size D_∞.',
+    practicalTips:
+      'Always apply the Yeh–Hummer correction (or extrapolate D vs. 1/L) before comparing MD liquid diffusivities against PFG-NMR experiments.',
+    formulaNote: 'Finite-size PBC error grows larger for smaller box edge L and lower viscosity η.',
+  },
+  'lincs-shake': {
+    shortDef:
+      'Constrains fast hydrogen-bond stretching (~10 fs period) via holonomic distance constraints, safely doubling MD timesteps from 1 fs to 2 fs.',
+    detailDef:
+      'Fast O–H / C–H stretches restrict unconstrained MD to ≤1 fs. Algorithms like SHAKE, parallel-friendly LINCS (GROMACS default), and analytic SETTLE (rigid water) freeze H-bond lengths so production runs proceed smoothly at 2 fs.',
+    practicalTips:
+      'LINCS warnings signal exploding local forces (clashes, ring piercings, aggressive barostats)—fix the underlying structure/equilibration rather than disabling checks.',
+    formulaNote: 'Holonomic distance constraint enforced every step (e.g., GROMACS `constraints = h-bonds`).',
+  },
+  'neighbor-list': {
+    shortDef:
+      'Caches nearby atom pairs within r_c + r_skin (combined with spatial cell lists) to cut short-range MD/MLIP force evaluation from O(N²) down to O(N).',
+    detailDef:
+      'Evaluating all N(N−1)/2 pairs fails beyond a few thousand atoms. Verlet neighbor lists store pairs inside r_c + r_skin and rebuild only when atoms travel farther than r_skin/2; paired with cell lists and Plimpton\'s spatial decomposition, million-atom MD scales linearly as O(N).',
+    practicalTips:
+      'Keep automatic skin/buffer checks enabled (`neigh_modify check yes` in LAMMPS or Verlet buffer tolerance in GROMACS) to avoid missed interactions.',
+    formulaNote: 'Reduces pairwise force cost from O(N²) to O(N) across classical MD and local MLIPs.',
+  },
+  'flory-huggins': {
+    shortDef:
+      'Dimensionless interaction parameter χ governing polymer blend miscibility, phase separation, and block-copolymer microphase morphology (χN).',
+    detailDef:
+      'Because polymer mixing entropy shrinks as 1/N with chain length N, tiny positive χ values (> 2/N for symmetric blends) trigger phase separation. Block copolymers self-assemble into spheres, cylinders, gyroids, and lamellae governed by χN.',
+    practicalTips:
+      'Estimate χ from COSMO-RS infinite-dilution γ∞ and map directly into DPD via Δa = χ / 0.286 to bridge quantum chemistry to mesoscale morphologies.',
+    formulaNote: 'Mixing entropy drops as 1/N while χφ₁φ₂ captures enthalpic incompatibility.',
+  },
+  'solubility-parameter': {
+    shortDef:
+      'Decomposes cohesive energy density into dispersion (δ_D), polar (δ_P), and H-bonding (δ_H) Hansen components to quantify "like dissolves like".',
+    detailDef:
+      'Extending Hildebrand\'s δ = √(E_coh/V), Hansen Solubility Parameters (HSP) map solvents and polymers in 3D (δ_D, δ_P, δ_H) space where smaller distance R_a indicates higher miscibility.',
+    practicalTips:
+      'When directional H-bond donor/acceptor asymmetry matters (beyond symmetric δ_H), upgrade from HSP to COSMO-RS σ-profiles.',
+    formulaNote: 'Materials with Relative Energy Difference RED = R_a / R_0 < 1 are predicted to dissolve.',
+  },
+  'weak-form-galerkin': {
+    shortDef:
+      'Multiplies a PDE by test functions and integrates by parts to lower derivative order, then discretizes with identical finite-element basis functions to form Ku = f.',
+    detailDef:
+      'Weak (variational) formulations reduce 2nd-order PDEs to 1st-order integrals solvable with piecewise-linear elements while naturally incorporating Neumann flux boundaries. Choosing trial and test spaces identically defines the Galerkin FEM.',
+    practicalTips:
+      'In advection-dominated CFD (high Péclet number), plain Galerkin oscillates—add Streamline-Upwind Petrov–Galerkin (SUPG) stabilization.',
+    formulaNote: 'Enforcing zero weighted residual for all test functions v yields the global sparse system Ku = f.',
+  },
+  'peclet-nusselt': {
+    shortDef:
+      'Core thermofluid dimensionless groups: advection-to-diffusion ratio (Pe), convective-to-conductive heat transfer (Nu), and momentum-to-thermal diffusivity (Pr).',
+    detailDef:
+      'Alongside Reynolds number Re, Pr = ν/α characterizes fluid type (air ~0.7, water ~7, oils >100), Pe = Re·Pr measures advection dominance, and Nu = hL/k quantifies wall heat-transfer enhancement.',
+    practicalTips:
+      'Cell Péclet number Pe_cell = Uh/(2α) > 1 warns of numerical oscillations in unstabilized FEM—refine the mesh or enable SUPG.',
+    formulaNote: 'For mass transfer, replace thermal diffusivity α with diffusivity D (Schmidt Sc and Sherwood Sh).',
+  },
+  'skin-effect': {
+    shortDef:
+      'Exponential decay of high-frequency EM fields near conductor/lossy surfaces over skin depth δ (note power penetration depth D_p = δ / 2).',
+    detailDef:
+      'At 2.45 GHz, microwave fields penetrate copper only ~1.3 μm, so metallic cavities are modeled via Impedance Boundary Conditions (IBC) rather than meshing microns inside metal walls.',
+    practicalTips:
+      'Always check whether a paper quotes electric-field skin depth δ = 1/α or power penetration depth D_p = 1/(2α) = δ/2—they differ by a factor of 2!',
+    formulaNote: 'Higher frequency ω and conductivity σ produce thinner skin depths δ.',
+  },
+  'boundary-conditions': {
+    shortDef:
+      'The three fundamental PDE boundary types: fixed value (Dirichlet), fixed gradient/flux (Neumann), and linear value–flux coupling (Robin, e.g., convective cooling).',
+    detailDef:
+      'Every well-posed FEM/CFD/PINN problem requires proper BCs: Dirichlet (essential: T = T_0, no-slip u = 0, outlet p = 0), Neumann (natural: insulated ∂T/∂n = 0, prescribed heat flux), and Robin (convective cooling −k∂T/∂n = h(T − T_∞)).',
+    practicalTips:
+      'Applying pure Neumann BCs on all walls leaves an undetermined constant/rigid-body shift and triggers a "Singular matrix" solver crash—always provide at least one Dirichlet or Robin reference.',
+    formulaNote: 'Neumann and Robin fluxes enter the FEM weak form naturally via boundary integrals.',
+  },
+  'jacobian-hessian': {
+    shortDef:
+      '1st-derivative matrix of vector functions (Jacobian: Newton FEM & mesh mapping) and 2nd-derivative curvature matrix of scalar energies (Hessian: minima vs. saddle points).',
+    detailDef:
+      'The Jacobian J_ij = ∂F_i/∂x_j drives nonlinear Newton–Raphson FEM updates and element coordinate mapping (det J ≤ 0 triggers inverted-mesh errors). The Hessian H_ij = ∂²E/(∂x_i∂x_j) diagnoses curvature: all positive eigenvalues = minimum, strictly 1 negative eigenvalue = 1st-order saddle (TS), and mass-weighted eigenvalues give IR/Raman vibrational frequencies.',
+    formulaNote: 'Quasi-Newton BFGS approximates H⁻¹ cheaply from 1st-order gradients alone.',
+  },
+  autodiff: {
+    shortDef:
+      'Evaluates exact machine-precision derivatives by applying the chain rule to computational graphs—neither noisy finite differences nor bloated symbolic algebra.',
+    detailDef:
+      'Autodiff powers PyTorch, JAX, and TensorFlow. Reverse-mode AD (Backpropagation) differentiates a scalar loss or MLIP energy with respect to millions of parameters/coordinates in one backward pass, enabling conservative MLIP forces F = −∇E and mesh-free PINN PDE derivatives.',
+    practicalTips:
+      'For 2nd-order PINN derivatives, set `create_graph=True` and choose smooth activations (`tanh`, `SiLU`) instead of piecewise-linear ReLU.',
+    formulaNote: 'Exact chain rule over elementary operations avoids finite-difference truncation and roundoff error.',
+  },
+  'svd-eig': {
+    shortDef:
+      'Eigendecomposition extracts square-matrix modes (KS orbitals, phonons, PCA); Singular Value Decomposition (SVD) optimally compresses any rectangular matrix (POD-ROM).',
+    detailDef:
+      'Eigenproblems Av = λv govern quantum levels, vibrational modes, and covariance PCA. SVD (S = UΣVᵀ) generalizes to any m×n matrix with superior numerical stability, powering POD-ROM mode extraction, regularized least squares, and dimensionality reduction.',
+    formulaNote: 'The ratio σ_max / σ_min of singular values directly equals the 2-norm condition number κ₂.',
+  },
+  'bias-variance': {
+    shortDef:
+      'Decomposes expected test MSE into underfitting error (Bias²), overfitting sensitivity to training noise (Variance), and irreducible noise σ².',
+    detailDef:
+      'Learning curves diagnose both regimes immediately: high training & validation error = high bias (need richer features/capacity); tiny training error with high validation error = high variance (need regularization, more data, or bagging).',
+    formulaNote: 'Bagging (Random Forest) targets variance reduction; Boosting (GBDT) targets bias reduction.',
+  },
+  'roc-pr-f1': {
+    shortDef:
+      'Classification metrics avoiding the Accuracy trap on imbalanced datasets—F1 and PR-AUC are essential when promising materials represent only 1–5% of candidates.',
+    detailDef:
+      'On 2%-hit datasets, predicting "negative" everywhere scores 98% accuracy while finding zero hits. Precision measures hit purity, Recall measures discovery coverage, F1 is their harmonic mean, and PR-AUC / ROC-AUC evaluate ranking across thresholds.',
+    formulaNote: 'Prioritize Precision when synthesis is costly, or Recall during broad early virtual screening.',
+  },
+  'applicability-domain': {
+    shortDef:
+      'Defines the region of chemical/parameter space where an ML or surrogate model is trustworthy; outside the AD, predictions require uncertainty flags or physics verification.',
+    detailDef:
+      'Data-driven models interpolate accurately inside training support but fail unpredictably out-of-distribution. AD boundaries are quantified via k-NN/Mahalanobis feature distances, leverage, GPR predictive σ, or committee variance.',
+    practicalTips:
+      'Always report AD membership or ±σ uncertainty alongside predictions before committing lab synthesis budget.',
+    formulaNote: 'Distance-based AD threshold; GPR/committee uncertainty σ(x_*) provides a continuous AD score.',
+  },
+  'transfer-learning': {
+    shortDef:
+      'Pretrains a foundation model on massive DFT datasets (e.g., Materials Project / uMLIPs) and fine-tunes on scarce target data for strong accuracy with 10× fewer labels.',
+    detailDef:
+      'When experimental or high-level DFT datasets contain only 30–200 samples, training deep GNNs from scratch overfits. Transfer learning initializes weights from universal foundation models (MACE-MP-0, CHGNet, pretrained CGCNN) and adapts them gently to the target chemistry.',
+    practicalTips:
+      'Fine-tuning a universal MLIP on just 50–200 target DFT frames eliminates zero-shot softening errors at a fraction of scratch training cost.',
+    formulaNote: 'Use low learning rates (or replay buffers) during fine-tuning to prevent catastrophic forgetting.',
+  },
+  'feature-scaling': {
+    shortDef:
+      'Rescales heterogeneous features (e.g., 300 K, 10⁵ Pa, 0.05 mol fraction) to zero mean / unit variance so distances, penalties, and gradients behave properly.',
+    detailDef:
+      'SVM, k-NN, GPR, Ridge/Lasso, PCA, NNs, and PINNs degrade sharply when raw feature magnitudes span orders of magnitude (only tree models are scale-invariant). Standardization balances regularization penalties and improves condition number κ.',
+    practicalTips:
+      'Always fit `StandardScaler` exclusively on training folds inside a `Pipeline`—fitting on the full dataset causes data leakage.',
+    formulaNote: 'Use `RobustScaler` (median / IQR) when experimental descriptors contain heavy outliers.',
+  },
 };

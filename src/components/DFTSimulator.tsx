@@ -54,6 +54,9 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
   const [showOrbitals, setShowOrbitals] = useState<boolean>(true);
   const [animatingScf, setAnimatingScf] = useState<boolean>(false);
   const [activeCycleStep, setActiveCycleStep] = useState<number>(4);
+  const [activeMission, setActiveMission] = useState<1 | 2 | 3>(1);
+  const [mission2TriedFunc, setMission2TriedFunc] = useState<boolean>(false);
+  const [mission3Sloshed, setMission3Sloshed] = useState<boolean>(false);
 
   const engineRef = useRef<OneDDFTEngine | null>(null);
   if (!engineRef.current) {
@@ -198,6 +201,16 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
     const rhoLine = toPath(state.rho, mapRhoY);
     const rhoArea = `${rhoLine} L${mapX(maxX).toFixed(1)},${(H1 - p1B).toFixed(1)} L${mapX(minX).toFixed(1)},${(H1 - p1B).toFixed(1)} Z`;
 
+    // Shaded difference polygon between rho_in (state.rho) and rho_out (state.rhoOut)
+    const revOut = [...state.rhoOut]
+      .reverse()
+      .map((v, ri) => {
+        const idx = xs.length - 1 - ri;
+        return `L${mapX(xs[idx]).toFixed(1)},${mapRhoY(v).toFixed(1)}`;
+      })
+      .join(' ');
+    const rhoDiffArea = `${rhoLine} ${revOut} Z`;
+
     // Orbitals scaled nicely inside upper panel
     const maxPsi = Math.max(0.8, ...state.orbitals.flatMap((o) => o.map((v) => Math.abs(v))));
     const midPsiY = p1T + (H1 - p1T - p1B) * 0.52;
@@ -260,6 +273,7 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
       maxV,
       rhoLine,
       rhoArea,
+      rhoDiffArea,
       rhoOutLine: toPath(state.rhoOut, mapRhoY),
       orbitalPaths,
       vExtLine: toPath(state.vExt, mapPotY),
@@ -283,6 +297,28 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
   }, [params.potential, params.functional, params.numElectrons, params.nuclearCharge, params.softCoulombA, params.xcScale]);
 
   const currentTotalWithNN = state.totalEnergy + computeNuclearRepulsion(params, params.bondLength);
+  const eNN = computeNuclearRepulsion(params, params.bondLength);
+  const attractMag = Math.abs(Math.min(0, state.extEnergy)) + Math.abs(Math.min(0, state.xcEnergy));
+  const repulseMag = Math.max(0, state.kineticEnergy) + Math.max(0, state.hartreeEnergy) + Math.max(0, eNN);
+  const tugTotal = Math.max(0.001, attractMag + repulseMag);
+  const attractPct = Math.round((attractMag / tugTotal) * 100);
+  const repulsePct = 100 - attractPct;
+
+  const mission1Done = Boolean(bondCurve && params.potential === 'double-well' && Math.abs(params.bondLength - bondCurve.rEq) <= 0.25);
+  const mission2Done = mission2TriedFunc;
+  const mission3Done = mission3Sloshed && state.converged;
+
+  const launchMission = (m: 1 | 2 | 3) => {
+    setActiveMission(m);
+    if (m === 1) {
+      updateParams({ potential: 'double-well', functional: 'lda', numElectrons: 4, nuclearCharge: 4, bondLength: 3.6, mixingAlpha: 0.35 }, true);
+    } else if (m === 2) {
+      updateParams({ potential: 'double-well', functional: 'non-interacting', numElectrons: 4, nuclearCharge: 4, bondLength: 2.2, mixingAlpha: 0.35 }, true);
+    } else {
+      setMission3Sloshed(true);
+      applyPreset('sloshing');
+    }
+  };
 
   const bondSvg = useMemo(() => {
     if (!bondCurve) return null;
@@ -366,6 +402,143 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* Guided 3-Step Intuitive Missions */}
+      <div
+        className="card"
+        style={{
+          padding: '14px 18px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+          borderLeft: '4px solid var(--accent)',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <div>
+            <strong style={{ fontSize: '0.94rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Sparkles size={15} className="text-accent" />
+              {t('30 秒でわかる！DFT かんたん体験ミッション（初心者ガイド）', '30-Second Guided DFT Missions (Intuitive Walkthrough)')}
+            </strong>
+            <div className="text-muted" style={{ fontSize: '0.78rem' }}>
+              {t(
+                'ボタンを選ぶだけで「結合形成」「電子間反発（遮蔽）」「SCF 振動と修復」を順番に体感できます。',
+                'Click a mission to experience chemical bonding, electron screening, and SCF convergence step-by-step.'
+              )}
+            </div>
+          </div>
+          <div className="preset-row">
+            <button
+              className={`btn-secondary btn-sm ${activeMission === 1 ? 'active-pill' : ''}`}
+              onClick={() => launchMission(1)}
+            >
+              {mission1Done ? '✅ ' : '① '}{t('最適結合長を探す', 'Find Optimal Bond R_eq')}
+            </button>
+            <button
+              className={`btn-secondary btn-sm ${activeMission === 2 ? 'active-pill' : ''}`}
+              onClick={() => launchMission(2)}
+            >
+              {mission2Done ? '✅ ' : '② '}{t('電子の反発と XC を比べる', 'Compare Screening & XC')}
+            </button>
+            <button
+              className={`btn-secondary btn-sm ${activeMission === 3 ? 'active-pill' : ''}`}
+              onClick={() => launchMission(3)}
+            >
+              {mission3Done ? '✅ ' : '③ '}{t('SCF 振動を起こして直す', 'Trigger & Cure SCF Sloshing')}
+            </button>
+          </div>
+        </div>
+
+        <div
+          style={{
+            padding: '10px 13px',
+            borderRadius: 10,
+            background: 'var(--bg-subtle)',
+            border: '1px solid var(--border-color)',
+            fontSize: '0.82rem',
+            lineHeight: 1.65,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
+        >
+          {activeMission === 1 && (
+            <>
+              <div>
+                <strong>{t('ミッション ①（共有結合のつり合い）：', 'Mission 1 (Covalent Bond Balance): ')}</strong>
+                {t(
+                  'いま 2 つの原子核を R = 3.6 bohr まで引き離しています。右側の「原子核間距離 R」スライダーを動かして、エネルギー曲線 E(R) の谷底（緑の点 R_eq）にオレンジの点を重ねてみましょう！近すぎると核反発で急上昇し、ちょうど良い距離で電子雲が 2 核の間に集まり結合が安定します。',
+                  'The two nuclei start stretched at R = 3.6 bohr. Drag the "Internuclear Distance R" slider on the right until the orange dot reaches the green minimum R_eq on E(R)! Too close triggers nuclear repulsion; at R_eq, the electron cloud bridges both nuclei.'
+                )}
+              </div>
+              {mission1Done && (
+                <div style={{ color: 'var(--emerald)', fontWeight: 700 }}>
+                  {t('🎉 クリア！最安定結合距離 R_eq に到達しました（実計算での「構造最適化」そのものです）。', '🎉 Cleared! You reached equilibrium R_eq — this is exactly what DFT geometry optimization finds.')}
+                </div>
+              )}
+            </>
+          )}
+          {activeMission === 2 && (
+            <>
+              <div>
+                <strong>{t('ミッション ②（電子間斥力と交換相関の役割）：', 'Mission 2 (Role of Hartree Screening & XC): ')}</strong>
+                {t(
+                  '下の 3 ボタンを順番に押し、②ポテンシャル図の橙線（v_eff）が灰破線（v_ext）より上に持ち上がる「遮蔽効果」を観察してください。',
+                  'Click the 3 approximations in order and watch the orange effective potential v_eff rise above the gray bare nuclear well v_ext (electronic screening).'
+                )}
+              </div>
+              <div className="preset-row">
+                <button
+                  className={`btn-secondary btn-sm ${params.functional === 'non-interacting' ? 'active-pill' : ''}`}
+                  onClick={() => updateParams({ functional: 'non-interacting' }, true)}
+                >
+                  1. {t('電子間相互作用なし (v_eff = v_ext)', 'Non-interacting (v_eff = v_ext)')}
+                </button>
+                <button
+                  className={`btn-secondary btn-sm ${params.functional === 'hartree' ? 'active-pill' : ''}`}
+                  onClick={() => { setMission2TriedFunc(true); updateParams({ functional: 'hartree' }, true); }}
+                >
+                  2. {t('+ Hartree 斥力（井戸が浅くなる）', '+ Hartree repulsion (well shallows)')}
+                </button>
+                <button
+                  className={`btn-secondary btn-sm ${params.functional === 'lda' ? 'active-pill' : ''}`}
+                  onClick={() => { setMission2TriedFunc(true); updateParams({ functional: 'lda' }, true); }}
+                >
+                  3. {t('+ LDA 交換相関（量子的安定化）', '+ LDA XC (quantum stabilization)')}
+                </button>
+              </div>
+            </>
+          )}
+          {activeMission === 3 && (
+            <>
+              <div>
+                <strong>{t('ミッション ③（SCF 収束のしくみと電荷振動）：', 'Mission 3 (How SCF Converges & Charge Sloshing): ')}</strong>
+                {t(
+                  'α = 0.98 だと入力 ρ_in（青）と出力 ρ_out（赤破線）の赤いズレ帯が消えず振動します。下のボタンで α = 0.25 に下げて「SCF 収束をゆっくり再生」を押すと、赤いズレがスッと消えて収束します！',
+                  'At α = 0.98, the shaded red gap between ρ_in (blue) and ρ_out (red dashed) oscillates wildly. Click below to lower α to 0.25 and animate SCF to watch the gap vanish!'
+                )}
+              </div>
+              <div className="preset-row">
+                <button
+                  className="btn-primary btn-sm"
+                  onClick={() => {
+                    const next = { ...params, mixingAlpha: 0.25 };
+                    setParams(next);
+                    if (engineRef.current) {
+                      engineRef.current.reset(next);
+                      setState({ ...engineRef.current.stepSCF() });
+                      setActiveCycleStep(1);
+                      setAnimatingScf(true);
+                    }
+                  }}
+                >
+                  {t('α = 0.25 に下げて SCF 収束を再生する →', 'Lower α to 0.25 & Animate SCF →')}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
       {/* Presets */}
       <div className="card" style={{ padding: '14px 18px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
@@ -527,7 +700,10 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
             <svg viewBox={`0 0 ${charts.W} ${charts.H1}`} style={{ width: '100%', height: 'auto' }}>
               <rect x={0} y={0} width={charts.W} height={charts.H1} rx={9} fill="#060b16" />
               <path d={charts.rhoArea} fill="rgba(56, 189, 248, 0.25)" />
-              <path d={charts.rhoOutLine} fill="none" stroke="#f43f5e" strokeWidth={1.3} strokeDasharray="3 3" strokeOpacity={0.85} />
+              {!state.converged && (
+                <path d={charts.rhoDiffArea} fill="rgba(244, 63, 94, 0.32)" />
+              )}
+              <path d={charts.rhoOutLine} fill="none" stroke="#f43f5e" strokeWidth={1.5} strokeDasharray="3 3" strokeOpacity={0.9} />
               <path d={charts.rhoLine} fill="none" stroke="#38bdf8" strokeWidth={2.4} />
               {showOrbitals &&
                 charts.orbitalPaths.map((o) => (
@@ -822,7 +998,60 @@ export const DFTSimulator: React.FC<DFTSimulatorProps> = ({ level }) => {
           </div>
 
           <div className="text-muted mono" style={{ fontSize: '0.74rem' }}>
-            T_s = {state.kineticEnergy.toFixed(3)} · V_ext = {state.extEnergy.toFixed(3)} · E_nn = +{computeNuclearRepulsion(params).toFixed(3)} Ha
+            T_s = {state.kineticEnergy.toFixed(3)} · V_ext = {state.extEnergy.toFixed(3)} · E_nn = +{eNN.toFixed(3)} Ha
+          </div>
+
+          {/* Intuitive Energy Tug-of-War Bar + Pauli Orbital Filling Box */}
+          <div
+            style={{
+              padding: '10px 12px',
+              borderRadius: 10,
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border-color)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', fontWeight: 700 }}>
+              <span style={{ color: '#38bdf8' }}>
+                {t(`引力・安定化 ${attractPct}% (V_ext + E_xc)`, `Attractive ${attractPct}% (V_ext + E_xc)`)}
+              </span>
+              <span style={{ color: '#f59e0b' }}>
+                {t(`斥力・運動 ${repulsePct}% (T_s + E_H + E_nn)`, `Repulsive ${repulsePct}% (T_s + E_H + E_nn)`)}
+              </span>
+            </div>
+            <div style={{ display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden', background: '#1e293b' }}>
+              <div style={{ width: `${attractPct}%`, background: 'linear-gradient(90deg, #0ea5e9, #8b5cf6)', transition: 'width 0.25s' }} />
+              <div style={{ width: `${repulsePct}%`, background: 'linear-gradient(90deg, #f59e0b, #f43f5e)', transition: 'width 0.25s' }} />
+            </div>
+
+            {state.eigenvalues.length > 0 && (
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 2 }}>
+                <span className="text-muted" style={{ fontSize: '0.72rem', fontWeight: 700 }}>
+                  {t('電子占有軌道 (パウリ則):', 'Occupied KS Orbitals:')}
+                </span>
+                {state.eigenvalues.map((ev, idx) => {
+                  const isHomo = idx === state.eigenvalues.length - 1;
+                  return (
+                    <span
+                      key={idx}
+                      className="mono"
+                      style={{
+                        fontSize: '0.72rem',
+                        padding: '2px 7px',
+                        borderRadius: 6,
+                        background: isHomo ? 'rgba(139, 92, 246, 0.18)' : 'rgba(56, 189, 248, 0.12)',
+                        border: isHomo ? '1px solid rgba(139, 92, 246, 0.5)' : '1px solid rgba(56, 189, 248, 0.3)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      ψ{idx + 1} ↑↓ ({ev.toFixed(2)} Ha){isHomo ? ' HOMO' : ''}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Bond Length Potential Energy Curve E(R) */}

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Activity, BookOpen, FlaskConical, Wrench, HelpCircle, ListChecks } from 'lucide-react';
+import { Activity, BookOpen, FlaskConical, Wrench, HelpCircle, ListChecks, Box } from 'lucide-react';
 import { DifficultyLevel } from '../types';
 import { MathBlock, MathInline } from '../components/MathBlock';
 import { MDSimulator } from '../components/MDSimulator';
+import { Sim3DLab } from '../components/Sim3DLab';
 import { MDPotentialLab } from '../components/MDPotentialLab';
 import { ImplementationWorkflowLab } from '../components/ImplementationWorkflowLab';
 import { QuizSection } from '../components/QuizSection';
@@ -21,7 +22,7 @@ interface MDPageProps {
   level: DifficultyLevel;
 }
 
-type MDTab = 'sim' | 'potentials' | 'workflow' | 'theory' | 'forcefield' | 'quiz';
+type MDTab = 'sim' | 'sim3d' | 'potentials' | 'workflow' | 'theory' | 'forcefield' | 'quiz';
 
 export const MDPage: React.FC<MDPageProps> = ({ level }) => {
   const [tab, setTab] = useState<MDTab>('sim');
@@ -58,6 +59,12 @@ export const MDPage: React.FC<MDPageProps> = ({ level }) => {
           <FlaskConical size={16} /> {t('2D 模擬体験ラボ (LJ)', '2D Interactive Lab (LJ)')}
         </button>
         <button
+          className={`sub-tab ${tab === 'sim3d' ? 'active' : ''}`}
+          onClick={() => setTab('sim3d')}
+        >
+          <Box size={16} /> {t('3D MD 体験ラボ', '3D MD Lab')}
+        </button>
+        <button
           className={`sub-tab ${tab === 'potentials' ? 'active' : ''}`}
           onClick={() => setTab('potentials')}
         >
@@ -90,6 +97,7 @@ export const MDPage: React.FC<MDPageProps> = ({ level }) => {
       </div>
 
       {tab === 'sim' && <MDSimulator level={level} />}
+      {tab === 'sim3d' && <Sim3DLab mode="md" />}
 
       {tab === 'potentials' && <MDPotentialLab level={level} />}
 
