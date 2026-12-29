@@ -559,7 +559,7 @@ function checkAppGuideIntent(norm: string): BotReply | null {
       ],
       bullets: [
         '初めての方：左メニューの「アプリの使い方・ガイド」に目的別 4 コースの直通ボタンがあります。',
-        '実力チェック：左メニュー「総合理解度クイズ」で難易度・トピックを選んでランダムテスト可能（全 164 問）。',
+        '実力チェック：左メニュー「総合理解度クイズ」で難易度・トピックを選んでランダムテスト可能（全 200 問）。',
         '便利機能：右上の「横断検索 (Ctrl+K)」「PNG/CSV 保存」「メモ・復習」もどのページからでも使えます。',
       ],
       actions: [
@@ -579,7 +579,7 @@ function checkAppGuideIntent(norm: string): BotReply | null {
       headline: '総合理解度クイズ（難易度・トピック選択ランダムテスト）の使い方',
       sourceLabel: '総合理解度クイズ機能ガイドより',
       paragraphs: [
-        '左サイドバーの「実務ガイド & 辞典」先頭にある「総合理解度クイズ (ランダム)」から、全 14 トピック・計 164 問を対象にカスタムランダムテストを実施できます。',
+        '左サイドバーの「実務ガイド & 辞典」先頭にある「総合理解度クイズ (ランダム)」から、全 14 トピック・計 200 問を対象にカスタムランダムテストを実施できます。',
       ],
       bullets: [
         '難易度（入門・基礎・発展）と 14 トピックをチェックボックスで自由に組み合わせ可能。',
@@ -1370,7 +1370,7 @@ function checkAppGuideIntentEn(norm: string): BotReply | null {
       ],
       bullets: [
         'New here? Open "App Guide" in the sidebar for 4 curated role-based learning paths.',
-        'Test yourself: Use "Comprehensive Random Quiz" for custom multi-topic drills across all 164 questions.',
+        'Test yourself: Use "Comprehensive Random Quiz" for custom multi-topic drills across all 200 questions.',
         'Handy toolbar tools: Global Search (Ctrl+K), PNG/CSV export, Study Notes, and JA/EN toggle work on every page.',
       ],
       actions: [
@@ -1387,10 +1387,10 @@ function checkAppGuideIntentEn(norm: string): BotReply | null {
     (norm.includes('random') || norm.includes('how') || norm.includes('where') || norm.includes('all'))
   ) {
     return {
-      headline: 'How to Use the Comprehensive Random Quiz (164 Questions)',
+      headline: 'How to Use the Comprehensive Random Quiz (200 Questions)',
       sourceLabel: 'Quiz Hub Guide',
       paragraphs: [
-        'Open "Comprehensive Random Quiz" in the Practice & Reference section of the sidebar to launch custom quizzes across all 14 topics and 164 questions.',
+        'Open "Comprehensive Random Quiz" in the Practice & Reference section of the sidebar to launch custom quizzes across all 14 topics and 200 questions.',
       ],
       bullets: [
         'Filter freely by difficulty (Beginner / Intermediate / Advanced) and any combination of the 14 topics.',

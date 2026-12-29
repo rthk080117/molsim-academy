@@ -1,6 +1,7 @@
 import { QuizQuestion } from '../types';
+import { QUIZ_EXTRA_QUESTIONS } from './quizExtraData';
 
-export const QUIZ_QUESTIONS: QuizQuestion[] = [
+const BASE_QUIZ_QUESTIONS: QuizQuestion[] = [
   // History quizzes
   {
     id: 'hist-1',
@@ -2499,4 +2500,9 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     explanation:
       'DACE（Sacks 1989）・EGO（Jones 1998）・Hard-BC NN（Lagaris 1998）・Co-Kriging（Kennedy 2000）という古典的統計・数値解析の土台の上に、PMOR・MFMC・PINNs・FNO・MeshGraphNets が積み上がっています。',
   },
+];
+
+export const QUIZ_QUESTIONS: QuizQuestion[] = [
+  ...BASE_QUIZ_QUESTIONS,
+  ...QUIZ_EXTRA_QUESTIONS,
 ];

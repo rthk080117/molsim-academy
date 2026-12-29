@@ -2013,4 +2013,418 @@ export const QUIZ_EN: Record<string, QuizEnEntry> = {
     explanation:
       'Modern SciML (PMOR, MFMC, PINNs, FNO, MeshGraphNets) builds directly atop classical statistical and numerical pillars—DACE (Sacks, 1989), EGO (Jones, 1998), Hard-BC NNs (Lagaris, 1998), and Co-Kriging (Kennedy & O\'Hagan, 2000).',
   },
+
+  // ==================== EXTRA QUIZZES (36 NEW -> 200 TOTAL) ====================
+  'dft-ex-1': {
+    question:
+      'In 3D molecular orbitals of H₂, what is the key physical difference between the bonding σ orbital and the antibonding σ* orbital?',
+    options: [
+      'σ constructively accumulates electron cloud density between the nuclei to stabilize the bond, whereas σ* forms a central nodal plane (zero density) causing repulsion',
+      'σ* is always lower in energy and more stable than σ',
+      'The σ orbital can hold up to 10 electrons simultaneously',
+      'σ* orbitals exist only in metallic crystals',
+    ],
+    explanation:
+      'In-phase overlap (σ bonding) bridges the two nuclei with electron density; out-of-phase overlap (σ* antibonding) creates a nodal plane between the nuclei that destabilizes the bond.',
+  },
+  'dft-ex-2': {
+    question:
+      'A plane-wave cutoff of E_cut = 400 eV resolves wavelengths down to ~0.6 Å, far coarser than ~0.01 Å core-electron oscillations. Why does plane-wave DFT still achieve high accuracy?',
+    options: [
+      'It multiplies the electron mass by 1,000',
+      'Pseudopotentials (especially PAW) replace sharp core oscillations with smooth pseudo-wavefunctions while preserving exact all-electron physics',
+      'Kohn–Sham equations automatically ignore core electrons as zero',
+      'Using only the Γ-point yields infinite spatial resolution',
+    ],
+    explanation:
+      'Pseudopotentials and Blöchl\'s PAW method smooth the core region so valence orbitals converge accurately around E_cut = 400–520 eV while reconstructing all-electron accuracy.',
+  },
+  'dft-ex-3': {
+    question:
+      'After optimizing an intended local energy minimum in DFT, vibrational frequency analysis reveals one imaginary mode at −45 cm⁻¹. What is the proper diagnosis and fix?',
+    options: [
+      'One imaginary mode proves a true minimum—publish as-is',
+      'Changing temperature from 0 K to 1,000 K removes the imaginary mode automatically',
+      'Suspect a coarse XC integration grid or a shallow symmetry saddle; tighten the grid & optimizer (TightOpt) and displace slightly along the imaginary mode to re-optimize',
+      'Converting units from eV to Hartree turns the frequency positive',
+    ],
+    explanation:
+      'True energy minima must have zero imaginary modes (all positive Hessian eigenvalues). Small lingering imaginary modes typically come from coarse numerical grids or symmetry-trapped saddles.',
+  },
+  'dft-ex-4': {
+    question:
+      'What is the exact relationship between the DFT total energy E_tot and the sum of occupied Kohn–Sham eigenvalues Σ f_i ε_i?',
+    options: [
+      'E_tot strictly equals Σ f_i ε_i',
+      'E_tot is always larger than Σ f_i ε_i',
+      'Σ f_i ε_i double-counts Hartree electron–electron repulsion, so double-counting corrections (−E_H + E_xc − ∫v_xc n dr) must be subtracted to obtain E_tot',
+      'Eigenvalues ε_i contain only nuclear–nuclear repulsion E_nn',
+    ],
+    explanation:
+      'Because v_H appears inside each electron\'s effective potential v_eff, summing eigenvalues counts electron–electron repulsion twice and requires exact double-counting subtraction.',
+  },
+  'md-ex-1': {
+    question:
+      'In 3D MD, the linear diffusive regime of MSD(t) increases by 1.38 nm² over Δt = 100 ps. Using Einstein\'s 3D relation (MSD = 6Dt), what is the self-diffusivity D?',
+    options: [
+      '2.30 × 10⁻⁹ m²/s (matching experimental room-temperature water)',
+      '1.38 × 10⁻² m²/s',
+      '6.00 × 10⁻¹² m²/s',
+      '0 m²/s (crystalline solid)',
+    ],
+    explanation:
+      'D = ΔMSD / (6Δt) = (1.38 × 10⁻¹⁸ m²) / (6 × 1.0 × 10⁻¹⁰ s) = 2.30 × 10⁻⁹ m²/s.',
+  },
+  'md-ex-2': {
+    question:
+      'A LAMMPS script with `units metal` and `timestep 1.0` crashes immediately with "ERROR: Lost atoms". What is the most likely cause?',
+    options: [
+      'Out of system RAM due to too many atoms',
+      'In `units metal`, the time unit is picoseconds (not fs), so `timestep 1.0` sets a catastrophic 1,000 fs step instead of 1 fs (`0.001`)',
+      'Periodic boundaries (p p p) are forbidden in `units metal`',
+      '300 K is too cold for MD',
+    ],
+    explanation:
+      'Classic LAMMPS units trap: `units real` uses femtoseconds (`1.0` = 1 fs), whereas `units metal` uses picoseconds (`0.001` = 1 fs; `1.0` = 1,000 fs → instant explosion!).',
+  },
+  'md-ex-3': {
+    question:
+      'Why is Particle Mesh Ewald (PME) used instead of a plain cutoff for 1/r electrostatics in MD, and what practical rule applies?',
+    options: [
+      'Because 1/r decays too slowly for plain cutoffs (causing severe artifacts), PME computes exact periodic electrostatics in O(N log N) via FFT, and total system charge should be kept neutral with counter-ions',
+      'PME only accelerates short-range Lennard-Jones repulsion',
+      'PME allows increasing Δt up to 100 fs',
+      'PME is most accurate when net box charge is +100 e',
+    ],
+    explanation:
+      'Ewald splitting plus reciprocal-space FFT (PME) resolves long-range electrostatics in O(N log N); neutralizing the cell with counter-ions prevents uniform background-charge artifacts.',
+  },
+  'md-ex-4': {
+    question:
+      'Which statement accurately describes the Yeh–Hummer finite-size correction when comparing periodic-box MD diffusivity D_PBC(L) against experiment (D_∞)?',
+    options: [
+      'Small PBC boxes always overestimate diffusivity, so the correction is subtracted',
+      'Long-range hydrodynamic self-image interactions systematically underestimate D_PBC(L), so +ξ k_B T / (6πηL) must be added to recover D_∞',
+      'Yeh–Hummer applies only to crystal lattice constants',
+      'Halving Δt to 0.5 fs completely eliminates PBC finite-size error',
+    ],
+    explanation:
+      'Periodic hydrodynamic image drag depresses apparent liquid diffusivity by 10–30% in small boxes; adding Yeh–Hummer\'s analytic term (or extrapolating vs. 1/L) restores true D_∞.',
+  },
+  'mc-ex-1': {
+    question:
+      'In NVT Metropolis Monte Carlo at 298 K (RT ≈ 2.48 kJ/mol), a trial displacement raises energy by ΔE = +5.0 kJ/mol. Roughly what is its acceptance probability?',
+    options: [
+      '0% (uphill moves are never accepted)',
+      '~13% (exp(−5.0 / 2.48) ≈ 0.133)',
+      '~50%',
+      '100%',
+    ],
+    explanation:
+      'Metropolis accepts moderate uphill moves with probability exp(−ΔE / RT) so the chain escapes local minima and samples the exact Boltzmann distribution.',
+  },
+  'mc-ex-2': {
+    question:
+      'When comparing high-pressure GCMC gas adsorption in a MOF/zeolite against gravimetric lab measurements, what conversion is essential?',
+    options: [
+      'Subtract (pore volume × bulk gas density) from GCMC Absolute uptake to obtain Excess uptake',
+      'Multiply GCMC absolute uptake by 2',
+      'Re-run GCMC with chemical potential μ fixed to 0',
+      'Convert MC steps directly into experimental minutes',
+    ],
+    explanation:
+      'Experiments measure Excess uptake (N_ex = N_abs − V_pore ρ_bulk), whereas GCMC directly counts Absolute molecules inside the pore—the gap grows large at high pressures.',
+  },
+  'mc-ex-3': {
+    question:
+      'In standard Metropolis MC, setting a tiny displacement step Δr yields a 99.5% acceptance rate. How should you diagnose this?',
+    options: [
+      'Optimal efficiency because almost zero moves are rejected',
+      'Poor efficiency—particles barely move per step, inflating autocorrelation time; widen Δr to target ~30–50% acceptance',
+      'Detailed balance has broken and temperature is diverging',
+      'Real-time diffusivity D can now be extracted directly',
+    ],
+    explanation:
+      'Near-100% acceptance means configurations hardly change per sweep; tuning Δr to ~30–50% acceptance maximizes phase-space exploration speed.',
+  },
+  'cosmo-ex-1': {
+    question:
+      'For the same solid drug solute, COSMO-RS predicts ln γ∞ = 0.60 in Solvent A and ln γ∞ = 5.20 in Solvent B. Approximately how many times higher is the dilute solubility in Solvent A vs. Solvent B?',
+    options: [
+      '~2×',
+      '~8.7× (5.20 / 0.60)',
+      '~100× (exp(5.20 − 0.60) ≈ 99.5)',
+      '~1/100×',
+    ],
+    explanation:
+      'Because solid fusion free energy ΔG_fus cancels between solvents, x_A/x_B ≈ γ_B/γ_A = exp(5.20 − 0.60) = e^4.60 ≈ 100×.',
+  },
+  'cosmo-ex-2': {
+    question:
+      'What fundamental physical advantage does COSMO-RS hold over Hansen Solubility Parameters (HSP: δ_D, δ_P, δ_H) for hydrogen-bonding solvents?',
+    options: [
+      'HSP assumes all three parameters equal zero',
+      'COSMO-RS distinguishes H-bond donors (σ < 0) from acceptors (σ > 0) asymmetrically via σ-profiles, whereas HSP lumps both into a single δ_H value',
+      'COSMO-RS avoids quantum chemistry and uses only boiling points',
+      'COSMO-RS predicts absolute solid solubility to 0.1% without melting-point data',
+    ],
+    explanation:
+      'Complementary donor–acceptor pairing (such as chloroform + acetone negative azeotropes) cannot be separated by a single symmetric δ_H but emerges naturally from COSMO-RS σ-profiles.',
+  },
+  'mlip-ex-1': {
+    question:
+      'For a 100-atom DFT snapshot, training an MLIP on total energy PLUS all atomic forces (3N) and stress tensor (6) provides how many times more scalar labels than energy alone?',
+    options: ['~3×', '~10×', '307× (1 + 300 + 6)', 'Unchanged (1×)'],
+    explanation:
+      'Each DFT frame delivers 1 energy + 300 force components + 6 stress components (307× richer derivative supervision), explaining the extreme data efficiency of equivariant MLIPs.',
+  },
+  'mlip-ex-2': {
+    question:
+      'During high-temperature MLIP-MD, energy suddenly plunges to −10⁵ eV as two atoms overlap below 0.4 Å (bond collapse). What is the most reliable engineering fix?',
+    options: [
+      'Overlay an analytic short-range nuclear repulsion baseline (ZBL pair potential) onto the MLIP and augment close-contact snapshots via active learning',
+      'Shrink the cutoff radius r_c to 1.0 Å',
+      'Increase Δt to 10 fs',
+      'Replace NVE with a Berendsen thermostat',
+    ],
+    explanation:
+      'Outside training data as r → 0, neural PESs can bend downward into spurious holes; adding a physical ZBL repulsive core prevents unphysical atomic fusion.',
+  },
+  'mlip-ex-3': {
+    question:
+      'What is the recommended best practice when applying a pretrained universal foundation MLIP (e.g., MACE-MP-0, CHGNet) to a specialized battery interface or catalyst?',
+    options: [
+      'Publish zero-shot predictions directly without validation',
+      'Fine-tune (transfer-learn) the uMLIP on tens to hundreds of target-specific DFT frames to eliminate systematic softening biases',
+      'Randomly re-initialize all weights and train on 10 frames',
+      'Avoid uMLIPs because they only support ≤10 atoms',
+    ],
+    explanation:
+      'Pretrained uMLIPs encode broad periodic-table chemistry; lightweight fine-tuning on small target DFT datasets achieves near-DFT accuracy at ~1/10th the data cost of training from scratch.',
+  },
+  'fem-ex-1': {
+    question:
+      'In 2.45 GHz (λ₀ ≈ 12.24 cm) microwave FEM of pure water (ε\' = 78), roughly what maximum element size satisfies ≥8 elements per in-medium wavelength (h ≤ λ_m / 8)?',
+    options: ['≤ 15 mm', '≤ 1.7 mm (1/8 of λ_m ≈ 13.9 mm)', '≤ 120 mm', '≤ 0.001 mm'],
+    explanation:
+      'High permittivity compresses wavelength by √78 ≈ 8.83× down to λ_m ≈ 13.9 mm, requiring maximum mesh elements ≤ 1.7 mm inside water.',
+  },
+  'fem-ex-2': {
+    question:
+      'COMSOL / FEM aborts immediately with "Failed to find a solution. Singular matrix. / Zero pivot." What is the most common cause?',
+    options: [
+      'The mesh is too fine',
+      'Missing boundary constraints leave a floating shift or rigid-body mode (e.g., no fixed support, no CFD pressure reference, or all-insulated steady heat walls)',
+      'Outdated GPU driver',
+      'Selecting a rainbow colormap',
+    ],
+    explanation:
+      'Pure Neumann boundaries leave the solution non-unique, making stiffness matrix K singular; verify every physics domain has at least one Dirichlet or Robin reference.',
+  },
+  'fem-ex-3': {
+    question:
+      'What is the exact relationship between electric-field skin depth δ and microwave power penetration depth D_p?',
+    options: [
+      'D_p = δ (identical)',
+      'D_p = δ / 2 (heating power scales as |E|², decaying to 1/e in half the distance of field amplitude)',
+      'D_p = 2 δ',
+      'D_p = δ²',
+    ],
+    explanation:
+      'Since E ∝ exp(−αz) and Q ∝ |E|² ∝ exp(−2αz), power penetration depth D_p = 1/(2α) is strictly half the field skin depth δ = 1/α.',
+  },
+  'fem-ex-4': {
+    question:
+      'When halving the mesh size h → h/2 uniformly across a 3D FEM domain, roughly how do DOF count and direct-solver (MUMPS) RAM scale?',
+    options: [
+      'Both DOFs and RAM simply double (2×)',
+      'DOFs jump 8× (2³) and 3D direct-solver RAM jumps ~20–30× due to LU fill-in, motivating iterative solvers (GMRES + AMG) at large scale',
+      'DOFs increase 4× while RAM drops by half',
+      'DOFs remain unchanged',
+    ],
+    explanation:
+      '3D uniform refinement scales DOFs as h⁻³ (8×) and direct-solver RAM as ~O(DOF^1.55); switch to GMRES + AMG or localized boundary refinement for million-DOF 3D runs.',
+  },
+  'ml-ex-1': {
+    question:
+      'In a 1,000-candidate screen with only 20 true hits (2%), a dummy "all-negative" classifier achieves 98% Accuracy. Which metrics expose this trap properly?',
+    options: [
+      'Accuracy alone is sufficient',
+      'Precision, Recall, F1 Score, and PR-AUC',
+      'Training sample count N',
+      'Wall-clock training time',
+    ],
+    explanation:
+      'The dummy model scores 98% Accuracy yet 0% Recall and F1 = 0 (zero discoveries); imbalanced materials screening requires F1, PR-AUC, or Enrichment Factor.',
+  },
+  'ml-ex-2': {
+    question:
+      'How do you prevent data leakage when combining `StandardScaler` with 5-fold cross-validation in scikit-learn?',
+    options: [
+      'Run `fit_transform()` on the entire dataset first, then split into 5 folds',
+      'Wrap `StandardScaler` and the estimator inside a `Pipeline` so mean/std are fit strictly inside each training fold and applied to the validation fold',
+      'Fit the scaler on the test set only',
+      'Apply `StandardScaler` twice for Random Forests',
+    ],
+    explanation:
+      'Fitting scalers, imputers, or feature selectors before splitting leaks validation statistics into training; always encapsulate preprocessing inside a CV `Pipeline`.',
+  },
+  'ml-ex-3': {
+    question:
+      'In Ridge regression w = (XᵀX + λI)⁻¹ Xᵀy, why does +λI dramatically stabilize collinear descriptors from a linear-algebra standpoint?',
+    options: [
+      'It doubles the number of rows in X',
+      'It lifts near-zero eigenvalues of XᵀX above λ, slashing condition number κ and preventing explosive weight variance',
+      'It forces irrelevant weights strictly to zero',
+      'It automatically maps inputs into a nonlinear kernel space',
+    ],
+    explanation:
+      'Collinearity creates tiny eigenvalues (λ_min ≈ 0) and huge κ; shifting the spectrum by +λ guarantees positive definiteness and stable low-variance solutions.',
+  },
+  'mi-ex-1': {
+    question:
+      'Candidate crystal AB has E_f = −0.42 eV/atom, while the competing equimolar mixture of A₂B (−0.30) and AB₂ (−0.60) sits at −0.45 eV/atom. What is E_hull and its synthesis outlook?',
+    options: [
+      'E_hull = +30 meV/atom (< 50 meV/atom → promising synthesizable metastable candidate)',
+      'E_hull = −30 meV/atom',
+      'E_hull = +450 meV/atom (unsynthesizable)',
+      'E_hull = 0 meV/atom',
+    ],
+    explanation:
+      'E_hull = −0.42 − (−0.45) = +0.030 eV/atom = 30 meV/atom, well within the typical ~50–100 meV/atom synthesizability window.',
+  },
+  'mi-ex-2': {
+    question:
+      'What is the primary purpose of evaluating the Applicability Domain (AD) before sending MI candidates to lab synthesis?',
+    options: [
+      'Flag candidates far outside the training chemical space (via feature distance or predictive σ) to avoid wasting synthesis budget on overconfident extrapolations',
+      'Delete training rows to shrink CSV file size',
+      'Convert decision trees automatically into neural networks',
+      'Eliminate experimental measurement noise',
+    ],
+    explanation:
+      'Reporting AD status or ±σ uncertainty alongside predictions keeps prospective lab campaigns grounded and trustworthy.',
+  },
+  'mi-ex-3': {
+    question:
+      'What is the biggest interpretation pitfall when analyzing a trained LightGBM model with TreeSHAP?',
+    options: [
+      'SHAP values never sum to the model prediction',
+      'SHAP reflects correlations used by the trained model—under collinearity, attributions split across correlated descriptors and do not automatically prove physical causality',
+      'SHAP cannot be applied to classification tasks',
+      'Negative SHAP values indicate corrupted data',
+    ],
+    explanation:
+      'While TreeSHAP satisfies exact local additivity, it explains model dependence rather than causal physics; audit findings with domain theory or controlled validation.',
+  },
+  'math-ex-1': {
+    question:
+      'You save N = 10,000 MD frames spaced by Δt = 1 ps, with observable autocorrelation τ_corr = 24.5 ps (statistical inefficiency g = 1 + 2τ/Δt = 50). What are N_eff and the naive error underestimation factor?',
+    options: [
+      'N_eff = 10,000 (no underestimation)',
+      'N_eff = 200 effective samples; naive s/√N underestimates true error bars by ~7.1× (√50)',
+      'N_eff = 500,000',
+      'N_eff = 50',
+    ],
+    explanation:
+      'N_eff = N / g = 10,000 / 50 = 200, so true SE is √50 ≈ 7.07× larger than naive SE. Saving frames more frequently does not reduce true statistical error—longer simulation time does.',
+  },
+  'math-ex-2': {
+    question:
+      'Why does Automatic Differentiation (PyTorch / JAX) vastly outperform finite differences for MLIP forces and PINN PDE residuals?',
+    options: [
+      'It applies the exact chain rule on the compute graph without truncation/roundoff error, computing gradients for millions of weights or all 3N coordinates in a single reverse pass',
+      'It sets all derivatives to zero for speed',
+      'It automatically turns step functions into quadratics',
+      'It uses zero GPU memory',
+    ],
+    explanation:
+      'Reverse-mode autodiff delivers machine-precision exact gradients in O(1) backward sweeps rather than 6N noisy finite-difference evaluations.',
+  },
+  'math-ex-3': {
+    question:
+      'Which statement is true for an ill-conditioned linear system Ax = b with condition number κ₂(A) = σ_max / σ_min = 10¹⁰?',
+    options: [
+      'Even double precision (~16 digits) can lose ~10 digits of accuracy and unpreconditioned gradient solvers stall, making nondimensionalization, preconditioning, or L2 regularization essential',
+      'Larger κ₂ makes iterative solvers converge in 1 step',
+      'Diagonal matrices always have infinite κ₂',
+      'Input perturbations in b shrink by 10⁻¹⁰ in x',
+    ],
+    explanation:
+      'κ(A) ≈ 10^k bounds worst-case relative error amplification; proper scaling, AMG/ILU preconditioning, and regularization tame ill-conditioning.',
+  },
+  'neb-ex-1': {
+    question:
+      'At 298.15 K (k_B T ≈ 0.0257 eV), a catalyst modification lowers the activation barrier ΔG‡ by just 0.10 eV (~2.3 kcal/mol). By roughly what factor does the Eyring rate constant k increase?',
+    options: ['~1.1×', '~4×', '~49× (exp(0.10 / 0.0257) ≈ 49)', '~10,000×'],
+    explanation:
+      'Because ΔG‡ enters exponentially in Eyring TST, every 0.059 eV (1.36 kcal/mol) drop raises k by 10×—a 0.10 eV reduction accelerates the reaction ~49-fold.',
+  },
+  'cgmd-ex-1': {
+    question:
+      'In DPD at ρ = 3 with like-bead repulsion a_ii = 25, what cross-repulsion a_ij reproduces Flory–Huggins χ = 4.3 via Groot–Warren (χ ≈ 0.286 Δa)?',
+    options: ['25.0', '29.3', '40.0 (25 + 4.3 / 0.286)', '100.0'],
+    explanation:
+      'Δa = χ / 0.286 ≈ 4.3 / 0.286 ≈ 15.0, giving a_ij = 25 + 15.0 = 40.0.',
+  },
+  'cgmd-ex-2': {
+    question:
+      'What is the technique for reconstructing all-atom coordinates inside a microsecond-equilibrated Martini coarse-grained structure to analyze H-bonds and atomistic details?',
+    options: [
+      'Backmapping (Reverse Coarse-Graining)',
+      'Mesh Independence Study',
+      'Detailed Balance',
+      'Singular Value Decomposition (SVD)',
+    ],
+    explanation:
+      'Backmapping projects atomistic templates into equilibrated CG beads followed by soft-core energy minimization and gently restrained AA-MD relaxation.',
+  },
+  'surr-ex-1': {
+    question:
+      'A POD-ROM snapshot matrix has singular values σ = [100, 30, 10, 2, 0.5] (all others 0). Retaining only the top r = 3 modes yields approximately what energy capture η(3) and relative L₂ error?',
+    options: [
+      '50% energy capture, 50% error',
+      '99.96% energy capture, ~2.0% relative L₂ error',
+      '70% energy capture, 30% error',
+      '100.00% capture, 0% error',
+    ],
+    explanation:
+      '∑σ_i² = 11,004.25; top-3 energy = 11,000 (99.96%), leaving relative L₂ error √(4.25/11004.25) ≈ 1.96% in just 3 dimensions.',
+  },
+  'piml-ex-1': {
+    question:
+      'On x ∈ [0, 1] with Dirichlet BCs u(0) = 20 and u(1) = 100, which Lagaris hard-BC trial solution enforces exact zero boundary error for ANY neural network N(x; θ)?',
+    options: [
+      'u_t(x; θ) = N(x; θ)',
+      'u_t(x; θ) = 20 + 80x + x(1 − x) N(x; θ)',
+      'u_t(x; θ) = 120 + N(x; θ)',
+      'u_t(x; θ) = x² N(x; θ)',
+    ],
+    explanation:
+      'A(x) = 20 + 80x matches both endpoints while D(x) = x(1 − x) vanishes at x = 0 and x = 1, locking BCs to machine precision without penalty weights.',
+  },
+  'piml-ex-2': {
+    question:
+      'Which statement accurately combines WHY Hamiltonian Neural Networks (HNNs) conserve energy with their key practical limitation?',
+    options: [
+      'dH_θ/dt = (∂H_θ/∂q)(∂H_θ/∂p) − (∂H_θ/∂p)(∂H_θ/∂q) ≡ 0 holds identically for any weights θ; however, forcing pure HNNs onto frictional/dissipative systems contradicts physics and requires dissipative extensions',
+      'HNNs reset velocities to zero every step',
+      'HNNs become more accurate as friction increases',
+      'HNNs do not require canonical coordinates (q, p)',
+    ],
+    explanation:
+      'Symplectic structure guarantees exact conservation on conservative dynamics, whereas dissipative/driven systems need Dissipative or Port-Hamiltonian NNs.',
+  },
+  'gen-ex-1': {
+    question:
+      'Which set of computational-science energy benchmarks is accurately matched?',
+    options: [
+      '1 kcal/mol ≈ 4.184 kJ/mol ≈ 43.4 meV · Room-T RT(298 K) ≈ 0.59 kcal/mol ≈ 25.7 meV · 1 Hartree ≈ 27.21 eV',
+      '1 kcal/mol ≈ 27.21 eV · RT ≈ 100 eV · 1 Ha ≈ 1 kJ/mol',
+      '1 kcal/mol ≈ 1 eV · RT ≈ 1 Ha',
+      '1 kcal/mol ≈ 0.001 kJ/mol · 1 Ha ≈ 0.5 eV',
+    ],
+    explanation:
+      'Essential multiscale energy conversions: RT(298 K) ≈ 25.7 meV ≈ 2.48 kJ/mol, chemical accuracy 1 kcal/mol ≈ 4.184 kJ/mol ≈ 43.4 meV, and 1 Ha = 2 Ry ≈ 27.211 eV.',
+  },
 };

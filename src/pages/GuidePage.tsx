@@ -296,11 +296,11 @@ export const GuidePage: React.FC<GuidePageProps> = ({ onNavigate }) => {
                 <td>
                   {isEn ? (
                     <>
-                      Build custom randomized quizzes from 164 questions across 14 topics by <strong>selecting difficulty levels (Intro / Core / Advanced) and topics via checkboxes</strong>. Supports prioritizing unsolved or weak items and retrying only missed questions afterward.
+                      Build custom randomized quizzes from 200 questions across 14 topics by <strong>selecting difficulty levels (Intro / Core / Advanced) and topics via checkboxes</strong>. Supports prioritizing unsolved or weak items and retrying only missed questions afterward.
                     </>
                   ) : (
                     <>
-                      全 14 トピック・164 問から<strong>難易度（入門/基礎/発展）とトピックをチェックボックスで自由選択</strong>してランダムテストを実行できます。
+                      全 14 トピック・200 問から<strong>難易度（入門/基礎/発展）とトピックをチェックボックスで自由選択</strong>してランダムテストを実行できます。
                       未正解・苦手問題の優先出題や、テスト後の誤答だけ再挑戦にも対応。
                     </>
                   )}
